@@ -33,6 +33,15 @@ public static class Verzije
     [
         new("beta", "2. 12. 2026.",
         [
+            "Plejlista bez vremena je segment: ide do sledećeg hita, pa kreće sledeća; kad emisija upadne usred segmenta, posle nje kreće sledeći, a ne ostatak prekinutog.",
+            "Pored svake plejliste su polja za početak i kraj (okvirno, na primer 09:00 – 11:00).",
+        ],
+        [
+            "Vreme bloka je okvirno i ravna se po hitu: kraj oko termina hita (11:00) je sam hit, a blok i emisija kreću do pola minuta od svog vremena.",
+            "Dan po satima piše ime plejliste umesto „Pesme iz plejlista, nastavak“, i preveden je na engleski.",
+        ]),
+        new("beta", "2. 12. 2026.",
+        [
             "Blok ima početak i kraj: traje 2 sata (jedan termin između dva hita), osim ako mu upišeš drugi kraj. Šta ne stane izostavlja se, a posle kraja idu plejliste bez vremena.",
             "Govorne i snimljene emisije (jedan fajl) imaju svoj spisak u Sastavi dan: upišeš vreme i emisija ide cela, tačno tada.",
             "Dok dan traje ili je emitovanje uključeno, X ne gasi program nego ga spusti na traku zadataka.",

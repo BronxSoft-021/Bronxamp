@@ -37,6 +37,7 @@ public static class Spisak
         ("podešavanja: tri cilja emitovanja, test stanica je podrazumevana", DanTestovi.CiljEmitovanja),
         ("jezik: rečnik prevoda se učitava (nema duplih ključeva)", DanTestovi.RecnikSeUcitava),
         ("dan: blok traje 2 sata ili do upisanog kraja, govorna emisija tačno i cela", DanTestovi.KrajBloka),
+        ("dan: plejlista bez vremena traje do hita, posle emisije kreće sledeća", DanTestovi.SegmentiPlejlista),
         ("stream: veza pukne pa se program vrati na server", StreamTest.VracanjeVeze),
         ("stream: dok ništa ne svira ne otvara vezu, pa krene kad muzika krene", StreamTest.CekaMuziku),
         ("stream: kad muzika stane, program čeka (nije greška)", StreamTest.StaneMuzika),

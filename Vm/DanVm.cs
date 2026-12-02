@@ -44,6 +44,9 @@ public sealed partial class PlejlistaRed(string putanja, Action izmenjeno, Actio
     [ObservableProperty] private bool _ukljucena = true;
     [ObservableProperty] private string _vreme = "";
 
+    /// <summary>The end, about (11:00 is the hit at 10:59:45). It goes along when the row becomes a block.</summary>
+    [ObservableProperty] private string _kraj = "";
+
     partial void OnUkljucenaChanged(bool value) => izmenjeno();
 
     partial void OnVremeChanged(string value)
@@ -537,6 +540,7 @@ public sealed partial class DanStrana : Strana
         if (Emisije.LastOrDefault(e => e.Izvor == red.Folder) is { } e)
         {
             e.Vreme = vreme.ToString(@"hh\:mm");
+            if (e.JeFolder && ProcitajVreme(red.Kraj) is { } kraj) e.Kraj = kraj.ToString(@"hh\:mm");
             PoVremenu(e);
         }
         OstaliFajlovi.Remove(red);
@@ -874,7 +878,7 @@ public sealed partial class DanStrana : Strana
                     HitDana = hit != null ? Fajl(hit) : null,
                     JingloviHita = Jingle(VrstaJingla.HitDana),
                     Jinglovi = Jingle(VrstaJingla.Opsti),
-                    Pesme = plejliste.SelectMany(f => Fajlovi(IzvorDana.Fajlovi(f))).ToList(),
+                    Plejliste = plejliste.Select(f => (Path.GetFileName(f), (IReadOnlyList<FajlDana>)Fajlovi(IzvorDana.Fajlovi(f)))).ToList(),
                     Emisije = izabrani,
                     Tolerancija = _podesavanja.Tolerancija,
                 };
@@ -1086,7 +1090,9 @@ public sealed partial class DanStrana : Strana
             // Start and end of every line, so a block reads as a slot of the day.
             var format = d.Vrsta is VrstaDela.Pocetak or VrstaDela.Hit ? "HH:mm:ss" : "HH:mm";
             var vreme = $"{s[d.Od].Pocetak.ToString(format)} – {kraj:HH:mm}";
-            var naziv = d.Nastavak ? $"{d.Naziv}, nastavak" : d.Naziv;
+            // The fixed names are the program's own words; a folder's name stays as it is.
+            var ime = d.Naziv is PodelaDana.PesmeBezBloka or "Hit dana" or "Početak dana" or "Emisija" ? Rec.T(d.Naziv) : d.Naziv;
+            var naziv = d.Nastavak ? $"{ime}, {Rec.T("nastavak")}" : ime;
             var blok = new BlokDana(vreme, naziv, d.Vrsta, opis)
             {
                 Stavke = Stavke.Skip(d.Od).Take(d.Do - d.Od).ToList(),
@@ -1100,7 +1106,7 @@ public sealed partial class DanStrana : Strana
 
         var poslednja = s[^1];
         var krajDana = poslednja.Pocetak.AddSeconds(poslednja.Fajl.Trajanje);
-        Blokovi.Add(new BlokDana(krajDana.ToString("HH:mm"), "Kraj programa, kreće Auto DJ", VrstaDela.Pesme, "") { JeKraj = true });
+        Blokovi.Add(new BlokDana(krajDana.ToString("HH:mm"), Rec.T("Kraj programa, kreće Auto DJ"), VrstaDela.Pesme, "") { JeKraj = true });
     }
 
     /// <summary>Green when there is nothing to fix, yellow with how many things there are.</summary>

@@ -186,8 +186,14 @@ public sealed class Rec : INotifyPropertyChanged
 
         ["Vreme početka, na primer 20:00"] = "Start time, e.g. 20:00",
         ["Jingl koji ide pre ovoga"] = "Jingle that goes before this one",
-        ["Bez vremena, redom popunjavaju dan. Upiši vreme pored foldera i on postaje blok koji počinje tada:"]
-            = "Without a time they fill the day in order. Type a time next to a folder and it becomes a block starting then:",
+        ["Bez vremena, redom popunjavaju dan, svaka do sledećeg hita. Upiši početak i kraj pored foldera (okvirno, na primer 09:00 – 11:00; vreme se ravna po hitu dana) i on postaje blok:"]
+            = "Without a time they fill the day in order, each until the next hit. Type a start and an end next to a folder (roughly, e.g. 09:00 – 11:00; the time follows the hit of the day) and it becomes a block:",
+        ["Kraj, okvirno (11:00 je hit u 10:59:45). Prazno znači 2 sata posle početka."]
+            = "End, roughly (11:00 is the hit at 10:59:45). Empty means 2 hours after the start.",
+        ["Pesme iz plejlista"] = "Songs from the playlists",
+        ["Početak dana"] = "Start of the day",
+        ["nastavak"] = "continued",
+        ["Kraj programa, kreće Auto DJ"] = "End of the programme, Auto DJ takes over",
         ["vreme iz imena"] = "time from the name",
         ["Šta ide danas"] = "What is on today",
         ["ili prevuci folder ovde iz Explorer-a"] = "or drag a folder here from Explorer",
@@ -288,11 +294,12 @@ public sealed class Rec : INotifyPropertyChanged
             = "The program is on air, so it was only minimized to the taskbar. To quit, stop the day and the broadcast first, then click X.",
         ["+ Dodaj folder ili emisiju"] = "+ Add folder or show",
         ["blok"] = "block",
-        ["Kraj bloka. Prazno znači 2 sata posle početka."] = "End of the block. Empty means 2 hours after the start.",
-        ["Blok = folder sa pesmama (jinglovi unutra, hit ga prekida). Emisija = jedan fajl, ide ceo i tačno u svoje vreme."]
-            = "Block = a folder of songs (jingles inside, the hit breaks in). Show = one file, played whole and on its time.",
-        ["Govorne i snimljene emisije (jedan fajl u folderu šeme). Upiši vreme početka i emisija ide cela, tačno tada:"]
-            = "Talk and recorded shows (one file in the schedule folder). Type a start time and the show plays whole, right then:",
+        ["Kraj bloka, okvirno (11:00 je hit u 10:59:45). Prazno znači 2 sata posle početka."]
+            = "End of the block, roughly (11:00 is the hit at 10:59:45). Empty means 2 hours after the start.",
+        ["Blok = folder sa pesmama (jinglovi unutra, hit ga prekida). Emisija = jedan fajl, ide cela, oko svog vremena."]
+            = "Block = a folder of songs (jingles inside, the hit breaks in). Show = one file, played whole, about on its time.",
+        ["Govorne i snimljene emisije (jedan fajl u folderu šeme). Upiši vreme početka i emisija ide cela, oko tog vremena:"]
+            = "Talk and recorded shows (one file in the schedule folder). Type a start time and the show plays whole, about then:",
         ["Zeno, test stanica"] = "Zeno, test station",
         ["Lokalni probni server"] = "Local test server",
         ["Zeno, UnderGRAND (etar)"] = "Zeno, UnderGRAND (on air)",

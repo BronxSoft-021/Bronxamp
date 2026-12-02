@@ -64,6 +64,14 @@ public sealed class UlazDana
     public IReadOnlyList<FajlDana> JingloviHita { get; init; } = [];
     public IReadOnlyList<FajlDana> Jinglovi { get; init; } = [];
     public IReadOnlyList<FajlDana> Pesme { get; init; } = [];
+
+    /// <summary>
+    /// The playlists without a time, in order, each a segment of its own: it runs until the next hit or show, what
+    /// does not fit drops out and the next playlist starts after it. When set, it takes the place of <see cref="Pesme"/>;
+    /// empty, the songs are one flow, as before.
+    /// </summary>
+    public IReadOnlyList<(string Naziv, IReadOnlyList<FajlDana> Fajlovi)> Plejliste { get; init; } = [];
+
     public IReadOnlyList<EmisijaDana> Emisije { get; init; } = [];
     public double Prelaz { get; init; }
     public double Tolerancija { get; init; } = 5;
@@ -147,6 +155,12 @@ public sealed class SlaganjeDana
     /// <summary>How long the last songs of the day may run past midnight.</summary>
     private const double MinutaPosleKraja = 15;
 
+    /// <summary>A playlist that began less than this before a hit or a show is not closed by it: it goes on after.</summary>
+    private const double MinutaNovePlejliste = 20;
+
+    /// <summary>A block's end this close to a hit is that hit.</summary>
+    private const double MinutaKrajaDoHita = 10;
+
     /// <summary>A show starting this much off its guide time is worth a word to the people.</summary>
     private const double MinutaKasnjenjaEmisije = 5;
 
@@ -164,6 +178,8 @@ public sealed class SlaganjeDana
     private readonly List<FajlDana> _jingloviHita;
     private readonly List<EmisijaDana> _blokovi;
     private EmisijaDana? _tekuciBlok;
+    private readonly Dictionary<FajlDana, string> _plejlistaOd = [];
+    private readonly Dictionary<string, DateTime> _pocetakPlejliste = [];
     private DateTime? _zadatoSledece;
     private string? _nazivSledeceg;
     private DateTime _kraj;
@@ -174,7 +190,9 @@ public sealed class SlaganjeDana
     {
         _u = u;
         _slucajno = new Random(seme);
-        _pesme = [.. u.Pesme];
+        _pesme = u.Plejliste.Count > 0 ? [.. u.Plejliste.SelectMany(p => p.Fajlovi)] : [.. u.Pesme];
+        foreach (var (naziv, fajlovi) in u.Plejliste)
+            foreach (var f in fajlovi) _plejlistaOd.TryAdd(f, naziv);
         _kraj = u.Pocetak;
         _blokovi = u.Emisije.Where(e => e.Blok).OrderBy(e => e.Vreme).ToList();
 
@@ -223,7 +241,7 @@ public sealed class SlaganjeDana
 
         var dogadjaji = _u.TerminiHita.Select(t => new Dogadjaj(t.AddSeconds(-_u.PreHita), null))
             .Concat(_u.Emisije.Select(e => new Dogadjaj(_u.Pocetak.Date + e.Vreme, e)))
-            .Concat(_u.Emisije.Where(e => e.Blok && e.Kraj != null).Select(e => new Dogadjaj(_u.Pocetak.Date + e.Kraj!.Value, e, true)))
+            .Concat(_u.Emisije.Where(e => e.Blok && e.Kraj != null).Select(e => new Dogadjaj(KrajPoHitu(_u.Pocetak.Date + e.Kraj!.Value), e, true)))
             // An end and a start at the same moment: the old block closes first.
             .OrderBy(d => d.Vreme).ThenBy(d => d.KrajBloka ? 0 : 1)
             .ToList();
@@ -237,6 +255,7 @@ public sealed class SlaganjeDana
             {
                 // The block's time is up: whatever of it is left drops out, the playlists without a time carry on.
                 if (_tekuciBlok != d.Emisija) continue;
+                // Tight, because the end is usually the next hit, and the hit keeps to the clock.
                 if (d.Vreme > _kraj) Popuni(d.Vreme, _u.Tolerancija);
                 IzostaviOstatak(d.Vreme);
                 _tekuciBlok = null;
@@ -245,12 +264,19 @@ public sealed class SlaganjeDana
 
             if (d.Emisija != null)
             {
-                // A show or block starts on its time: the songs before it are picked to end there, as for the hit
-                // (nothing is cut, so the song before may still run a few seconds over). Right after a hit nothing
-                // is squeezed in: a hit runs five minutes or seven, and the show simply follows it.
-                if ((d.Vreme - _kraj).TotalSeconds > TokDana.PragRupeOkvirno) Popuni(d.Vreme, _u.Tolerancija);
+                // A show or block starts about on its time (nothing is cut, and the time is a guide that leans on
+                // the hit). Right after a hit nothing is squeezed in: a hit runs five minutes or seven, and the show
+                // simply follows it.
+                if ((d.Vreme - _kraj).TotalSeconds > TokDana.PragRupeOkvirno) Popuni(d.Vreme, TokDana.OkvirnoSekundi);
                 if (d.Vreme < _kraj.AddMinutes(-MinutaKasnjenjaEmisije))
                     _problemi.Add($"„{d.Emisija.Naziv}“ kreće tek u {_kraj:HH:mm}, a ne oko {d.Vreme:HH:mm}: preklapa se sa onim što ide pre.");
+                // Whatever was playing ends here; after the show the next segment starts, not the rest of this one.
+                ZavrsiPlejliste(d.Vreme);
+                if (!d.Emisija.Blok && _tekuciBlok != null)
+                {
+                    IzostaviOstatak(d.Vreme);
+                    _tekuciBlok = null;
+                }
                 if (d.Emisija.Blok) PocniBlok(d.Emisija, d.Vreme);
                 else DodajEmisiju(d.Emisija, d.Vreme);
                 continue;
@@ -267,6 +293,7 @@ public sealed class SlaganjeDana
             }
 
             Popuni(d.Vreme, _u.Tolerancija);
+            ZavrsiPlejliste(d.Vreme);
             DodajHitBlok(d.Vreme);
         }
 
@@ -279,6 +306,16 @@ public sealed class SlaganjeDana
     {
         if (_stavke.Count > 0)
             _kraj = _kraj.AddSeconds(-TokDana.Preklop(_stavke[^1].Fajl.Trajanje, fajl.Trajanje, _u.Prelaz));
+        string? blok = null;
+        if (vrsta == VrstaStavke.Pesma)
+        {
+            if (_tekuciBlok is { } b && b.Fajlovi.Contains(fajl)) blok = b.Naziv;
+            else if (_plejlistaOd.TryGetValue(fajl, out var plejlista))
+            {
+                blok = plejlista;
+                _pocetakPlejliste.TryAdd(plejlista, _kraj);
+            }
+        }
         _stavke.Add(new StavkaDana
         {
             Vrsta = vrsta,
@@ -287,7 +324,7 @@ public sealed class SlaganjeDana
             Zadato = zadato ?? _zadatoSledece,
             NazivZadatog = _nazivSledeceg,
             Okvirno = _zadatoSledece != null,
-            Blok = vrsta == VrstaStavke.Pesma && _tekuciBlok is { } b && b.Fajlovi.Contains(fajl) ? b.Naziv : null,
+            Blok = blok,
         });
         _zadatoSledece = null;
         _nazivSledeceg = null;
@@ -398,14 +435,44 @@ public sealed class SlaganjeDana
     {
         if (_tekuciBlok is not { } blok) return;
         var ostale = _pesme.Where(blok.Fajlovi.Contains).ToList();
-        if (ostale.Count == 0) return;
+        Izostavi("Blok", blok.Naziv, ostale, doKad);
+    }
 
+    private void Izostavi(string sta, string naziv, List<FajlDana> ostale, DateTime doKad)
+    {
+        if (ostale.Count == 0) return;
         foreach (var p in ostale) _pesme.Remove(p);
         var imena = string.Join(", ", ostale.Take(5).Select(p => p.Naslov)) + (ostale.Count > 5 ? "..." : "");
         // A full block is not a fault: the day is full. The people see what stayed out, and nothing turns yellow.
-        _napomene.Add($"Blok „{blok.Naziv}“ ne staje do {doKad:HH:mm}, izostavljeno je {Vreme.BrojPesama(ostale.Count)}: {imena}");
-        if (!_izostavljeno.TryGetValue(blok.Naziv, out var spisak)) _izostavljeno[blok.Naziv] = spisak = [];
+        _napomene.Add($"{sta} „{naziv}“ ne staje do {doKad:HH:mm}, izostavljeno je {Vreme.BrojPesama(ostale.Count)}: {imena}");
+        if (!_izostavljeno.TryGetValue(naziv, out var spisak)) _izostavljeno[naziv] = spisak = [];
         spisak.AddRange(ostale.Select(p => p.Izvodjac.Length > 0 ? $"{p.Izvodjac} - {p.Naslov}" : p.Naslov));
+    }
+
+    /// <summary>
+    /// A hit or a show closes the playlist without a time that was playing: a segment lasts until then, its rest
+    /// drops out and the next playlist starts after it (the people always bring enough songs). One that began only
+    /// just before goes on after, as its own segment.
+    /// </summary>
+    private void ZavrsiPlejliste(DateTime granica)
+    {
+        foreach (var (naziv, od) in _pocetakPlejliste.ToList())
+        {
+            if ((granica - od).TotalMinutes < MinutaNovePlejliste) continue;
+            _pocetakPlejliste.Remove(naziv);
+            Izostavi("Plejlista", naziv, _pesme.Where(p => _plejlistaOd.GetValueOrDefault(p) == naziv).ToList(), granica);
+        }
+    }
+
+    /// <summary>A block's end typed about on a slot (11:00, 11:05) is that slot's hit: the hit decides the time, not the minute.</summary>
+    private DateTime KrajPoHitu(DateTime kraj)
+    {
+        if (_u.HitDana == null) return kraj;
+        var hit = _u.TerminiHita.Select(t => t.AddSeconds(-_u.PreHita))
+            .Where(t => Math.Abs((t - kraj).TotalMinutes) <= MinutaKrajaDoHita)
+            .OrderBy(t => Math.Abs((t - kraj).Ticks))
+            .FirstOrDefault();
+        return hit == default ? kraj : hit;
     }
 
     /// <summary>Songs and jingles up to a fixed time. The last stretch is fitted, so that time is met closely.</summary>
@@ -451,7 +518,13 @@ public sealed class SlaganjeDana
     private void Uklopi(DateTime doKad, double tolerancija)
     {
         double ostalo = (doKad - _kraj).TotalSeconds;
-        var kandidati = _pesme.Take(KandidataZaUklapanje).ToList();
+        // The fit draws on the block or playlist that is playing; the next one only when this one runs out, or the
+        // next segment would start two minutes before the hit and run on after it.
+        string? Grupa(FajlDana p) => _tekuciBlok is { } b && b.Fajlovi.Contains(p) ? b.Naziv : _plejlistaOd.GetValueOrDefault(p);
+        var prva = Grupa(_pesme[0]);
+        var kandidati = _pesme.Where(p => Grupa(p) == prva).Take(KandidataZaUklapanje).ToList();
+        if (kandidati.Sum(p => p.Trajanje) < ostalo)
+            kandidati.AddRange(_pesme.Where(p => Grupa(p) != prva).Take(KandidataZaUklapanje - kandidati.Count));
         var jinglovi = _jinglovi.Select(j => j.Trajanje - _u.Prelaz).OrderBy(x => x).ToArray();
 
         var najbolja = new List<int>();

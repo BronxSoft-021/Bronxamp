@@ -329,14 +329,14 @@
                                             <!-- a block: its end can be typed, two hours after the start when left empty -->
                                             <TextBox Style="{StaticResource PoljeZaUnos}" Text="{Binding Kraj, UpdateSourceTrigger=PropertyChanged}"
                                                      Background="{StaticResource Pozadina}" BorderBrush="{StaticResource PovrsinaHover}" BorderThickness="1"
-                                                     TextAlignment="Center" FontSize="13" Padding="4,5" ToolTip="Kraj bloka. Prazno znači 2 sata posle početka."
+                                                     TextAlignment="Center" FontSize="13" Padding="4,5" ToolTip="Kraj bloka, okvirno (11:00 je hit u 10:59:45). Prazno znači 2 sata posle početka."
                                                      Visibility="{Binding JeFolder, Converter={StaticResource BoolUVidljivost}}" />
                                             <TextBlock Text="{Binding KrajOpis}" Foreground="{StaticResource Bled}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        IsHitTestVisible="False" Visibility="{Binding Kraj, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
                                         </Grid>
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding Opis}" Foreground="{StaticResource Mutan}" FontSize="12.5" VerticalAlignment="Center" Margin="8,0,0,0" />
                                         <Border DockPanel.Dock="Right" Background="#33333F" CornerRadius="9" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center"
-                                                ToolTip="Blok = folder sa pesmama (jinglovi unutra, hit ga prekida). Emisija = jedan fajl, ide ceo i tačno u svoje vreme.">
+                                                ToolTip="Blok = folder sa pesmama (jinglovi unutra, hit ga prekida). Emisija = jedan fajl, ide cela, oko svog vremena.">
                                             <TextBlock Text="{Binding VrstaOpis}" FontSize="11" Foreground="{StaticResource Mutan}" />
                                         </Border>
                                         <TextBlock DockPanel.Dock="Right" Text="vreme iz imena" Foreground="{StaticResource Mutan}" FontSize="11.5" VerticalAlignment="Center" Margin="8,0,0,0"
@@ -348,7 +348,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <TextBlock Text="Govorne i snimljene emisije (jedan fajl u folderu šeme). Upiši vreme početka i emisija ide cela, tačno tada:" Foreground="{StaticResource Mutan}"
+                        <TextBlock Text="Govorne i snimljene emisije (jedan fajl u folderu šeme). Upiši vreme početka i emisija ide cela, oko tog vremena:" Foreground="{StaticResource Mutan}"
                                    FontSize="12.5" Margin="0,10,0,6" TextWrapping="Wrap" Visibility="{Binding OstaliFajlovi.Count, Converter={StaticResource Ima}}" />
                         <ItemsControl x:Name="ListaOstalihFajlova" ItemsSource="{Binding OstaliFajlovi}">
                             <ItemsControl.ItemTemplate>
@@ -369,7 +369,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <TextBlock Text="Bez vremena, redom popunjavaju dan. Upiši vreme pored foldera i on postaje blok koji počinje tada:" Foreground="{StaticResource Mutan}"
+                        <TextBlock Text="Bez vremena, redom popunjavaju dan, svaka do sledećeg hita. Upiši početak i kraj pored foldera (okvirno, na primer 09:00 – 11:00; vreme se ravna po hitu dana) i on postaje blok:" Foreground="{StaticResource Mutan}"
                                    FontSize="12.5" Margin="0,10,0,6" TextWrapping="Wrap" Visibility="{Binding Plejliste.Count, Converter={StaticResource Ima}}" />
                         <ItemsControl ItemsSource="{Binding Plejliste}">
                             <ItemsControl.ItemTemplate>
@@ -384,6 +384,14 @@
                                                      TextAlignment="Center" FontSize="13" Padding="4,5" ToolTip="Upiši vreme početka (na primer 15:00), pa ovaj folder postaje blok sa svojim vremenom" />
                                             <TextBlock Text="--:--" Foreground="{StaticResource Bled}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        IsHitTestVisible="False" Visibility="{Binding Vreme, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
+                                        </Grid>
+                                        <TextBlock DockPanel.Dock="Left" Text="–" Foreground="{StaticResource Mutan}" FontSize="13" VerticalAlignment="Center" Margin="6,0" />
+                                        <Grid DockPanel.Dock="Left" Width="62">
+                                            <TextBox Style="{StaticResource PoljeZaUnos}" Text="{Binding Kraj, UpdateSourceTrigger=PropertyChanged}"
+                                                     Background="{StaticResource Pozadina}" BorderBrush="{StaticResource PovrsinaHover}" BorderThickness="1"
+                                                     TextAlignment="Center" FontSize="13" Padding="4,5" ToolTip="Kraj, okvirno (11:00 je hit u 10:59:45). Prazno znači 2 sata posle početka." />
+                                            <TextBlock Text="--:--" Foreground="{StaticResource Bled}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       IsHitTestVisible="False" Visibility="{Binding Kraj, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
                                         </Grid>
                                         <CheckBox IsChecked="{Binding Ukljucena}" Content="{Binding Naziv}" VerticalAlignment="Center" Margin="12,0,0,0" />
                                     </DockPanel>

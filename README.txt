@@ -26,6 +26,7 @@ Kako dalje:
 
 Verzije:
 Cela istorija je u programu: klik na verziju levo dole (Verzije.cs).
+- 0.98.81 beta  plejlista je segment do hita, posle emisije kreće sledeći segment, polja početak i kraj uz plejliste, vreme okvirno po hitu
 - 0.96.79 beta  blok ima kraj (2 h ili upisan), govorne emisije tačno i cele, X za vreme etra samo umanji, početak bloka na nekoliko sekundi
 - 0.93.77 beta  emitovanje: Zeno test stanica, lokalni probni server ili pravi etar (svaki sa svojim podacima), test ton, oznaka TEST/U ETRU u traci
 - 0.91.76 beta  pomoć: naslov i stavke menija prevedeni, nova tema „Podešavanja“ i opisi limitera i normalizacije
