@@ -16,7 +16,10 @@ New-Item -ItemType Directory -Force '.\dist' | Out-Null
 $zip = ".\dist\Bronxamp-$verzija-win-x64.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Write-Host "Pakujem: $zip"
-Compress-Archive -Path '.\publish\*' -DestinationPath $zip -CompressionLevel Optimal
+# Compress-Archive (Windows PowerShell 5.1) stopped on Accessibility.dll with "PermissionDenied" (2. 12. 2026),
+# while .NET's ZipFile reads the same folder without trouble.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[System.IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path '.\publish').Path, (Join-Path (Resolve-Path '.\dist').Path "Bronxamp-$verzija-win-x64.zip"), 'Optimal', $false)
 $mb = [math]::Round((Get-Item $zip).Length / 1MB, 1)
 Write-Host "Gotovo: $zip ($mb MB)"
 
