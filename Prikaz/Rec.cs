@@ -284,6 +284,15 @@ public sealed class Rec : INotifyPropertyChanged
         ["Slušalice (preslušavanje)"] = "Headphones (cue)",
         ["EMITOVANJE NA ZENO.FM"] = "BROADCASTING TO ZENO.FM",
         ["Gde emitujem:"] = "Broadcast to:",
+        ["Program je u etru, pa je samo spušten na traku zadataka. Za izlaz prvo zaustavi dan i prekini emitovanje, pa klikni X."]
+            = "The program is on air, so it was only minimized to the taskbar. To quit, stop the day and the broadcast first, then click X.",
+        ["+ Dodaj folder ili emisiju"] = "+ Add folder or show",
+        ["blok"] = "block",
+        ["Kraj bloka. Prazno znači 2 sata posle početka."] = "End of the block. Empty means 2 hours after the start.",
+        ["Blok = folder sa pesmama (jinglovi unutra, hit ga prekida). Emisija = jedan fajl, ide ceo i tačno u svoje vreme."]
+            = "Block = a folder of songs (jingles inside, the hit breaks in). Show = one file, played whole and on its time.",
+        ["Govorne i snimljene emisije (jedan fajl u folderu šeme). Upiši vreme početka i emisija ide cela, tačno tada:"]
+            = "Talk and recorded shows (one file in the schedule folder). Type a start time and the show plays whole, right then:",
         ["Zeno, test stanica"] = "Zeno, test station",
         ["Lokalni probni server"] = "Local test server",
         ["Zeno, UnderGRAND (etar)"] = "Zeno, UnderGRAND (on air)",

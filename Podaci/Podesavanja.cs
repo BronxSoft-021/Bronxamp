@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Bronxamp.Podaci;
 
-public sealed record ZapamcenaEmisija(string Vreme, string? Jingl);
+public sealed record ZapamcenaEmisija(string Vreme, string? Jingl, string? Kraj = null);
 
 /// <summary>
 /// Where the stream goes. The test station comes first, so a fresh or upgraded install never starts on air by

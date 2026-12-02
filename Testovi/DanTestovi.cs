@@ -281,6 +281,58 @@ public static class DanTestovi
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// The translation table loads: a key written twice would throw when the table is built, and with it every
+    /// window of the program. The texts of the last changes are there in English.
+    /// </summary>
+    public static Task RecnikSeUcitava()
+    {
+        var bio = Prikaz.Rec.Jezik;
+        try
+        {
+            Prikaz.Rec.Jezik = "en";
+            Tvrdi(Prikaz.Rec.T("Gde emitujem:") == "Broadcast to:", "prevod izbora stanice");
+            Tvrdi(Prikaz.Rec.T("blok") == "block" && Prikaz.Rec.T("emisija") == "show", "prevod vrste u rasporedu");
+            Prikaz.Rec.Jezik = "sr";
+            Tvrdi(Prikaz.Rec.T("Gde emitujem:") == "Gde emitujem:", "srpski ostaje srpski");
+        }
+        finally
+        {
+            Prikaz.Rec.Jezik = bio;
+        }
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// A block lasts two hours unless its end is typed; what does not fit by then drops out and the playlists
+    /// without a time carry on. A show in one file starts close to its time and plays whole.
+    /// </summary>
+    public static Task KrajBloka()
+    {
+        var blok = new EmisijaDana("Dva sata", new TimeSpan(9, 5, 0), Fajlovi("Blok", 80, 150, 330, 4), null, true, new TimeSpan(11, 0, 0));
+        var govor = new EmisijaDana("Razgovori", new TimeSpan(20, 0, 0), [new FajlDana(@"X:\razgovori.mp3", "", "Razgovori", 2400)], null);
+        var dan = SlaganjeDana.Slozi(Ulaz(pesama: 300, emisije: [blok, govor]), 7);
+        var s = dan.Stavke;
+        foreach (var p in dan.Problemi) Console.WriteLine("      " + p);
+
+        var izBloka = s.Where(x => x.Fajl.Putanja.Contains(@"\Blok")).ToList();
+        Tvrdi(izBloka.Count > 0 && izBloka.All(x => x.Pocetak < Dan.AddHours(11)), "pesme bloka posle njegovog kraja");
+        Tvrdi(dan.Izostavljeno.ContainsKey("Dva sata"), "višak bloka posle kraja je izostavljen");
+        var delovi = PodelaDana.Podeli(s);
+        foreach (var d in delovi.Take(6)) Console.WriteLine($"      {s[d.Od].Pocetak:HH:mm} {d.Naziv}{(d.Nastavak ? ", nastavak" : "")}");
+        Tvrdi(!delovi.Any(d => d.Naziv == "Dva sata" && s[d.Od].Pocetak >= Dan.AddHours(11)), "posle kraja bloka redovi se ne zovu po bloku");
+        Tvrdi(s.Any(x => x.Fajl.Putanja.Contains(@"\Pesma") && x.Pocetak > Dan.AddHours(11.1) && x.Pocetak < Dan.AddHours(13)),
+            "posle kraja bloka idu plejliste bez vremena");
+
+        var emisija = s.First(x => x.Vrsta == VrstaStavke.Emisija);
+        double odstupanje = (emisija.Pocetak - Dan.AddHours(20)).TotalSeconds;
+        Console.WriteLine($"      govorna emisija kreće {odstupanje:+0;-0;0} s od 20:00, traje do {emisija.Pocetak.AddSeconds(emisija.Fajl.Trajanje):HH:mm:ss}");
+        Tvrdi(Math.Abs(odstupanje) <= 20, $"govorna emisija kreće {odstupanje:0} s od svog vremena");
+        Tvrdi(!s.Any(x => x.Vrsta == VrstaStavke.HitDana && x.Pocetak > emisija.Pocetak && x.Pocetak < emisija.Pocetak.AddSeconds(emisija.Fajl.Trajanje)),
+            "hit ne ide preko emisije");
+        return Task.CompletedTask;
+    }
+
     /// <summary>The time typed into a folder's name, and the day cut into lines by the hours.</summary>
     public static Task VremeIzImenaIDanPoSatima()
     {

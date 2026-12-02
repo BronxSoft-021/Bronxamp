@@ -71,10 +71,48 @@ public sealed partial class EmisijaRed(string naziv, string izvor) : ObservableO
     [ObservableProperty] private IzborFajla? _jingl;
     [ObservableProperty] private string _opis = "";
 
+    /// <summary>
+    /// The end of a block, as typed. Empty means two hours after the start, which is one slot between two hits
+    /// of the day. A show in one file has no box: its end is its length.
+    /// </summary>
+    [ObservableProperty] private string _kraj = "";
+
+    /// <summary>The end that applies when nothing is typed: start + 2 h for a block, start + length for a show.</summary>
+    [ObservableProperty] private string _krajOpis = "";
+
+    /// <summary>Seconds; known for a show in one file once it has been read.</summary>
+    public double Trajanje { get; set; }
+
+    public string VrstaOpis => Rec.T(JeFolder ? "blok" : "emisija");
+
+    public static readonly TimeSpan PodrazumevanoTraje = TimeSpan.FromHours(2);
+
+    /// <summary>The end of a block for the day: typed, or two hours after the start; after midnight it runs past 24:00.</summary>
+    public TimeSpan? KrajBloka()
+    {
+        if (!JeFolder || DanStrana.ProcitajVreme(Vreme) is not { } pocetak) return null;
+        var kraj = DanStrana.ProcitajVreme(Kraj) ?? pocetak + PodrazumevanoTraje;
+        return kraj <= pocetak ? kraj + TimeSpan.FromDays(1) : kraj;
+    }
+
+    public void OsveziKraj()
+    {
+        var pocetak = DanStrana.ProcitajVreme(Vreme);
+        KrajOpis = pocetak == null ? ""
+            : JeFolder ? (pocetak.Value + PodrazumevanoTraje).ToString(@"hh\:mm")
+            : Trajanje > 0 ? (pocetak.Value + TimeSpan.FromSeconds(Trajanje)).ToString(@"hh\:mm") : "";
+    }
+
     partial void OnVremeChanged(string value)
     {
+        OsveziKraj();
         // Half a time ("20:", "2") is not worth building a day for; the whole one is.
         if (DanStrana.ProcitajVreme(value) != null) Izmenjeno?.Invoke();
+    }
+
+    partial void OnKrajChanged(string value)
+    {
+        if (value.Length == 0 || DanStrana.ProcitajVreme(value) != null) Izmenjeno?.Invoke();
     }
 
     partial void OnJinglChanged(IzborFajla? value) => Izmenjeno?.Invoke();
@@ -537,7 +575,11 @@ public sealed partial class DanStrana : Strana
             switch (redovi[i].Red)
             {
                 case PlejlistaRed p: p.Opis = opis; break;
-                case EmisijaRed e: e.Opis = opis; break;
+                case EmisijaRed e:
+                    e.Opis = opis;
+                    e.Trajanje = ukupno;
+                    e.OsveziKraj();
+                    break;
             }
         }
     }
@@ -651,6 +693,7 @@ public sealed partial class DanStrana : Strana
         if (_podesavanja.Emisije.TryGetValue(naziv, out var zapamceno))
         {
             red.Vreme = zapamceno.Vreme;
+            red.Kraj = zapamceno.Kraj ?? "";
             red.Jingl = JingloviEmisija.FirstOrDefault(j => j.Putanja == zapamceno.Jingl) ?? red.Jingl;
         }
         if (izImena != null) red.Vreme = izImena.Value.Vreme.ToString(@"hh\:mm");
@@ -815,7 +858,7 @@ public sealed partial class DanStrana : Strana
                         continue;
                     }
                     var fajlovi = Directory.Exists(e.Izvor) ? Fajlovi(IzvorDana.Fajlovi(e.Izvor)) : File.Exists(e.Izvor) ? [Fajl(e.Izvor)] : [];
-                    izabrani.Add(new EmisijaDana(e.Naziv, vreme, fajlovi, e.Jingl?.Putanja is { } j ? Jingl(j) : null, e.JeFolder));
+                    izabrani.Add(new EmisijaDana(e.Naziv, vreme, fajlovi, e.Jingl?.Putanja is { } j ? Jingl(j) : null, e.JeFolder, e.KrajBloka()));
                 }
 
                 List<FajlDana> Jingle(VrstaJingla v) => Fajlovi(jinglovi.Where(j => j.Vrsta == v).Select(j => j.Putanja)).Select(Bez).ToList();
@@ -838,7 +881,7 @@ public sealed partial class DanStrana : Strana
             });
 
             foreach (var e in emisije.Where(e => ProcitajVreme(e.Vreme) != null))
-                _podesavanja.Emisije[e.Naziv] = new ZapamcenaEmisija(e.Vreme, e.Jingl?.Putanja);
+                _podesavanja.Emisije[e.Naziv] = new ZapamcenaEmisija(e.Vreme, e.Jingl?.Putanja, e.Kraj.Length > 0 ? e.Kraj : null);
             _podesavanja.Sacuvaj();
 
             // The same day draws the same jingles, so changing one thing does not reshuffle the whole list.
@@ -893,6 +936,16 @@ public sealed partial class DanStrana : Strana
     {
         if (_dan == null) return;
         foreach (var r in Stavke) r.Osvezi(_dan.Tolerancija);
+
+        // A block written on a hit's term starts when the hit block is over, as chosen ("hit, then the block"):
+        // that is not lateness.
+        for (int i = 1; i < Stavke.Count; i++)
+        {
+            var r = Stavke[i];
+            if (r.Stavka is not { Okvirno: true, Zadato: { } zadato } || !r.VanGranice) continue;
+            bool posleHita = Stavke.Skip(Math.Max(0, i - 4)).Take(Math.Min(i, 4)).Any(p => p.Stavka.Vrsta == VrstaStavke.HitDana);
+            if (posleHita && (r.Stavka.Pocetak - zadato).TotalMinutes is > 0 and < 9) r.VanGranice = false;
+        }
 
         var s = _dan.Stavke;
         double pesama = s.Count(x => x.Vrsta == VrstaStavke.Pesma);
@@ -1030,7 +1083,9 @@ public sealed partial class DanStrana : Strana
             if (d.Vrsta == VrstaDela.Blok && poslednjiDeoBloka.GetValueOrDefault(d.Naziv) == k)
                 izostavljene = _dan.Izostavljeno.GetValueOrDefault(d.Naziv) ?? [];
 
-            var vreme = s[d.Od].Pocetak.ToString(d.Vrsta is VrstaDela.Pocetak or VrstaDela.Hit ? "HH:mm:ss" : "HH:mm");
+            // Start and end of every line, so a block reads as a slot of the day.
+            var format = d.Vrsta is VrstaDela.Pocetak or VrstaDela.Hit ? "HH:mm:ss" : "HH:mm";
+            var vreme = $"{s[d.Od].Pocetak.ToString(format)} – {kraj:HH:mm}";
             var naziv = d.Nastavak ? $"{d.Naziv}, nastavak" : d.Naziv;
             var blok = new BlokDana(vreme, naziv, d.Vrsta, opis)
             {

@@ -16,6 +16,15 @@ public partial class App : Application
     public static App Trenutni => (App)Current;
     public static GlavniVm Vm { get; private set; } = null!;
 
+    /// <summary>Windows is logging off or shutting down: then the program closes even while it is on air.</summary>
+    public static bool SistemSeGasi { get; private set; }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        SistemSeGasi = true;
+        base.OnSessionEnding(e);
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);

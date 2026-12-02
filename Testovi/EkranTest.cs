@@ -477,6 +477,13 @@ public static class EkranTest
         Console.WriteLine($"traka: {vm.Plejer.OznakaCilja} | {vm.Plejer.StatusEmitovanja} | svira: {vm.Plejer.Tekuca?.Izvodjac} - {vm.Plejer.Tekuca?.Naslov}");
         Slikaj((FrameworkElement)prozor.Content, Path.Combine(folder, "82_test_ton.png"));
 
+        // On air, X only minimizes: a stray click must not take the station off air.
+        prozor.Close();
+        await Task.Delay(300);
+        Spisak.Tvrdi(prozor.IsVisible && prozor.WindowState == WindowState.Minimized && vm.Plejer.EmitovanjeUToku, "X za vreme etra mora samo da umanji prozor");
+        Console.WriteLine($"X za vreme etra: prozor {prozor.WindowState}, emitovanje i dalje: {vm.Plejer.EmitovanjeUToku}");
+        prozor.WindowState = WindowState.Normal;
+
         var (drugi, zabrana) = await vm.Plejer.PosaljiTestTon();
         Spisak.Tvrdi(!drugi, "dok nešto svira, test ton se ne pušta");
         Console.WriteLine($"dok svira: {zabrana}");

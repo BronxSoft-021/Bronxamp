@@ -33,6 +33,16 @@ public static class Verzije
     [
         new("beta", "2. 12. 2026.",
         [
+            "Blok ima početak i kraj: traje 2 sata (jedan termin između dva hita), osim ako mu upišeš drugi kraj. Šta ne stane izostavlja se, a posle kraja idu plejliste bez vremena.",
+            "Govorne i snimljene emisije (jedan fajl) imaju svoj spisak u Sastavi dan: upišeš vreme i emisija ide cela, tačno tada.",
+            "Dok dan traje ili je emitovanje uključeno, X ne gasi program nego ga spusti na traku zadataka.",
+        ],
+        [
+            "Blok i emisija kreću na nekoliko sekundi od svog vremena, kao hit dana (ranije do pola minuta).",
+            "U danu po satima svaki red pokazuje početak i kraj, a u rasporedu piše da li je red blok ili emisija.",
+        ]),
+        new("beta", "2. 12. 2026.",
+        [
             "Emitovanje ima tri mesta: Zeno test stanica, lokalni probni server i pravi etar UnderGRAND-a. Svaka Zeno stanica ima svoje podatke, pa se test i etar ne mešaju.",
             "Dugme „Pošalji test ton“ u Podešavanjima: 30 sekundi tihog tona sa naslovom „Bronxamp - test ton“, da na serveru čuješ i vidiš da sve stiže.",
         ],

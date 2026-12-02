@@ -27,6 +27,9 @@ public sealed class StavkaDana
     /// <summary>What the fixed time is called on screen: the hit of the day, or the name of the show or block.</summary>
     public string? NazivZadatog { get; set; }
 
+    /// <summary>The block a song came from; null for a song from the playlists without a time. Lets the summary see where a block ended.</summary>
+    public string? Blok { get; set; }
+
     public bool Punjenje => Vrsta is VrstaStavke.Pesma or VrstaStavke.Jingl;
 }
 
@@ -34,7 +37,12 @@ public sealed class StavkaDana
 /// Songs with a start time. Jingles go between them and the hit of the day breaks in, as anywhere else in the
 /// day. Without it the show is one whole that nothing touches.
 /// </param>
-public sealed record EmisijaDana(string Naziv, TimeSpan Vreme, IReadOnlyList<FajlDana> Fajlovi, FajlDana? Jingl, bool Blok = false);
+/// <param name="Kraj">
+/// When a block ends (a time of day, past 24:00 for after midnight). What does not fit by then drops out, and
+/// the playlists without a time carry on. Null: the block runs until the next one starts.
+/// </param>
+public sealed record EmisijaDana(string Naziv, TimeSpan Vreme, IReadOnlyList<FajlDana> Fajlovi, FajlDana? Jingl, bool Blok = false,
+    TimeSpan? Kraj = null);
 
 public sealed class UlazDana
 {
@@ -194,7 +202,8 @@ public sealed class SlaganjeDana
         };
     }
 
-    private sealed record Dogadjaj(DateTime Vreme, EmisijaDana? Emisija);
+    /// <param name="KrajBloka">The end of <paramref name="Emisija"/>, not its start.</param>
+    private sealed record Dogadjaj(DateTime Vreme, EmisijaDana? Emisija, bool KrajBloka = false);
 
     private void Radi()
     {
@@ -214,7 +223,9 @@ public sealed class SlaganjeDana
 
         var dogadjaji = _u.TerminiHita.Select(t => new Dogadjaj(t.AddSeconds(-_u.PreHita), null))
             .Concat(_u.Emisije.Select(e => new Dogadjaj(_u.Pocetak.Date + e.Vreme, e)))
-            .OrderBy(d => d.Vreme)
+            .Concat(_u.Emisije.Where(e => e.Blok && e.Kraj != null).Select(e => new Dogadjaj(_u.Pocetak.Date + e.Kraj!.Value, e, true)))
+            // An end and a start at the same moment: the old block closes first.
+            .OrderBy(d => d.Vreme).ThenBy(d => d.KrajBloka ? 0 : 1)
             .ToList();
 
         DateTime? hitPosleEmisije = null;
@@ -222,11 +233,22 @@ public sealed class SlaganjeDana
         {
             if (d.Emisija == null && _u.HitDana == null) continue;
 
+            if (d.KrajBloka)
+            {
+                // The block's time is up: whatever of it is left drops out, the playlists without a time carry on.
+                if (_tekuciBlok != d.Emisija) continue;
+                if (d.Vreme > _kraj) Popuni(d.Vreme, _u.Tolerancija);
+                IzostaviOstatak(d.Vreme);
+                _tekuciBlok = null;
+                continue;
+            }
+
             if (d.Emisija != null)
             {
-                // The time of a show is a guide, kept to within half a minute. Right after a hit nothing is
-                // squeezed in: a hit runs five minutes or seven, and the show simply follows it.
-                if ((d.Vreme - _kraj).TotalSeconds > TokDana.PragRupeOkvirno) Popuni(d.Vreme, TokDana.OkvirnoSekundi);
+                // A show or block starts on its time: the songs before it are picked to end there, as for the hit
+                // (nothing is cut, so the song before may still run a few seconds over). Right after a hit nothing
+                // is squeezed in: a hit runs five minutes or seven, and the show simply follows it.
+                if ((d.Vreme - _kraj).TotalSeconds > TokDana.PragRupeOkvirno) Popuni(d.Vreme, _u.Tolerancija);
                 if (d.Vreme < _kraj.AddMinutes(-MinutaKasnjenjaEmisije))
                     _problemi.Add($"„{d.Emisija.Naziv}“ kreće tek u {_kraj:HH:mm}, a ne oko {d.Vreme:HH:mm}: preklapa se sa onim što ide pre.");
                 if (d.Emisija.Blok) PocniBlok(d.Emisija, d.Vreme);
@@ -265,6 +287,7 @@ public sealed class SlaganjeDana
             Zadato = zadato ?? _zadatoSledece,
             NazivZadatog = _nazivSledeceg,
             Okvirno = _zadatoSledece != null,
+            Blok = vrsta == VrstaStavke.Pesma && _tekuciBlok is { } b && b.Fajlovi.Contains(fajl) ? b.Naziv : null,
         });
         _zadatoSledece = null;
         _nazivSledeceg = null;
@@ -717,6 +740,10 @@ public static class PodelaDana
         var delovi = new List<DeoDana>();
         var videna = new HashSet<string>();
         string imeBloka = PesmeBezBloka;
+        // Days built before songs carried their block are cut the old way, by the last block that started.
+        bool znaBlok = s.Any(x => x.Blok != null);
+        string ImeZa(StavkaDana x) => znaBlok ? x.Blok ?? PesmeBezBloka : imeBloka;
+        VrstaDela VrstaZa(string ime) => ime == PesmeBezBloka ? VrstaDela.Pesme : VrstaDela.Blok;
         int od = 0;
         string naziv = "";
         var vrsta = VrstaDela.Pesme;
@@ -745,11 +772,16 @@ public static class PodelaDana
                 // The hit block is jingle, jingle of the hit, the hit and one jingle after it; then the songs carry on.
                 if (x.Vrsta == VrstaStavke.Jingl && videoHit && !posleHita) posleHita = true;
                 else if (x.Vrsta is VrstaStavke.Pesma or VrstaStavke.Emisija or VrstaStavke.Jingl && (videoHit || x.Vrsta != VrstaStavke.Jingl))
-                    Pocni(i, imeBloka, imeBloka == PesmeBezBloka ? VrstaDela.Pesme : VrstaDela.Blok);
+                    Pocni(i, ImeZa(x), VrstaZa(ImeZa(x)));
             }
             else if (imaEmisiju && x.Vrsta == VrstaStavke.Pesma)
             {
-                Pocni(i, imeBloka, imeBloka == PesmeBezBloka ? VrstaDela.Pesme : VrstaDela.Blok);
+                Pocni(i, ImeZa(x), VrstaZa(ImeZa(x)));
+            }
+            else if (znaBlok && x.Vrsta == VrstaStavke.Pesma && vrsta is VrstaDela.Blok or VrstaDela.Pesme && ImeZa(x) != naziv)
+            {
+                // A block ended (or one ran out) between two hits: what follows is a line of its own.
+                Pocni(i, ImeZa(x), VrstaZa(ImeZa(x)));
             }
 
             if (x.Vrsta == VrstaStavke.HitDana) videoHit = true;

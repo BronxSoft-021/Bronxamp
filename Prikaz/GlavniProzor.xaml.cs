@@ -213,9 +213,13 @@ public partial class GlavniProzor : Window
 
     private void NaZatvaranje(object? sender, CancelEventArgs e)
     {
-        if (_vm.Dan.Aktivan && !Potvrda.Pitaj(this, "Dan je u toku. Zatvoriti plejer?", "Muzika prestaje da svira.", "Zatvori"))
+        // On air the X does not stop the program: a click by mistake would take the station off air.
+        // It goes down to the taskbar; to quit, the day and the broadcast are stopped first.
+        if (!App.SistemSeGasi && (_vm.Dan.DanTraje || _vm.Plejer.EmitovanjeUToku))
         {
             e.Cancel = true;
+            WindowState = WindowState.Minimized;
+            _vm.PrikaziPoruku(Rec.T("Program je u etru, pa je samo spušten na traku zadataka. Za izlaz prvo zaustavi dan i prekini emitovanje, pa klikni X."));
             return;
         }
         _vm.Dan.Zaustavi();
