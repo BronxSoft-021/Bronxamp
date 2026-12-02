@@ -674,16 +674,52 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     /// <summary>„Uključi emitovanje“ until the user turns it on, then „Prekini emitovanje“.</summary>
     public string NaslovEmitovanja => _stream.Zeljeno ? Rec.T("Prekini emitovanje") : Rec.T("Uključi emitovanje");
 
+    /// <summary>Always visible next to the connection: where the stream would go.</summary>
+    public string OznakaCilja => _podesavanja.StreamCilj switch
+    {
+        CiljEmitovanja.Etar => Rec.T("U ETRU"),
+        CiljEmitovanja.Lokalno => Rec.T("LOKALNO"),
+        _ => Rec.T("TEST"),
+    };
+
+    public Brush BojaCilja => _podesavanja.StreamCilj switch
+    {
+        CiljEmitovanja.Etar => CrvenaEmitovanja,
+        CiljEmitovanja.Lokalno => SivaEmitovanja,
+        _ => ZutaEmitovanja,
+    };
+
+    /// <summary>Settings were saved: the target may have changed. A connection to the old one is closed.</summary>
+    public void PosleIzmenePodesavanja(bool ciljPromenjen)
+    {
+        if (ciljPromenjen && _stream.Zeljeno)
+        {
+            _stream.Prekini();
+            _bioNaEtru = false;
+            Poruka?.Invoke(Rec.T("Promenjeno je kuda se emituje, pa je veza prekinuta. Uključi emitovanje ponovo."));
+        }
+        OnPropertyChanged(nameof(OznakaCilja));
+        OnPropertyChanged(nameof(BojaCilja));
+        OsveziEmitovanje();
+    }
+
+    private string OpisCilja => _podesavanja.StreamCilj switch
+    {
+        CiljEmitovanja.Etar => Rec.T(" (pravi etar)"),
+        CiljEmitovanja.Lokalno => Rec.T(" (lokalni probni server)"),
+        _ => Rec.T(" (Zeno test stanica)"),
+    };
+
     /// <summary>Tooltip: the server it goes to, and why it is not there when something is wrong.</summary>
     public string OpisEmitovanja
     {
         get
         {
-            var probno = _podesavanja.StreamProbno ? " (probno, lokalni server)" : "";
+            var probno = OpisCilja;
             if (_stream.Stanje == StreamStanje.Iskljucen)
                 return _stream.Poruka ?? (_stream.Adresa.Length > 0
                     ? $"Emitovanje je isključeno ({_stream.Adresa}{probno})"
-                    : "Slanje na Zeno.fm (dok je „probno“, ide na lokalni server)");
+                    : Rec.T("Emitovanje je isključeno") + probno);
             return _stream.Stanje == StreamStanje.Greska || _stream.CekaZvuk
                 ? $"{_stream.Adresa}{probno}: {_stream.Poruka}"
                 : $"Povezan na {_stream.Adresa}{probno}";
@@ -692,13 +728,73 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
 
     partial void OnEmitovanjeUTokuChanged(bool value) => OnPropertyChanged(nameof(NaslovEmitovanja));
 
-    /// <summary>Where it goes: the local test server while "probno" is on, otherwise the Zeno details from settings.</summary>
-    private (string Host, int Port, string Mount, string Korisnik, string Lozinka) ParametriEmitovanja()
+    /// <summary>The local test server: fixed, it never reaches the internet.</summary>
+    public static readonly (string Host, int Port, string Mount, string Korisnik, string Lozinka) LokalniServer =
+        ("127.0.0.1", 8000, "/test.mp3", "source", "bronxamp-test");
+
+    /// <summary>Where it goes: the local server, the Zeno test station or the real station, each with its own details.</summary>
+    public static (string Host, int Port, string Mount, string Korisnik, string Lozinka) ParametriZa(Podesavanja p) => p.StreamCilj switch
     {
-        var p = _podesavanja;
-        if (p.StreamProbno)
-            return ("127.0.0.1", 8000, "/test.mp3", "source", "bronxamp-test");
-        return (p.StreamServer, p.StreamPort, p.StreamMount, p.StreamKorisnik, Sistem.Zastita.Desifruj(p.StreamLozinka));
+        CiljEmitovanja.Lokalno => LokalniServer,
+        CiljEmitovanja.Etar => (p.StreamServer, p.StreamPort, p.StreamMount, p.StreamKorisnik, Sistem.Zastita.Desifruj(p.StreamLozinka)),
+        _ => (p.StreamTestServer, p.StreamTestPort, p.StreamTestMount, p.StreamTestKorisnik, Sistem.Zastita.Desifruj(p.StreamTestLozinka)),
+    };
+
+    private (string Host, int Port, string Mount, string Korisnik, string Lozinka) ParametriEmitovanja() => ParametriZa(_podesavanja);
+
+    /// <summary>
+    /// „Pošalji test ton": 30 seconds of a quiet 1 kHz tone as „Bronxamp - test ton", to hear and see on the server
+    /// that sound and title arrive. Only while nothing plays, since it takes the player's place.
+    /// </summary>
+    public async Task<(bool Uspelo, string Poruka)> PosaljiTestTon()
+    {
+        if (!Stoji) return (false, Rec.T("Prvo zaustavi muziku: test ton se pušta umesto nje."));
+
+        var putanja = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bronxamp-test-ton.wav");
+        NapisiTon(putanja, 30, 1000, 0.125);
+        var pesma = DanStrana.Privremena(new FajlDana(putanja, "Bronxamp", Rec.T("test ton"), 30), Rec.T("Test ton"));
+        Red.Postavi([pesma], 0, Rec.T("Test ton"));
+
+        bool samoZaTon = !_stream.Zeljeno;
+        await PustiTekucu();
+        if (samoZaTon && !PoveziStream())
+        {
+            _zvuk.Zaustavi();
+            OsveziStanje();
+            return (false, _stream.Poruka ?? Rec.T("Veza nije uspela."));
+        }
+
+        // A connection opened just for the tone is closed again once the tone is over.
+        if (samoZaTon)
+            _ = Task.Delay(TimeSpan.FromSeconds(33)).ContinueWith(_ => _ui.BeginInvoke(() =>
+            {
+                if (_stream.Zeljeno && (Stoji || Tekuca?.Putanja == putanja))
+                {
+                    _stream.Prekini();
+                    OsveziEmitovanje();
+                }
+            }));
+        return (true, Rec.T("Test ton ide na server 30 sekundi, sa naslovom „Bronxamp - test ton“. Poslušaj ga na stranici stanice."));
+    }
+
+    /// <summary>A 16-bit stereo WAV of a sine at the given level (0.125 is about −18 dBFS).</summary>
+    private static void NapisiTon(string putanja, int sekundi, double hz, double jacina)
+    {
+        const int frekvencija = 44100;
+        int sempala = frekvencija * sekundi;
+        using var w = new System.IO.BinaryWriter(System.IO.File.Create(putanja));
+        int bajtova = sempala * 4;
+        w.Write("RIFF"u8.ToArray()); w.Write(36 + bajtova); w.Write("WAVE"u8.ToArray());
+        w.Write("fmt "u8.ToArray()); w.Write(16); w.Write((short)1); w.Write((short)2);
+        w.Write(frekvencija); w.Write(frekvencija * 4); w.Write((short)4); w.Write((short)16);
+        w.Write("data"u8.ToArray()); w.Write(bajtova);
+        for (int i = 0; i < sempala; i++)
+        {
+            // Short fades at both ends, so the tone does not click.
+            double omotnica = Math.Min(1, Math.Min(i, sempala - i) / (0.05 * frekvencija));
+            short v = (short)(jacina * omotnica * short.MaxValue * Math.Sin(2 * Math.PI * hz * i / frekvencija));
+            w.Write(v); w.Write(v);
+        }
     }
 
     private bool PoveziStream()

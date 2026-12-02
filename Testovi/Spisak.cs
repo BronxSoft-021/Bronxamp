@@ -34,6 +34,7 @@ public static class Spisak
         ("dan: oznake jinglova i folderi", DanTestovi.ImenaIFolderi),
         ("dan: vreme iz imena foldera i dan po satima", DanTestovi.VremeIzImenaIDanPoSatima),
         ("podešavanja: lozinka za stream je šifrovana", DanTestovi.LozinkaSifrovana),
+        ("podešavanja: tri cilja emitovanja, test stanica je podrazumevana", DanTestovi.CiljEmitovanja),
         ("stream: veza pukne pa se program vrati na server", StreamTest.VracanjeVeze),
         ("stream: dok ništa ne svira ne otvara vezu, pa krene kad muzika krene", StreamTest.CekaMuziku),
         ("stream: kad muzika stane, program čeka (nije greška)", StreamTest.StaneMuzika),

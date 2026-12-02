@@ -83,7 +83,13 @@
                      Background="{StaticResource Povrsina}" Foreground="{StaticResource Akcenat}" BorderThickness="0" />
 
         <TextBlock Text="EMITOVANJE NA ZENO.FM" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
-        <Grid>
+        <TextBlock Text="Gde emitujem:" Foreground="{StaticResource Tekst}" FontSize="13" Margin="0,0,0,6" />
+        <WrapPanel Margin="0,0,0,12">
+            <RadioButton x:Name="CiljTest" GroupName="Cilj" Content="Zeno, test stanica" Style="{StaticResource TabPrikaza}" Margin="0" Checked="NaCilj" />
+            <RadioButton x:Name="CiljLokalno" GroupName="Cilj" Content="Lokalni probni server" Style="{StaticResource TabPrikaza}" Checked="NaCilj" />
+            <RadioButton x:Name="CiljEtar" GroupName="Cilj" Content="Zeno, UnderGRAND (etar)" Style="{StaticResource TabPrikaza}" Checked="NaCilj" />
+        </WrapPanel>
+        <Grid x:Name="PoljaStanice">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="90" />
                 <ColumnDefinition Width="*" />
@@ -123,10 +129,12 @@
             </DockPanel>
         </Grid>
         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-            <CheckBox x:Name="Probno" Content="Probno (lokalni Icecast 127.0.0.1:8000 — pravi Zeno se ne dira)" VerticalAlignment="Center" />
-            <Button Content="Test veze" Style="{StaticResource Dugme}" Padding="10,4" FontSize="12" Margin="12,0,0,0" Click="NaTestVeze" />
+            <Button x:Name="DugmeTestVeze" Content="Test veze" Style="{StaticResource Dugme}" Padding="10,4" FontSize="12" Click="NaTestVeze" />
+            <Button x:Name="DugmeTestTon" Content="Pošalji test ton" Style="{StaticResource Dugme}" Padding="10,4" FontSize="12" Margin="8,0,0,0" Click="NaTestTon"
+                    ToolTip="30 sekundi tihog tona od 1 kHz sa naslovom „Bronxamp - test ton“, da na serveru čuješ i vidiš da sve stiže" />
         </StackPanel>
-        <TextBlock Text="Lozinka je šifrovana za ovaj Windows nalog (DPAPI). Dok je uključeno „Probno“, emituje se na lokalni server, ne na pravi Zeno." Foreground="{StaticResource Mutan}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap" />
+        <TextBlock x:Name="OpisCilja" Foreground="{StaticResource Mutan}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap" />
+        <TextBlock Text="Svaka Zeno stanica ima svoje podatke, pa se test i etar ne mešaju. Lozinke su šifrovane za ovaj Windows nalog (DPAPI)." Foreground="{StaticResource Mutan}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" />
 
         <DockPanel Margin="0,24,0,0">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

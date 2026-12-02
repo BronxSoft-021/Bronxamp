@@ -248,6 +248,39 @@ public static class DanTestovi
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// Three places to broadcast to, each Zeno station with its own details. A new install, and a settings file
+    /// from before the choice existed, both start on the test station, never on air.
+    /// </summary>
+    public static Task CiljEmitovanja()
+    {
+        Tvrdi(new Podesavanja().StreamCilj == Podaci.CiljEmitovanja.Test, "nova podešavanja kreću od test stanice");
+
+        var stara = System.Text.Json.JsonSerializer.Deserialize<Podesavanja>(
+            """{"StreamProbno": false, "StreamServer": "etar.primer", "StreamMount": "pravi", "StreamKbps": 320}""")!;
+        Tvrdi(stara.StreamCilj == Podaci.CiljEmitovanja.Test, "stara podešavanja posle nadogradnje idu na test stanicu, ne u etar");
+        Tvrdi(stara.StreamServer == "etar.primer" && stara.StreamMount == "pravi", "stari podaci za Zeno ostaju kao podaci etra");
+
+        var p = new Podesavanja
+        {
+            StreamServer = "etar.primer", StreamPort = 80, StreamMount = "pravi", StreamKorisnik = "source",
+            StreamLozinka = Sistem.Zastita.Sifruj("lozinka etra"),
+            StreamTestServer = "test.primer", StreamTestPort = 8080, StreamTestMount = "proba", StreamTestKorisnik = "source",
+            StreamTestLozinka = Sistem.Zastita.Sifruj("lozinka testa"),
+        };
+        var t = Vm.PlejerVm.ParametriZa(p);
+        Tvrdi(t is ("test.primer", 8080, "proba", "source", "lozinka testa"), "test stanica koristi svoje podatke");
+        p.StreamCilj = Podaci.CiljEmitovanja.Etar;
+        Tvrdi(Vm.PlejerVm.ParametriZa(p) is ("etar.primer", 80, "pravi", "source", "lozinka etra"), "etar koristi svoje podatke");
+        p.StreamCilj = Podaci.CiljEmitovanja.Lokalno;
+        Tvrdi(Vm.PlejerVm.ParametriZa(p).Host == "127.0.0.1", "lokalni server");
+
+        var json = System.Text.Json.JsonSerializer.Serialize(p);
+        Tvrdi(json.Contains("\"StreamCilj\":\"Lokalno\""), "izbor se čuva rečju, da se čita u fajlu");
+        Tvrdi(!json.Contains("lozinka testa") && !json.Contains("lozinka etra"), "lozinke se ne čuvaju otvoreno");
+        return Task.CompletedTask;
+    }
+
     /// <summary>The time typed into a folder's name, and the day cut into lines by the hours.</summary>
     public static Task VremeIzImenaIDanPoSatima()
     {

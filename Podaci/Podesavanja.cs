@@ -1,8 +1,15 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Bronxamp.Podaci;
 
 public sealed record ZapamcenaEmisija(string Vreme, string? Jingl);
+
+/// <summary>
+/// Where the stream goes. The test station comes first, so a fresh or upgraded install never starts on air by
+/// itself: the real station has to be picked, and the program asks before it is.
+/// </summary>
+public enum CiljEmitovanja { Test, Lokalno, Etar }
 
 public sealed class Podesavanja
 {
@@ -42,7 +49,7 @@ public sealed class Podesavanja
     public string FolderJinglovi { get; set; } = IzvorDana.PodrazumevaniJinglovi;
     public double Tolerancija { get; set; } = 5;
 
-    /// <summary>Where the stream goes. The address and user are public, the mount is not shown to anyone else.</summary>
+    /// <summary>The real station (on air). The address and user are public, the mount is not shown to anyone else.</summary>
     public string StreamServer { get; set; } = "link.zeno.fm";
     public int StreamPort { get; set; } = 80;
     public string StreamMount { get; set; } = "";
@@ -53,8 +60,21 @@ public sealed class Podesavanja
     public string StreamFormat { get; set; } = "MP3";
     public int StreamKbps { get; set; } = 128;
 
-    /// <summary>Probe idu na lokalni Icecast (127.0.0.1:8000); pravi Zeno se ne dira dok je uključeno.</summary>
-    public bool StreamProbno { get; set; } = true;
+    /// <summary>
+    /// Test station, Zeno test station or the real station. Replaced the old "probno" box (16. 11. 2026); a
+    /// settings file from before has no value here and so starts on the test station.
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public CiljEmitovanja StreamCilj { get; set; } = CiljEmitovanja.Test;
+
+    /// <summary>The Zeno test station: its own address, mount and password, so it never mixes with the real one.</summary>
+    public string StreamTestServer { get; set; } = "link.zeno.fm";
+    public int StreamTestPort { get; set; } = 80;
+    public string StreamTestMount { get; set; } = "";
+    public string StreamTestKorisnik { get; set; } = "source";
+
+    /// <summary>Encrypted for this Windows user, like <see cref="StreamLozinka"/>.</summary>
+    public string StreamTestLozinka { get; set; } = "";
 
     /// <summary>The opening of the day. Empty until the people pick it.</summary>
     public string? PocetakSpica { get; set; }

@@ -283,6 +283,41 @@ public sealed class Rec : INotifyPropertyChanged
             = "Crossfade even inside an album (otherwise an album plays gapless, without crossfade)",
         ["Slušalice (preslušavanje)"] = "Headphones (cue)",
         ["EMITOVANJE NA ZENO.FM"] = "BROADCASTING TO ZENO.FM",
+        ["Gde emitujem:"] = "Broadcast to:",
+        ["Zeno, test stanica"] = "Zeno, test station",
+        ["Lokalni probni server"] = "Local test server",
+        ["Zeno, UnderGRAND (etar)"] = "Zeno, UnderGRAND (on air)",
+        ["Pošalji test ton"] = "Send test tone",
+        ["30 sekundi tihog tona od 1 kHz sa naslovom „Bronxamp - test ton“, da na serveru čuješ i vidiš da sve stiže"]
+            = "30 seconds of a quiet 1 kHz tone titled \"Bronxamp - test tone\", to hear and see on the server that everything arrives",
+        ["Svaka Zeno stanica ima svoje podatke, pa se test i etar ne mešaju. Lozinke su šifrovane za ovaj Windows nalog (DPAPI)."]
+            = "Each Zeno station has its own details, so the test station and the real one never mix. Passwords are encrypted for this Windows account (DPAPI).",
+        ["Ovo je pravi etar: slušaoci UnderGRAND-a čuju sve što se pusti."]
+            = "This is the real station: UnderGRAND listeners hear everything that plays.",
+        ["Lokalni probni server na ovom računaru (127.0.0.1:8000): ništa ne izlazi na internet."]
+            = "Local test server on this computer (127.0.0.1:8000): nothing goes out to the internet.",
+        ["Zeno test stanica: proba preko pravog Zena, bez uticaja na etar."]
+            = "Zeno test station: a test through the real Zeno, without touching the station on air.",
+        ["Emitovati u pravi etar?"] = "Broadcast on air?",
+        ["Sve što Bronxamp pusti posle uključivanja emitovanja čuće slušaoci UnderGRAND-a. Dok RadioBOSS emituje, ne uključuj emitovanje: drugi izvor bi prekinuo program."]
+            = "Everything Bronxamp plays after broadcasting is turned on will be heard by UnderGRAND listeners. While RadioBOSS is broadcasting, do not turn it on: a second source would interrupt the program.",
+        ["Da, u etar"] = "Yes, on air",
+        ["U ETRU"] = "ON AIR",
+        ["LOKALNO"] = "LOCAL",
+        ["TEST"] = "TEST",
+        [" (pravi etar)"] = " (on air)",
+        [" (lokalni probni server)"] = " (local test server)",
+        [" (Zeno test stanica)"] = " (Zeno test station)",
+        ["Emitovanje je isključeno"] = "Broadcasting is off",
+        ["Kuda ide emitovanje (bira se u Podešavanjima)"] = "Where the broadcast goes (chosen in Settings)",
+        ["Promenjeno je kuda se emituje, pa je veza prekinuta. Uključi emitovanje ponovo."]
+            = "The broadcast target changed, so the connection was closed. Turn broadcasting on again.",
+        ["Prvo zaustavi muziku: test ton se pušta umesto nje."] = "Stop the music first: the test tone plays in its place.",
+        ["test ton"] = "test tone",
+        ["Test ton"] = "Test tone",
+        ["Veza nije uspela."] = "The connection failed.",
+        ["Test ton ide na server 30 sekundi, sa naslovom „Bronxamp - test ton“. Poslušaj ga na stranici stanice."]
+            = "The test tone goes to the server for 30 seconds, titled \"Bronxamp - test tone\". Listen to it on the station's page.",
         ["Probno (lokalni Icecast 127.0.0.1:8000 — pravi Zeno se ne dira)"]
             = "Test mode (local Icecast 127.0.0.1:8000 — the real Zeno is left alone)",
         ["Lozinka je šifrovana za ovaj Windows nalog (DPAPI). Dok je uključeno „Probno“, emituje se na lokalni server, ne na pravi Zeno."]

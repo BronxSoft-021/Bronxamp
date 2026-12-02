@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Bronxamp.Podaci;
 using Bronxamp.Vm;
 using Microsoft.Win32;
 
@@ -15,6 +16,17 @@ public partial class PodesavanjaProzor : Window
     private readonly GlavniVm _vm = App.Vm;
 
     private bool _jezikSpreman;
+
+    /// <summary>One Zeno station as typed in the window; the password stays plain only while the window is open.</summary>
+    private sealed class Stanica
+    {
+        public string Server = "", Mount = "", Korisnik = "", Lozinka = "";
+        public int Port = 80;
+    }
+
+    private readonly Stanica _test = new(), _etar = new();
+    private CiljEmitovanja _cilj, _bioCilj;
+    private bool _menjaCilj;
 
     public PodesavanjaProzor()
     {
@@ -42,16 +54,19 @@ public partial class PodesavanjaProzor : Window
         Slusalice.ItemsSource = uredjaji.Prepend(Automatski).ToList();
         Slusalice.SelectedItem = p.Slusalice != null && uredjaji.Contains(p.Slusalice) ? p.Slusalice : Automatski;
 
-        StreamServer.Text = p.StreamServer;
-        StreamPort.Text = p.StreamPort.ToString();
-        StreamMount.Text = p.StreamMount;
-        StreamKorisnik.Text = p.StreamKorisnik;
-        LozinkaSkrivena.Password = Sistem.Zastita.Desifruj(p.StreamLozinka);
+        _etar.Server = p.StreamServer; _etar.Port = p.StreamPort; _etar.Mount = p.StreamMount;
+        _etar.Korisnik = p.StreamKorisnik; _etar.Lozinka = Sistem.Zastita.Desifruj(p.StreamLozinka);
+        _test.Server = p.StreamTestServer; _test.Port = p.StreamTestPort; _test.Mount = p.StreamTestMount;
+        _test.Korisnik = p.StreamTestKorisnik; _test.Lozinka = Sistem.Zastita.Desifruj(p.StreamTestLozinka);
         StreamFormat.ItemsSource = new[] { "MP3", "AAC" };
         StreamFormat.SelectedItem = p.StreamFormat;
         StreamKbps.ItemsSource = new[] { 96, 128, 160, 192, 256, 320 };
         StreamKbps.SelectedItem = p.StreamKbps;
-        Probno.IsChecked = p.StreamProbno;
+        _cilj = _bioCilj = p.StreamCilj;
+        _menjaCilj = true;
+        (p.StreamCilj switch { CiljEmitovanja.Etar => CiljEtar, CiljEmitovanja.Lokalno => CiljLokalno, _ => CiljTest }).IsChecked = true;
+        _menjaCilj = false;
+        PrikaziStanicu();
 
         Verzija.Text = Verzije.Trenutna;
     }
@@ -62,6 +77,59 @@ public partial class PodesavanjaProzor : Window
         _vm.Podesavanja.Jezik = jezik;
         _vm.Podesavanja.Sacuvaj();
         Rec.Jezik = jezik;
+    }
+
+    private string UpisanaLozinka => LozinkaVidljiva.Visibility == Visibility.Visible ? LozinkaVidljiva.Text : LozinkaSkrivena.Password;
+
+    private Stanica? Izabrana => _cilj switch { CiljEmitovanja.Etar => _etar, CiljEmitovanja.Test => _test, _ => null };
+
+    /// <summary>The fields hold the chosen station; the local server is fixed and only shown.</summary>
+    private void PrikaziStanicu()
+    {
+        var s = Izabrana;
+        var lokalno = PlejerVm.LokalniServer;
+        StreamServer.Text = s?.Server ?? lokalno.Host;
+        StreamPort.Text = (s?.Port ?? lokalno.Port).ToString();
+        StreamMount.Text = s?.Mount ?? lokalno.Mount;
+        StreamKorisnik.Text = s?.Korisnik ?? lokalno.Korisnik;
+        LozinkaSkrivena.Password = LozinkaVidljiva.Text = s?.Lozinka ?? lokalno.Lozinka;
+        PoljaStanice.IsEnabled = s != null;
+        OpisCilja.Text = Rec.T(_cilj switch
+        {
+            CiljEmitovanja.Etar => "Ovo je pravi etar: slušaoci UnderGRAND-a čuju sve što se pusti.",
+            CiljEmitovanja.Lokalno => "Lokalni probni server na ovom računaru (127.0.0.1:8000): ništa ne izlazi na internet.",
+            _ => "Zeno test stanica: proba preko pravog Zena, bez uticaja na etar.",
+        });
+    }
+
+    /// <summary>What is typed goes back into the station it belongs to.</summary>
+    private void ZapamtiStanicu()
+    {
+        if (Izabrana is not { } s) return;
+        s.Server = StreamServer.Text.Trim();
+        if (int.TryParse(StreamPort.Text, out int port) && port is > 0 and < 65536) s.Port = port;
+        s.Mount = StreamMount.Text.Trim();
+        s.Korisnik = StreamKorisnik.Text.Trim();
+        s.Lozinka = UpisanaLozinka;
+    }
+
+    private void NaCilj(object sender, RoutedEventArgs e)
+    {
+        if (_menjaCilj || !IsLoaded) return;
+        var novi = sender == CiljEtar ? CiljEmitovanja.Etar : sender == CiljLokalno ? CiljEmitovanja.Lokalno : CiljEmitovanja.Test;
+        if (novi == _cilj) return;
+        if (novi == CiljEmitovanja.Etar && !Potvrda.Pitaj(this, Rec.T("Emitovati u pravi etar?"),
+                Rec.T("Sve što Bronxamp pusti posle uključivanja emitovanja čuće slušaoci UnderGRAND-a. Dok RadioBOSS emituje, ne uključuj emitovanje: drugi izvor bi prekinuo program."),
+                Rec.T("Da, u etar")))
+        {
+            _menjaCilj = true;
+            (_cilj == CiljEmitovanja.Lokalno ? CiljLokalno : CiljTest).IsChecked = true;
+            _menjaCilj = false;
+            return;
+        }
+        ZapamtiStanicu();
+        _cilj = novi;
+        PrikaziStanicu();
     }
 
     private void NaPrikaziLozinku(object sender, RoutedEventArgs e)
@@ -192,14 +260,32 @@ public partial class PodesavanjaProzor : Window
     private void PrimeniEmitovanje()
     {
         var p = _vm.Podesavanja;
-        p.StreamServer = StreamServer.Text.Trim();
-        if (int.TryParse(StreamPort.Text, out int port) && port is > 0 and < 65536) p.StreamPort = port;
-        p.StreamMount = StreamMount.Text.Trim();
-        p.StreamKorisnik = StreamKorisnik.Text.Trim();
-        p.StreamLozinka = Sistem.Zastita.Sifruj(LozinkaVidljiva.Visibility == Visibility.Visible ? LozinkaVidljiva.Text : LozinkaSkrivena.Password);
+        ZapamtiStanicu();
+        p.StreamServer = _etar.Server; p.StreamPort = _etar.Port; p.StreamMount = _etar.Mount;
+        p.StreamKorisnik = _etar.Korisnik; p.StreamLozinka = Sistem.Zastita.Sifruj(_etar.Lozinka);
+        p.StreamTestServer = _test.Server; p.StreamTestPort = _test.Port; p.StreamTestMount = _test.Mount;
+        p.StreamTestKorisnik = _test.Korisnik; p.StreamTestLozinka = Sistem.Zastita.Sifruj(_test.Lozinka);
         p.StreamFormat = StreamFormat.SelectedItem as string ?? p.StreamFormat;
         p.StreamKbps = StreamKbps.SelectedItem as int? ?? p.StreamKbps;
-        p.StreamProbno = Probno.IsChecked == true;
+        p.StreamCilj = _cilj;
+        _vm.Plejer.PosleIzmenePodesavanja(_cilj != _bioCilj);
+        _bioCilj = _cilj;
+    }
+
+    private async void NaTestTon(object sender, RoutedEventArgs e)
+    {
+        PrimeniEmitovanje();
+        _vm.Podesavanja.Sacuvaj();
+        DugmeTestTon.IsEnabled = false;
+        try
+        {
+            var (uspeo, poruka) = await _vm.Plejer.PosaljiTestTon();
+            MessageBox.Show(this, poruka, Rec.T("Test ton"), MessageBoxButton.OK, uspeo ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        }
+        finally
+        {
+            DugmeTestTon.IsEnabled = true;
+        }
     }
 
     private void NaTestVeze(object sender, RoutedEventArgs e)

@@ -98,6 +98,11 @@ public static class EkranTest
         void Slika(string ime) => Slikaj(sadrzaj, Path.Combine(folder, ime + ".png"));
 
         var sat = Stopwatch.StartNew();
+        if (scenario == "testton")
+        {
+            await ProveriTestTon(vm, prozor, folder);
+            return;
+        }
         if (scenario == "dodavanje")
         {
             await ProveriDodavanje(vm, prozor, folder);
@@ -446,6 +451,40 @@ public static class EkranTest
     /// The real folders, read only: a day for tomorrow is built from them. Then a short day of generated
     /// sound plays by the real clock, with a crash in the middle.
     /// </summary>
+    /// <summary>
+    /// Settings with the three targets, and the test tone on the local server. Needs a server on 127.0.0.1:8000
+    /// (for example probni_icecast.py); without one the tone plays and the connection reports the failure.
+    /// </summary>
+    private static async Task ProveriTestTon(GlavniVm vm, Window prozor, string folder)
+    {
+        var podesavanja = new PodesavanjaProzor();
+        podesavanja.Show();
+        await Task.Delay(400);
+        Slikaj((FrameworkElement)podesavanja.Content, Path.Combine(folder, "80_podesavanja_test.png"));
+        ((RadioButton)podesavanja.FindName("CiljLokalno")).IsChecked = true;
+        await Task.Delay(300);
+        Slikaj((FrameworkElement)podesavanja.Content, Path.Combine(folder, "81_podesavanja_lokalno.png"));
+        Spisak.Tvrdi(!((FrameworkElement)podesavanja.FindName("PoljaStanice")).IsEnabled, "lokalni server se ne menja");
+        podesavanja.Close();
+
+        vm.Podesavanja.StreamCilj = CiljEmitovanja.Lokalno;
+        vm.Plejer.PosleIzmenePodesavanja(true);
+        Spisak.Tvrdi(vm.Plejer.OznakaCilja == "LOKALNO" || vm.Plejer.OznakaCilja == "LOCAL", $"oznaka cilja: {vm.Plejer.OznakaCilja}");
+
+        var (uspelo, poruka) = await vm.Plejer.PosaljiTestTon();
+        Console.WriteLine($"test ton: {uspelo} - {poruka}");
+        await Cekaj(() => vm.Plejer.StatusEmitovanja is "Povezan na server" or "Connected to server", 15000);
+        Console.WriteLine($"traka: {vm.Plejer.OznakaCilja} | {vm.Plejer.StatusEmitovanja} | svira: {vm.Plejer.Tekuca?.Izvodjac} - {vm.Plejer.Tekuca?.Naslov}");
+        Slikaj((FrameworkElement)prozor.Content, Path.Combine(folder, "82_test_ton.png"));
+
+        var (drugi, zabrana) = await vm.Plejer.PosaljiTestTon();
+        Spisak.Tvrdi(!drugi, "dok nešto svira, test ton se ne pušta");
+        Console.WriteLine($"dok svira: {zabrana}");
+        await Task.Delay(36000);
+        Console.WriteLine($"posle tona: {vm.Plejer.StatusEmitovanja}, svira: {vm.Plejer.Svira}");
+        Spisak.Tvrdi(!vm.Plejer.Svira && vm.Plejer.StatusEmitovanja is "Nije povezan" or "Not connected", "posle tona veza se zatvori");
+    }
+
     private static async Task ProveriDan(GlavniVm vm, Window prozor, string folder)
     {
         vm.OtvoriSastaviDan();

@@ -31,6 +31,14 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("beta", "2. 12. 2026.",
+        [
+            "Emitovanje ima tri mesta: Zeno test stanica, lokalni probni server i pravi etar UnderGRAND-a. Svaka Zeno stanica ima svoje podatke, pa se test i etar ne mešaju.",
+            "Dugme „Pošalji test ton“ u Podešavanjima: 30 sekundi tihog tona sa naslovom „Bronxamp - test ton“, da na serveru čuješ i vidiš da sve stiže.",
+        ],
+        [
+            "Traka veze dole uvek pokazuje kuda ide emitovanje (TEST, LOKALNO ili U ETRU), izbor pravog etra traži potvrdu, a posle nadogradnje program kreće od test stanice.",
+        ]),
         new("beta", "16. 11. 2026.",
         [
         ],

@@ -36,7 +36,8 @@ public static class PomocEngleski
             "If the connection drops, the program says \"Connection dropped — reconnecting…\" and retries by itself, without your click.",
             "Hovering over the bar shows the server address, and the reason if something is wrong.",
             "On every song change \"Artist - Title\" is sent on air, so listeners see what is playing.",
-            "While \"Test mode\" is on in Settings, the program sends to the local server (127.0.0.1:8000) and the bar description says so. For real broadcasting turn \"Test mode\" off.",
+            "In Settings you choose where the broadcast goes: the Zeno test station, the local test server (127.0.0.1:8000) or the real UnderGRAND station. Each Zeno station has its own details, and choosing the real station asks for confirmation. The connection bar always shows where it goes: TEST (yellow), LOCAL (grey) or ON AIR (red).",
+            "\"Send test tone\" in Settings plays 30 seconds of a quiet 1 kHz tone to the chosen server, titled \"Bronxamp - test tone\". It works only while nothing is playing.",
             "\"Test connection\" in Settings checks the address, password and quality and disconnects at once, so nothing stays on.",
             "The same button stops the stream: it then says \"Stop broadcasting\".",
             "At midnight the program stops broadcasting by itself: the last song of the day may finish, then the server's Auto DJ continues. The bar then says \"Stopped at midnight\", so in the morning turn broadcasting on before the day starts.",
@@ -62,7 +63,7 @@ public static class PomocEngleski
             "Normalize loudness: when on, every song plays at the same loudness. The target is −14 LUFS, the usual choice for a stream; a threshold of 1 dB means a song already close to the target is left alone. The target and the threshold are typed in the boxes next to it.",
             "The loudness is taken from the ReplayGain tag when the file has one, and where there is none the program measures the song. Measuring runs in the background, even while music plays, so the player never stops.",
             "\"Measure the library\" measures the whole library and shows a progress bar and a counter. Normalization changes only the volume, never the length of a song, so a planned day stays on its clock.",
-            "Broadcasting to Zeno.fm: address, port, mount, user and password (the \"Show\" button reveals it), format and quality (MP3 or AAC, 96 to 320 kbps), \"Test\" for the local server and \"Test connection\".",
+            "Broadcasting to Zeno.fm: address, port, mount, user and password (the \"Show\" button reveals it), format and quality (MP3 or AAC, 96 to 320 kbps), the choice between the Zeno test station, the local test server and the real station, \"Test connection\" and \"Send test tone\".",
         ]),
         ("Library",
         [

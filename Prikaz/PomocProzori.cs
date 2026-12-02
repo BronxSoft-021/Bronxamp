@@ -148,7 +148,8 @@ public sealed class PomocProzor : TamniDijalog
             "Ako veza pukne, program piše „Veza pukla — vraćam se…“ i sam pokušava ponovo, bez tvog klika.",
             "Kad predješ mišem preko trake, vidiš adresu servera, a i razlog ako nešto nije u redu.",
             "Pri svakoj promeni pesme na etar se pošalje „Izvođač - Naslov“, pa slušaoci vide šta svira.",
-            "Dok je u Podešavanjima uključeno „Probno“, program šalje na lokalni server (127.0.0.1:8000) i to piše u opisu kad predješ mišem preko trake. Za pravi etar isključi „Probno“.",
+            "U Podešavanjima biraš gde se emituje: Zeno test stanica, lokalni probni server (127.0.0.1:8000) ili pravi etar UnderGRAND-a. Svaka Zeno stanica ima svoje podatke, a izbor etra traži potvrdu. Na traci veze uvek piše kuda ide: TEST (žuto), LOKALNO (sivo) ili U ETRU (crveno).",
+            "„Pošalji test ton“ u Podešavanjima pusti 30 sekundi tihog tona od 1 kHz na izabrani server, sa naslovom „Bronxamp - test ton“. Radi samo dok ništa ne svira.",
             "„Test veze“ u Podešavanjima proveri adresu, lozinku i kvalitet i odmah se odjavi, pa ništa ne ostane uključeno.",
             "Isto dugme prekida slanje: tada piše „Prekini emitovanje“.",
             "U ponoć program sam prekine emitovanje: poslednja pesma dana sme da se završi, a onda na serveru nastavlja njegov Auto DJ. U traci tada piše „Prekinuto u ponoć“, a ujutru uključi emitovanje pre početka dana.",
@@ -174,7 +175,7 @@ public sealed class PomocProzor : TamniDijalog
             "Normalizacija glasnoće: kad je uključiš, svaka pesma se pušta na istoj glasnoći. Cilj je −14 LUFS, kako se radi za strim; prag od 1 dB znači da se pesma koja je već blizu cilja ne dira. Cilj i prag se upisuju u polja pored.",
             "Glasnoća se uzima iz ReplayGain taga ako ga fajl ima, a ako ga nema program pesmu izmeri. Merenje ide u pozadini, i dok muzika svira, pa plejer ne staje.",
             "„Izmeri biblioteku“ meri celu biblioteku i pokazuje progres i brojač. Normalizacija menja samo jačinu, nikad dužinu pesme, pa raspored dana ostaje tačan.",
-            "Emitovanje na Zeno.fm: adresa, port, mount, korisnik i lozinka (dugme „Prikaži“ je otkriva), format i kvalitet (MP3 ili AAC, 96 do 320 kbps), „Probno“ za lokalni server i „Test veze“.",
+            "Emitovanje na Zeno.fm: adresa, port, mount, korisnik i lozinka (dugme „Prikaži“ je otkriva), format i kvalitet (MP3 ili AAC, 96 do 320 kbps), izbor između Zeno test stanice, lokalnog probnog servera i pravog etra, „Test veze“ i „Pošalji test ton“.",
         ]),
         ("Biblioteka",
         [
