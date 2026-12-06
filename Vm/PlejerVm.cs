@@ -87,6 +87,16 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     /// </summary>
     public Func<bool>? PustiSaEkrana { get; set; }
 
+    static PlejerVm()
+    {
+        SivaEmitovanja.Freeze();
+        ZelenaEmitovanja.Freeze();
+        ZutaEmitovanja.Freeze();
+        CrvenaEmitovanja.Freeze();
+        PovrsinaEmitovanja.Freeze();
+        IvicaMira.Freeze();
+    }
+
     public PlejerVm(Baza baza, Omoti omoti, Podesavanja podesavanja, Dispatcher ui, bool bezZvuka)
     {
         _baza = baza;
@@ -695,6 +705,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     {
         if (ciljPromenjen && _stream.Zeljeno)
         {
+            SacuvajOporavakEmitovanja(null);
             _stream.Prekini();
             _bioNaEtru = false;
             Poruka?.Invoke(Rec.T("Promenjeno je kuda se emituje, pa je veza prekinuta. Uključi emitovanje ponovo."));
@@ -807,17 +818,41 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         return ok;
     }
 
+    private OporavakEmitovanja TrenutniOporavakEmitovanja()
+    {
+        var (host, port, mount, korisnik, _) = ParametriEmitovanja();
+        return new(DateTime.Today, _podesavanja.StreamCilj, host, port, mount, korisnik);
+    }
+
+    private void SacuvajOporavakEmitovanja(OporavakEmitovanja? oporavak)
+    {
+        if (_podesavanja.StreamOporavak == oporavak) return;
+        _podesavanja.StreamOporavak = oporavak;
+        _podesavanja.Sacuvaj();
+    }
+
+    public void NastaviEmitovanje(bool danTraje)
+    {
+        if (_podesavanja.StreamOporavak is not { } oporavak || _stream.Zeljeno) return;
+        if (danTraje && oporavak == TrenutniOporavakEmitovanja())
+            PoveziStream();
+        else
+            SacuvajOporavakEmitovanja(null);
+    }
+
     [RelayCommand]
     private void UkljuciEmitovanje()
     {
         if (_stream.Zeljeno)
         {
+            SacuvajOporavakEmitovanja(null);
             _stream.Prekini();
             _bioNaEtru = false;
             OsveziEmitovanje();
             return;
         }
         _bioNaEtru = false;   // a fresh turn-on: a drop is reported only once it has really been on air
+        SacuvajOporavakEmitovanja(TrenutniOporavakEmitovanja());
         if (!PoveziStream())
             Poruka?.Invoke(_stream.Poruka ?? "Emitovanje nije uspelo.");
     }
@@ -825,12 +860,14 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     /// <summary>„Test veze" in Settings: connect, report, and disconnect straight away.</summary>
     public (bool Uspelo, string Poruka) TestirajEmitovanje()
     {
-        if (_stream.Zeljeno) _stream.Prekini();
-        bool ok = PoveziStream();
-        string poruka = ok ? "Veza sa serverom je uspostavljena." : (_stream.Poruka ?? "Veza nije uspela.");
-        _stream.Prekini();
-        OsveziEmitovanje();
-        return (ok, poruka);
+        if (_stream.Zeljeno)
+            return (false, Rec.T("Test veze je dostupan kada je emitovanje isključeno."));
+
+        var (host, port, mount, korisnik, lozinka) = ParametriEmitovanja();
+        var greska = _stream.TestirajVezu(host, port, mount, korisnik, lozinka, _podesavanja.StreamKbps, ImePrograma);
+        return greska == ManagedBass.Errors.OK
+            ? (true, Rec.T("Veza sa serverom je uspostavljena."))
+            : (false, Rec.T("Veza nije uspela: {0}", greska));
     }
 
     public void OsveziEkvilajzerPreslusavanja() =>
@@ -839,6 +876,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
 
     private void OsveziEmitovanje()
     {
+        if (_stream.Ponoc) SacuvajOporavakEmitovanja(null);
         EmitovanjeUToku = _stream.Zeljeno;
         if (_stream.Stanje == StreamStanje.NaEtru) _bioNaEtru = true;
         var prekidOd = _stream.PrekidOd;
@@ -901,6 +939,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     public void Dispose()
     {
         _sat.Stop();
+        _podesavanja.StreamOporavak = null;
         _preslusavanje.Dispose();
         _stream.Dispose();
         _zvuk.Dispose();

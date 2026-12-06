@@ -306,8 +306,11 @@ public partial class PodesavanjaProzor : Window
 
     private void NaTestVeze(object sender, RoutedEventArgs e)
     {
-        PrimeniEmitovanje();
-        _vm.Podesavanja.Sacuvaj();
+        if (!_vm.Plejer.EmitovanjeUToku)
+        {
+            PrimeniEmitovanje();
+            _vm.Podesavanja.Sacuvaj();
+        }
         var (uspeo, poruka) = _vm.Plejer.TestirajEmitovanje();
         MessageBox.Show(this, poruka, "Test veze", MessageBoxButton.OK,
             uspeo ? MessageBoxImage.Information : MessageBoxImage.Warning);

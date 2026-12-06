@@ -40,6 +40,8 @@ public static class Spisak
         ("dan: plejlista bez vremena traje do hita, posle emisije kreće sledeća", DanTestovi.SegmentiPlejlista),
         ("stream: veza pukne pa se program vrati na server", StreamTest.VracanjeVeze),
         ("stream: dok ništa ne svira ne otvara vezu, pa krene kad muzika krene", StreamTest.CekaMuziku),
+        ("stream: test veze proverava server dok plejer miruje", StreamTest.TestVezeDokMiruje),
+        ("stream: oporavak u praznini čeka zakazanu stavku", StreamTest.OporavakUPraznini),
         ("stream: kad muzika stane, program čeka (nije greška)", StreamTest.StaneMuzika),
         ("stream: u ponoć se veza prekida, a pesma koja svira se ne seče", StreamTest.Ponoc),
         ("stream: enkoder dobija frekvenciju miksera (ne fiksno 44100)", StreamTest.FrekvencijaLame),

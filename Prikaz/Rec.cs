@@ -332,6 +332,9 @@ public sealed class Rec : INotifyPropertyChanged
         ["test ton"] = "test tone",
         ["Test ton"] = "Test tone",
         ["Veza nije uspela."] = "The connection failed.",
+        ["Veza nije uspela: {0}"] = "The connection failed: {0}",
+        ["Veza sa serverom je uspostavljena."] = "Connected to the server.",
+        ["Test veze je dostupan kada je emitovanje isključeno."] = "The connection test is available when broadcasting is off.",
         ["Test ton ide na server 30 sekundi, sa naslovom „Bronxamp - test ton“. Poslušaj ga na stranici stanice."]
             = "The test tone goes to the server for 30 seconds, titled \"Bronxamp - test tone\". Listen to it on the station's page.",
         ["Probno (lokalni Icecast 127.0.0.1:8000 — pravi Zeno se ne dira)"]

@@ -3,6 +3,9 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
 using System.Text;
+using System.Windows.Threading;
+using Bronxamp.Podaci;
+using Bronxamp.Vm;
 using Bronxamp.Zvuk;
 using static Bronxamp.Testovi.Spisak;
 
@@ -11,6 +14,106 @@ namespace Bronxamp.Testovi;
 /// <summary>Uživo provere emitovanja: ton kroz StreamEmisija i slušalac sa druge strane.</summary>
 public static class StreamTest
 {
+    public static Task TestVezeDokMiruje()
+    {
+        using var zvuk = new ZvukPlejer();
+        Tvrdi(zvuk.Pokreni(0), "BASS nije pokrenut");
+        using var server = new LazniIcecast();
+        using var stream = new StreamEmisija(zvuk);
+
+        var rezultat = stream.TestirajVezu("127.0.0.1", server.Port, "/test.mp3", "source", "lozinka", 128, "Bronxamp test");
+        Tvrdi(rezultat == ManagedBass.Errors.OK, $"test veze nije uspeo: {rezultat}");
+        Tvrdi(!stream.Zeljeno && !stream.JeUkljucen && zvuk.Stanje == ZvukStanje.Stoji,
+            "test veze je uključio emitovanje ili pokrenuo plejer");
+
+        using var zatvoren = new TcpListener(IPAddress.Loopback, 0);
+        zatvoren.Start();
+        int port = ((IPEndPoint)zatvoren.LocalEndpoint).Port;
+        zatvoren.Stop();
+        rezultat = stream.TestirajVezu("127.0.0.1", port, "/test.mp3", "source", "lozinka", 128, "Bronxamp test");
+        Tvrdi(rezultat != ManagedBass.Errors.OK, "test veze je uspeo bez servera");
+        return Task.CompletedTask;
+    }
+
+    public static Task OporavakUPraznini()
+    {
+        var gotovo = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var nit = new Thread(() =>
+        {
+            var ui = Dispatcher.CurrentDispatcher;
+            ui.InvokeAsync(async () =>
+            {
+                try
+                {
+                    await ProveriOporavak(ui);
+                    gotovo.SetResult();
+                }
+                catch (Exception ex)
+                {
+                    gotovo.SetException(ex);
+                }
+                finally
+                {
+                    ui.InvokeShutdown();
+                }
+            });
+            Dispatcher.Run();
+        }) { IsBackground = true };
+        nit.SetApartmentState(ApartmentState.STA);
+        nit.Start();
+        return gotovo.Task.WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
+    private static async Task ProveriOporavak(Dispatcher ui)
+    {
+        using var server = new LazniIcecast();
+        var danas = DateTime.Today;
+        var podesavanja = new Podesavanja
+        {
+            StreamTestServer = "127.0.0.1",
+            StreamTestPort = server.Port,
+            StreamTestMount = "/test.mp3",
+            StreamOporavak = new(danas, CiljEmitovanja.Test, "127.0.0.1", server.Port, "/test.mp3", "source")
+        };
+        podesavanja.Sacuvaj();
+        podesavanja = Podesavanja.Ucitaj();
+
+        var folder = NoviFolder();
+        var wav = ZvukTestovi.Wav(folder);
+        var pocetak = danas.AddHours(12);
+        var emisija = pocetak.AddMinutes(10);
+        new SlozenDan
+        {
+            Pocetak = pocetak,
+            Kraj = emisija.AddMinutes(1),
+            Pokrenut = true,
+            Stavke =
+            [
+                new() { Pocetak = pocetak, Fajl = new(wav, "", "Prva stavka", 5) },
+                new() { Pocetak = emisija, Fajl = new(wav, "", "Zakazana emisija", 5), Zadato = emisija },
+            ]
+        }.Sacuvaj(Putanje.Dani);
+
+        using var baza = new Baza(Path.Combine(folder, "biblioteka.db"));
+        using var plejer = new PlejerVm(baza, new Omoti(Path.Combine(folder, "omoti")), podesavanja, ui, bezZvuka: true);
+        var sada = pocetak.AddMinutes(5);
+        var dan = new DanStrana(plejer, podesavanja, ui) { Sada = () => sada };
+        await dan.NastaviAkoTreba();
+        plejer.NastaviEmitovanje(dan.DanTraje);
+        Tvrdi(dan.Ceka && !plejer.Svira && plejer.EmitovanjeUToku, "oporavak nije sačekao emisiju");
+        Tvrdi(server.BrojIzvora == 0, "veza je otvorena pre emisije");
+        Tvrdi(!plejer.TestirajEmitovanje().Uspelo && plejer.EmitovanjeUToku, "test veze je promenio stanje emitovanja");
+
+        sada = emisija;
+        var cekanje = Stopwatch.StartNew();
+        string povezan = Bronxamp.Prikaz.Rec.T("Povezan na server");
+        while (plejer.StatusEmitovanja != povezan && cekanje.Elapsed < TimeSpan.FromSeconds(8))
+            await Task.Delay(50);
+        Tvrdi(dan.Aktivan && plejer.Tekuca?.Naslov == "Zakazana emisija", "zakazana emisija nije krenula");
+        Tvrdi(server.BrojIzvora > 0 && plejer.StatusEmitovanja == povezan, "veza se nije vratila sa zvukom");
+        dan.Zaustavi();
+    }
+
     /// <summary>„Testovi --stream &lt;wav&gt;“: pošalje ton na Icecast i pročita ga nazad kao slušalac.</summary>
     public static async Task<int> Pokreni(string wav, string host = "127.0.0.1", int port = 8000,
         string mount = "/test.mp3", string korisnik = "source", string lozinka = "bronxamp-test")

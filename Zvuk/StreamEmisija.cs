@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using ManagedBass;
 using ManagedBass.Enc;
+using ManagedBass.Mix;
 
 namespace Bronxamp.Zvuk;
 
@@ -92,6 +93,46 @@ public sealed class StreamEmisija : IDisposable
     /// <summary>How lame is started: raw input at the mixer's own rate, so the stream is not slowed down.</summary>
     public static string LameArgumenti(string putanja, int frekvencija, int kbps) =>
         $"\"{putanja}\" -r -s {frekvencija} -b {kbps} -";
+
+    public Errors TestirajVezu(string host, int port, string mount, string korisnik, string lozinka, int kbps, string naziv)
+    {
+        int frekvencija = _zvuk.Frekvencija > 0 ? _zvuk.Frekvencija : 44100;
+        int kanal = BassMix.CreateMixerStream(frekvencija, 2, BassFlags.Decode | BassFlags.Float);
+        if (kanal == 0) return Bass.LastError;
+
+        try
+        {
+            int enkoder = PokreniEnkoder(kanal, frekvencija, kbps);
+            if (enkoder == 0) return Bass.LastError;
+            try
+            {
+                return OtvoriVezu(enkoder, AdresaServera(host, port, mount), korisnik, lozinka, naziv, kbps)
+                    ? Errors.OK : Bass.LastError;
+            }
+            finally
+            {
+                BassEnc.EncodeStop(enkoder);
+            }
+        }
+        finally
+        {
+            Bass.StreamFree(kanal);
+        }
+    }
+
+    private static string AdresaServera(string host, int port, string mount) =>
+        $"{host}:{port}{(mount.StartsWith('/') ? mount : "/" + mount)}";
+
+    private static int PokreniEnkoder(int kanal, int frekvencija, int kbps) =>
+        BassEnc.EncodeStart(kanal, LameArgumenti(Path.Combine(AppContext.BaseDirectory, "lame.exe"), frekvencija, kbps),
+            EncodeFlags.NoHeader | EncodeFlags.ConvertFloatTo16BitInt, null, IntPtr.Zero);
+
+    private static bool OtvoriVezu(int enkoder, string server, string korisnik, string lozinka, string naziv, int kbps)
+    {
+        BassEnc.CastTimeout = 8000;
+        var loz = string.IsNullOrEmpty(korisnik) ? lozinka : $"{korisnik}:{lozinka}";
+        return BassEnc.CastInit(enkoder, server, loz, BassEnc.MimeMp3, naziv, null, null, null, null, kbps, false);
+    }
 
     /// <summary>Turns sending on and keeps it on: a dropped connection is repaired without the user.</summary>
     public bool Povezi(string host, int port, string mount, string korisnik, string lozinka, int kbps, string naziv)
@@ -220,23 +261,17 @@ public sealed class StreamEmisija : IDisposable
         if (_zvuk.Mikser == 0) return Otkazi("Plejer nije pokrenut.");
 
         var (host, port, mount, korisnik, lozinka, kbps) = _parametri;
-        var putanja = mount.Length == 0 ? "/" : mount.StartsWith('/') ? mount : "/" + mount;
-        Adresa = $"{host}:{port}{putanja}";
+        Adresa = AdresaServera(host, port, mount);
 
-        BassEnc.CastTimeout = 8000;
-        var lame = Path.Combine(AppContext.BaseDirectory, "lame.exe");
         // The mixer runs at the sound card's rate (48 kHz on most Windows machines). Telling lame a fixed
         // 44100 made the stream ~9 % slow and deep (user, 7. 11. 2026: „pesma usporena“).
         int frekvencija = _zvuk.Frekvencija > 0 ? _zvuk.Frekvencija : 44100;
-        _enkoder = BassEnc.EncodeStart(_zvuk.Mikser, LameArgumenti(lame, frekvencija, kbps),
-            EncodeFlags.NoHeader | EncodeFlags.ConvertFloatTo16BitInt, null, IntPtr.Zero);
+        _enkoder = PokreniEnkoder(_zvuk.Mikser, frekvencija, kbps);
         if (_enkoder == 0) return Otkazi($"Enkoder: {Bass.LastError}");
 
         BassEnc.EncodeSetNotify(_enkoder, _obavestenje, IntPtr.Zero);
 
-        var server = $"{host}:{port}{putanja}";
-        var loz = string.IsNullOrEmpty(korisnik) ? lozinka : $"{korisnik}:{lozinka}";
-        if (!BassEnc.CastInit(_enkoder, server, loz, BassEnc.MimeMp3, _naziv, null, null, null, null, kbps, false))
+        if (!OtvoriVezu(_enkoder, Adresa, korisnik, lozinka, _naziv, kbps))
         {
             var greska = Bass.LastError;
             PrekiniEnkoder();

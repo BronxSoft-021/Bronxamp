@@ -31,6 +31,13 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("beta", "6. 12. 2026.",
+        [],
+        [
+            "Posle pada programa nastavlja se i prethodno uključeno emitovanje aktivnog dana na istoj stanici.",
+            "Test veze proverava Icecast i dok plejer miruje, a tokom emitovanja ostavlja vezu aktivnom.",
+            "Pokretanje ili nastavak u praznini rasporeda čeka zakazano vreme sledeće stavke.",
+        ]),
         new("beta", "2. 12. 2026.",
         [
             "Plejlista bez vremena je segment: ide do sledećeg hita, pa kreće sledeća; kad emisija upadne usred segmenta, posle nje kreće sledeći, a ne ostatak prekinutog.",

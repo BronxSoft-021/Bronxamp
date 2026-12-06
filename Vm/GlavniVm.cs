@@ -193,6 +193,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         _ = Skener.SkenirajAsync();
         Dan.Osvezi();
         await Dan.NastaviAkoTreba();
+        Plejer.NastaviEmitovanje(Dan.DanTraje);
     }
 
     public void OtvoriSastaviDan() => OtvoriDan(TabDana.Priprema);
@@ -939,9 +940,9 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
 
     public void Dispose()
     {
-        Podesavanja.Sacuvaj();
         Skener.Dispose();
         Plejer.Dispose();
+        Podesavanja.Sacuvaj();
         Baza.Dispose();
     }
 }

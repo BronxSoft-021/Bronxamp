@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 namespace Bronxamp.Podaci;
 
 public sealed record ZapamcenaEmisija(string Vreme, string? Jingl, string? Kraj = null);
+public sealed record OporavakEmitovanja(DateTime Datum, CiljEmitovanja Cilj, string Host, int Port, string Mount, string Korisnik);
 
 /// <summary>
 /// Where the stream goes. The test station comes first, so a fresh or upgraded install never starts on air by
@@ -70,6 +71,7 @@ public sealed class Podesavanja
     /// </summary>
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public CiljEmitovanja StreamCilj { get; set; } = CiljEmitovanja.Test;
+    public OporavakEmitovanja? StreamOporavak { get; set; }
 
     /// <summary>The Zeno test station: its own address, mount and password, so it never mixes with the real one.</summary>
     public string StreamTestServer { get; set; } = "link.zeno.fm";

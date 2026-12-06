@@ -1016,6 +1016,7 @@ public sealed partial class DanStrana : Strana
             UkloniVise(Stavke.ToList());
             return;
         }
+        if (Ceka) Zavrsi(Rec.T("Dan je zaustavljen."));
         SlozenDan.Obrisi(Putanje.Dani, _dan.Pocetak.Date);
         Prikazi(null);
     }
@@ -1211,22 +1212,35 @@ public sealed partial class DanStrana : Strana
         _sat.Start();
 
         OsveziOstatak();
-        if (sada < _dan.Pocetak)
+        await PustiPoSatu(sada);
+    }
+
+    private async Task PustiPoSatu(DateTime sada)
+    {
+        if (_dan == null) return;
+        if (sada >= _dan.Kraj)
         {
-            Ceka = true;
-            Stanje = $"Čeka se {_dan.Pocetak:dd.MM. u HH:mm:ss}.";
+            Zavrsi(Rec.T("Taj dan je prošao."));
+            return;
+        }
+        var mesto = TokDana.ZaVreme(_dan.Stavke, sada);
+        if (mesto is { } tekuca)
+        {
+            await PustiOd(tekuca.Indeks, tekuca.Pomak);
             return;
         }
 
-        // Started late, or back after a crash: whatever should be on air right now.
-        var mesto = TokDana.ZaVreme(_dan.Stavke, sada);
-        int od = mesto?.Indeks ?? _dan.Stavke.FindIndex(s => s.Pocetak > sada);
-        if (od < 0)
+        var sledeca = _dan.Stavke.Find(s => s.Pocetak > sada && s.Pocetak < _dan.Kraj);
+        if (sledeca == null)
         {
             Zavrsi(Rec.T("Za danas više nema šta da svira."));
             return;
         }
-        await PustiOd(od, mesto?.Pomak ?? 0);
+        Ceka = true;
+        Stanje = $"Čeka se {sledeca.Pocetak:dd.MM. u HH:mm:ss}.";
+        var ostalo = sledeca.Pocetak - sada;
+        OpisStanja = $"dan kreće {sledeca.Pocetak:dd.MM. u HH:mm:ss} · još {(int)ostalo.TotalHours}:{ostalo.Minutes:00}:{ostalo.Seconds:00}";
+        _plejer.ZamenaSledi = (Opis(sledeca), $"Prvo ide u {sledeca.Pocetak:HH:mm:ss}");
     }
 
     /// <summary>After a crash the file still says the day was running, and the clock says where it got to.</summary>
@@ -1390,9 +1404,8 @@ public sealed partial class DanStrana : Strana
 
         if (Ceka)
         {
-            var ostalo = _dan.Pocetak - sada;
-            OpisStanja = $"dan kreće {_dan.Pocetak:dd.MM. u HH:mm:ss} · još {(int)Math.Max(0, ostalo.TotalHours)}:{Math.Max(0, ostalo.Minutes):00}:{Math.Max(0, ostalo.Seconds):00}";
-            _plejer.ZamenaSledi = _dan.Stavke.Count > 0 ? (Opis(_dan.Stavke[0]), $"Prvo ide u {_dan.Pocetak:HH:mm:ss}") : null;
+            _ = PustiPoSatu(sada);
+            return;
         }
         else if (Aktivan)
         {
@@ -1401,11 +1414,6 @@ public sealed partial class DanStrana : Strana
             OsveziOstatak();
         }
 
-        if (Ceka && sada >= _dan.Pocetak)
-        {
-            _ = PustiOd(0, 0);
-            return;
-        }
         if (!Aktivan || !_plejer.Stoji || _plejer.UcitavaSe) return;
 
         // The list ran out, or the player gave up after several bad files. The day has to go on regardless.
