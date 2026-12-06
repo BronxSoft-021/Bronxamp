@@ -35,6 +35,15 @@ public partial class DanPrikaz : UserControl
 
     private DanStrana? Strana => DataContext as DanStrana;
 
+    private void NaProblemFajla(object sender, RoutedEventArgs e)
+    {
+        if (Strana is not { } strana || sender is not FrameworkElement { DataContext: ProblemFajlaDana problem }) return;
+        if (!strana.Stavke.Contains(problem.Red)) return;
+        strana.Tab = TabDana.Dan;
+        ListaDana.SelectedItem = problem.Red;
+        ListaDana.ScrollIntoView(problem.Red);
+    }
+
     /// <summary>Artist and title share what the fixed columns leave.</summary>
     private void Rastegni()
     {

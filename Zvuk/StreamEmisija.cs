@@ -33,12 +33,21 @@ public sealed class StreamEmisija : IDisposable
     private DateTime _sledeciPokusaj = DateTime.MinValue;
     private int _korak;
     private volatile bool _puklo;
+    private long _prekidOdUtcTicks;
 
     /// <summary>Local time when the user turned the cast on; midnight counts from here, not from a reconnect.</summary>
     private DateTime _ukljucenoU;
 
     public StreamStanje Stanje { get; private set; } = StreamStanje.Iskljucen;
     public string? Poruka { get; private set; }
+    public DateTimeOffset? PrekidOd
+    {
+        get
+        {
+            long ticks = Interlocked.Read(ref _prekidOdUtcTicks);
+            return ticks == 0 ? null : new DateTimeOffset(ticks, TimeSpan.Zero);
+        }
+    }
 
     /// <summary>„127.0.0.1:8000/test.mp3“ — where it goes; the status line shows it.</summary>
     public string Adresa { get; private set; } = "";
@@ -97,6 +106,7 @@ public sealed class StreamEmisija : IDisposable
             Ponoc = false;
             _korak = 0;
             _puklo = false;
+            Interlocked.Exchange(ref _prekidOdUtcTicks, 0);
             _nadzornik.Change(2000, 2000);
             // Nothing plays: opening the stream now would only make Icecast time it out after ~15 s.
             if (_zvuk.Stanje != ZvukStanje.Svira)
@@ -179,6 +189,7 @@ public sealed class StreamEmisija : IDisposable
             Ponoc = false;
             _nadzornik.Change(Timeout.Infinite, Timeout.Infinite);
             PrekiniEnkoder();
+            Interlocked.Exchange(ref _prekidOdUtcTicks, 0);
             Postavi(StreamStanje.Iskljucen, null);
         }
     }
@@ -194,6 +205,7 @@ public sealed class StreamEmisija : IDisposable
         CekaZvuk = false;
         _ukljucenoU = default;
         Ponoc = true;
+        Interlocked.Exchange(ref _prekidOdUtcTicks, 0);
         _nadzornik.Change(Timeout.Infinite, Timeout.Infinite);
         if (Adresa.Length > 0)
             Dnevnik.Upisi($"Emitovanje {Adresa}: prekinuto u ponoć, na serveru nastavlja Auto DJ");
@@ -235,6 +247,13 @@ public sealed class StreamEmisija : IDisposable
         _puklo = false;
         _poslednjiNaslov = null;   // a fresh connection must send the title again, or the server shows none
         Dnevnik.Upisi($"Emitovanje: povezan na {Adresa}, mikser {frekvencija} Hz, {kbps} kbps");
+        if (PrekidOd is { } pocetak)
+        {
+            var trajanje = DateTimeOffset.UtcNow - pocetak;
+            var stavka = _zvuk.Tekuca?.Putanja;
+            Dnevnik.Upisi($"Emitovanje: veza obnovljena posle {trajanje:g}. Stavka: {stavka ?? "—"}");
+            Interlocked.Exchange(ref _prekidOdUtcTicks, 0);
+        }
         Postavi(StreamStanje.NaEtru, null);
         return true;
     }
@@ -293,6 +312,7 @@ public sealed class StreamEmisija : IDisposable
                     return;
                 }
 
+                Interlocked.Exchange(ref _prekidOdUtcTicks, DateTime.UtcNow.Ticks);
                 Otkazi(_puklo ? "Veza sa serverom je pukla." : "Enkoder je stao.");
                 return;
             }

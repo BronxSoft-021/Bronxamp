@@ -235,6 +235,10 @@
                                     <Setter Property="Background" Value="#2E2A1E" />
                                     <Setter Property="BorderBrush" Value="{StaticResource Upozorenje}" />
                                 </DataTrigger>
+                                <DataTrigger Binding="{Binding Semafor}" Value="greska">
+                                    <Setter Property="Background" Value="#322329" />
+                                    <Setter Property="BorderBrush" Value="#E06C75" />
+                                </DataTrigger>
                                 <DataTrigger Binding="{Binding Semafor}" Value="prazno">
                                     <Setter Property="Background" Value="{StaticResource Povrsina}" />
                                     <Setter Property="BorderBrush" Value="{StaticResource Linija}" />
@@ -242,7 +246,8 @@
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
-                    <StackPanel>
+                    <Expander Foreground="{StaticResource Tekst}">
+                        <Expander.Header>
                         <StackPanel Orientation="Horizontal">
                             <Ellipse Width="12" Height="12" VerticalAlignment="Center" Margin="0,0,10,0">
                                 <Ellipse.Style>
@@ -255,20 +260,39 @@
                                             <DataTrigger Binding="{Binding Semafor}" Value="prazno">
                                                 <Setter Property="Fill" Value="{StaticResource Mutan}" />
                                             </DataTrigger>
+                                            <DataTrigger Binding="{Binding Semafor}" Value="greska">
+                                                <Setter Property="Fill" Value="#E06C75" />
+                                            </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
                             <TextBlock Text="{Binding NaslovSemafora}" Foreground="{StaticResource Tekst}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
-                        <ItemsControl ItemsSource="{Binding Problemi}" Margin="22,4,0,0">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding}" Foreground="{StaticResource Tekst}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
+                        </Expander.Header>
+                        <StackPanel Margin="22,4,0,0">
+                            <Button Content="Proveri fajlove" Command="{Binding ProveriFajloveCommand}" Style="{StaticResource Dugme}"
+                                    HorizontalAlignment="Left" Margin="0,6,0,4" Padding="10,4" />
+                            <TextBlock Text="{Binding RezultatProvereFajlova}" Foreground="{StaticResource Mutan}" TextWrapping="Wrap"
+                                       Visibility="{Binding RezultatProvereFajlova, Converter={StaticResource Ima}}" />
+                            <ItemsControl ItemsSource="{Binding ProblemiFajlova}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Click="NaProblemFajla" Style="{StaticResource Dugme}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,2">
+                                            <TextBlock Text="{Binding Opis}" TextWrapping="Wrap" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <ItemsControl ItemsSource="{Binding Problemi}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" Foreground="{StaticResource Tekst}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Expander>
                 </Border>
 
                 <!-- 1: hit of the day -->

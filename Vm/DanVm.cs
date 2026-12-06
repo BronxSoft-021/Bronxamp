@@ -13,6 +13,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace Bronxamp.Vm;
 
 public enum TabDana { Priprema, Dan, Jinglovi }
+public sealed record ProblemFajlaDana(DanRed Red, string Opis);
 
 public enum PrikazDana { Sve, Pesme, Zadato }
 
@@ -232,6 +233,7 @@ public sealed partial class DanStrana : Strana
     public ObservableCollection<JinglRed> Jinglovi { get; } = [];
     public ObservableCollection<DanRed> Stavke { get; } = [];
     public ObservableCollection<string> Problemi { get; } = [];
+    public ObservableCollection<ProblemFajlaDana> ProblemiFajlova { get; } = [];
     public ObservableCollection<OstatakRed> Ostatak { get; } = [];
     public ObservableCollection<BlokDana> Blokovi { get; } = [];
 
@@ -284,6 +286,7 @@ public sealed partial class DanStrana : Strana
 
     /// <summary>"ok", "paznja" or "prazno": the colour of the light on top of the page.</summary>
     [ObservableProperty] private string _semafor = "prazno";
+    [ObservableProperty] private string? _rezultatProvereFajlova;
     [ObservableProperty] private string _naslovSemafora = Rec.T("Dan još nije složen.");
 
     /// <summary>The hit was found by the program, not picked by the people.</summary>
@@ -862,6 +865,8 @@ public sealed partial class DanStrana : Strana
                         continue;
                     }
                     var fajlovi = Directory.Exists(e.Izvor) ? Fajlovi(IzvorDana.Fajlovi(e.Izvor)) : File.Exists(e.Izvor) ? [Fajl(e.Izvor)] : [];
+                    if (fajlovi.Count == 0 && !Directory.Exists(e.Izvor) && !File.Exists(e.Izvor))
+                        neispravne.Add(Rec.T("{0} — „{1}“: izvor nije dostupan ({2}).", vreme.ToString(@"hh\:mm"), e.Naziv, e.Izvor));
                     izabrani.Add(new EmisijaDana(e.Naziv, vreme, fajlovi, e.Jingl?.Putanja is { } j ? Jingl(j) : null, e.JeFolder, e.KrajBloka()));
                 }
 
@@ -913,6 +918,8 @@ public sealed partial class DanStrana : Strana
         _dan = dan;
         Stavke.Clear();
         Problemi.Clear();
+        ProblemiFajlova.Clear();
+        RezultatProvereFajlova = null;
         _tekuca = -1;
         OsveziDugmad();
         if (dan == null)
@@ -1047,6 +1054,8 @@ public sealed partial class DanStrana : Strana
         }
         _dan.Sacuvaj(Putanje.Dani);
         OsveziRedove();
+        ProblemiFajlova.Clear();
+        RezultatProvereFajlova = null;
         OsveziProbleme();
         OsveziOstatak();
         OsveziBlokove();
@@ -1118,8 +1127,8 @@ public sealed partial class DanStrana : Strana
             NaslovSemafora = Radi ? Rec.T("Slažem dan...") : Rec.T("Dan još nije složen.");
             return;
         }
-        int n = Problemi.Count;
-        Semafor = n == 0 ? "ok" : "paznja";
+        int n = Problemi.Count + ProblemiFajlova.Count;
+        Semafor = ProblemiFajlova.Count > 0 ? "greska" : n == 0 ? "ok" : "paznja";
         if (Problemi.Any(p => p.Contains("Napredno"))) NaprednoOtvoreno = true;
         NaslovSemafora = n switch
         {
@@ -1135,7 +1144,7 @@ public sealed partial class DanStrana : Strana
     {
         if (_dan == null) return;
         var s = _dan.Stavke;
-        var novi = _dan.Problemi.Where(p => !p.StartsWith("Fali pesama")).ToList();
+        var novi = _dan.Problemi.Where(p => !p.StartsWith("Fali pesama") && !p.StartsWith("Not enough songs for ")).ToList();
         for (int i = 1; i < s.Count; i++)
         {
             double rupa = (s[i].Pocetak - s[i - 1].Pocetak).TotalSeconds - s[i - 1].Fajl.Trajanje;
@@ -1146,10 +1155,41 @@ public sealed partial class DanStrana : Strana
             double doKraja = (_dan.Kraj - s[^1].Pocetak).TotalSeconds - s[^1].Fajl.Trajanje;
             if (doKraja > _dan.Tolerancija) novi.Add(Rec.T("Fali pesama za {0} do {1}.", Vreme.Dugo(doKraja), _dan.Kraj.ToString("HH:mm")));
         }
-        _dan.Problemi = novi;
         Problemi.Clear();
         foreach (var p in novi) Problemi.Add(p);
         OsveziSemafor();
+    }
+
+    [RelayCommand]
+    private async Task ProveriFajlove()
+    {
+        if (_dan == null || Radi)
+        {
+            RezultatProvereFajlova = NaslovSemafora;
+            return;
+        }
+        var dan = _dan;
+        var redovi = Stavke.Select(red => (Red: red, red.Stavka.Pocetak, red.Stavka.Fajl.Putanja)).ToArray();
+        RezultatProvereFajlova = Rec.T("Proveravam fajlove…");
+        var problemi = await Task.Run(() =>
+        {
+            var greske = new List<ProblemFajlaDana>();
+            foreach (var grupa in redovi.GroupBy(red => red.Putanja, StringComparer.OrdinalIgnoreCase))
+            {
+                var prvi = grupa.First();
+                var razlog = !File.Exists(prvi.Putanja) ? "Fajl nije dostupan" :
+                    _plejer.Zvuk.Izmeri(prvi.Putanja) <= 0 ? "Fajl ne može da se otvori" : null;
+                if (razlog != null)
+                    greske.Add(new(prvi.Red, $"{prvi.Pocetak:HH:mm} — {Rec.T(razlog)}: {prvi.Putanja}"));
+            }
+            return greske;
+        });
+        if (!ReferenceEquals(dan, _dan) || !redovi.Select(red => (red.Red, red.Pocetak))
+                .SequenceEqual(Stavke.Select(red => (red, red.Stavka.Pocetak)))) return;
+        ProblemiFajlova.Clear();
+        foreach (var problem in problemi) ProblemiFajlova.Add(problem);
+        OsveziSemafor();
+        RezultatProvereFajlova = Rec.T(problemi.Count == 0 ? "Svi fajlovi u rasporedu su dostupni." : "Proveri označene fajlove u rasporedu.");
     }
 
     // ---- on air ----

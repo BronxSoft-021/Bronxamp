@@ -90,11 +90,14 @@ public static class StreamTest
             await Task.Delay(200);
         Tvrdi(stream.Stanje != StreamStanje.NaEtru, "prekid veze nije primećen");
         Tvrdi(stream.Zeljeno, "program je odustao umesto da se vraća");
+        Tvrdi(stream.PrekidOd != null, "nedostaje vreme početka prekida");
 
         cekanje.Restart();
         while (stream.Stanje != StreamStanje.NaEtru && cekanje.Elapsed < TimeSpan.FromSeconds(60))
             await Task.Delay(250);
         Tvrdi(stream.Stanje == StreamStanje.NaEtru, $"program se nije vratio: {stream.Stanje} {stream.Poruka}");
+        Tvrdi(stream.PrekidOd == null, "prekid je ostao označen posle povratka");
+        Tvrdi(File.ReadAllText(Putanje.Greske).Contains($"Stavka: {wav}"), "dnevnik povratka nema stavku koja svira");
     }
 
     /// <summary>„Testovi --dugo &lt;fajl&gt; [sekundi]“: veza na probni Icecast sa 320 kbps, praćena N sekundi.</summary>

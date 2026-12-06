@@ -634,7 +634,8 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
             return;
         }
 
-        if (_preslusavanje.Pusti(pesma.Putanja, uredjaj.Broj))
+        if (_preslusavanje.Pusti(pesma.Putanja, uredjaj.Broj, _podesavanja.EkvilajzerPreslusavanja,
+                _podesavanja.BasPreslusavanja, _podesavanja.SrednjiPreslusavanja, _podesavanja.VisokiPreslusavanja))
         {
             PreslusaNaslov = $"{pesma.Izvodjac} - {pesma.Naslov}";
             PreslusaVreme = "";
@@ -832,10 +833,15 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         return (ok, poruka);
     }
 
+    public void OsveziEkvilajzerPreslusavanja() =>
+        _preslusavanje.PostaviEkvilajzer(_podesavanja.EkvilajzerPreslusavanja,
+            _podesavanja.BasPreslusavanja, _podesavanja.SrednjiPreslusavanja, _podesavanja.VisokiPreslusavanja);
+
     private void OsveziEmitovanje()
     {
         EmitovanjeUToku = _stream.Zeljeno;
         if (_stream.Stanje == StreamStanje.NaEtru) _bioNaEtru = true;
+        var prekidOd = _stream.PrekidOd;
 
         switch (_stream.Stanje)
         {
@@ -845,7 +851,12 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
                 if (Tekuca is { } pesma) _stream.NaslovPesme(pesma.Izvodjac, pesma.Naslov);
                 break;
             case StreamStanje.Povezuje:
-                if (_stream.CekaZvuk)
+                if (prekidOd is { } pocetak && !_stream.CekaZvuk)
+                {
+                    StatusEmitovanja = Rec.T("Prekid od {0} — povezivanje…", pocetak.ToLocalTime().ToString("HH:mm:ss"));
+                    BojaEmitovanja = ZutaEmitovanja;
+                }
+                else if (_stream.CekaZvuk)
                 {
                     StatusEmitovanja = Rec.T("Čeka muziku");
                     BojaEmitovanja = SivaEmitovanja;
@@ -857,7 +868,9 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
                 }
                 break;
             case StreamStanje.Greska:
-                StatusEmitovanja = _bioNaEtru ? Rec.T("Veza pukla — vraćam se…") : Rec.T("Nije se povezao…");
+                StatusEmitovanja = prekidOd is { } prethodni
+                    ? Rec.T("Prekid od {0} — vraćam se…", prethodni.ToLocalTime().ToString("HH:mm:ss"))
+                    : _bioNaEtru ? Rec.T("Veza pukla — vraćam se…") : Rec.T("Nije se povezao…");
                 BojaEmitovanja = CrvenaEmitovanja;
                 break;
             default:

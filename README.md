@@ -9,7 +9,7 @@
 Besplatan muzički plejer i program za puštanje radija, napravljen za **UnderGRAND** radio iz Novog Sada kao
 zamena za RadioBOSS. Pouzdanost ide ispred izgleda: program ne sme da utihne.
 
-**Status: beta.** Program se svakodnevno razvija i još nije u etru. Sav tekst u programu je na srpskom.
+**Status: beta.** Program se svakodnevno razvija i još nije u etru. Podrazumevani jezik programa je srpski, a u podešavanjima možeš izabrati engleski.
 
 ### Šta radi
 
@@ -86,7 +86,7 @@ A free music player and radio automation program for Windows, made for **UnderGR
 radio from Novi Sad, Serbia, as a replacement for RadioBOSS. Reliability comes before looks: the program must
 never go silent.
 
-**Status: beta.** It is developed every day and is not on air yet. The program itself is in Serbian only.
+**Status: beta.** It is developed every day and is not on air yet. The program defaults to Serbian, and you can switch to English in Settings.
 
 ### Features
 

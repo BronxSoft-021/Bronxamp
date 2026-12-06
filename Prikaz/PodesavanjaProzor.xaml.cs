@@ -53,6 +53,10 @@ public partial class PodesavanjaProzor : Window
         Izlaz.SelectedItem = p.Izlaz != null && uredjaji.Contains(p.Izlaz) ? p.Izlaz : Podrazumevani;
         Slusalice.ItemsSource = uredjaji.Prepend(Automatski).ToList();
         Slusalice.SelectedItem = p.Slusalice != null && uredjaji.Contains(p.Slusalice) ? p.Slusalice : Automatski;
+        EkvilajzerPreslusavanja.IsChecked = p.EkvilajzerPreslusavanja;
+        BasPreslusavanja.Value = p.BasPreslusavanja;
+        SrednjiPreslusavanja.Value = p.SrednjiPreslusavanja;
+        VisokiPreslusavanja.Value = p.VisokiPreslusavanja;
 
         _etar.Server = p.StreamServer; _etar.Port = p.StreamPort; _etar.Mount = p.StreamMount;
         _etar.Korisnik = p.StreamKorisnik; _etar.Lozinka = Sistem.Zastita.Desifruj(p.StreamLozinka);
@@ -227,6 +231,13 @@ public partial class PodesavanjaProzor : Window
 
     private void NaOtkazi(object sender, RoutedEventArgs e) => DialogResult = false;
 
+    private void NaRavanEkvilajzer(object sender, RoutedEventArgs e)
+    {
+        BasPreslusavanja.Value = 0;
+        SrednjiPreslusavanja.Value = 0;
+        VisokiPreslusavanja.Value = 0;
+    }
+
     private void NaSacuvaj(object sender, RoutedEventArgs e)
     {
         var p = _vm.Podesavanja;
@@ -248,6 +259,11 @@ public partial class PodesavanjaProzor : Window
         }
         var slusalice = Slusalice.SelectedItem as string;
         p.Slusalice = slusalice == Automatski ? null : slusalice;
+        p.EkvilajzerPreslusavanja = EkvilajzerPreslusavanja.IsChecked == true;
+        p.BasPreslusavanja = BasPreslusavanja.Value;
+        p.SrednjiPreslusavanja = SrednjiPreslusavanja.Value;
+        p.VisokiPreslusavanja = VisokiPreslusavanja.Value;
+        _vm.Plejer.OsveziEkvilajzerPreslusavanja();
 
         PrimeniEmitovanje();
 

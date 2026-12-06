@@ -22,6 +22,10 @@ public sealed class Podesavanja
     /// <summary>Stored by name: Windows renumbers devices when one is plugged in or out.</summary>
     public string? Izlaz { get; set; }
     public string? Slusalice { get; set; }
+    public bool EkvilajzerPreslusavanja { get; set; }
+    public double BasPreslusavanja { get; set; }
+    public double SrednjiPreslusavanja { get; set; }
+    public double VisokiPreslusavanja { get; set; }
 
     /// <summary>The shows that early versions created on their own have been cleaned up.</summary>
     public bool PocetneEmisijeUklonjene { get; set; }

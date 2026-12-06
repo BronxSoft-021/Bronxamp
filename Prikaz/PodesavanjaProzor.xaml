@@ -59,6 +59,31 @@
         </Grid>
 
 
+        <CheckBox x:Name="EkvilajzerPreslusavanja" Content="Ekvilajzer za preslušavanje" Margin="0,12,0,6" />
+        <Grid IsEnabled="{Binding IsChecked, ElementName=EkvilajzerPreslusavanja}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="170" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="58" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition />
+                <RowDefinition />
+                <RowDefinition />
+                <RowDefinition />
+            </Grid.RowDefinitions>
+            <TextBlock Text="Bas" Foreground="{StaticResource Tekst}" />
+            <TextBlock Grid.Row="1" Text="Srednji" Foreground="{StaticResource Tekst}" />
+            <TextBlock Grid.Row="2" Text="Visoki" Foreground="{StaticResource Tekst}" />
+            <Slider x:Name="BasPreslusavanja" Grid.Column="1" Minimum="-6" Maximum="6" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Bas" />
+            <Slider x:Name="SrednjiPreslusavanja" Grid.Row="1" Grid.Column="1" Minimum="-6" Maximum="6" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Srednji" />
+            <Slider x:Name="VisokiPreslusavanja" Grid.Row="2" Grid.Column="1" Minimum="-6" Maximum="6" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Visoki" />
+            <TextBlock Grid.Column="2" Text="{Binding Value, ElementName=BasPreslusavanja, StringFormat={}{0:0} dB}" Foreground="{StaticResource Tekst}" TextAlignment="Right" />
+            <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Value, ElementName=SrednjiPreslusavanja, StringFormat={}{0:0} dB}" Foreground="{StaticResource Tekst}" TextAlignment="Right" />
+            <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Value, ElementName=VisokiPreslusavanja, StringFormat={}{0:0} dB}" Foreground="{StaticResource Tekst}" TextAlignment="Right" />
+            <Button Grid.Row="3" Grid.Column="1" Content="Vrati na ravno" Click="NaRavanEkvilajzer" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+        </Grid>
+
         <TextBlock Text="OBRADA ZVUKA" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
         <CheckBox x:Name="LimiterPolje" Content="Limiter (zaštita strima od klipovanja)" />
         <TextBlock Text="Vrhovi iznad −1,5 dB se prigušuju. Ne menja dužinu pesme. Primenjuje se odmah pošto sačuvaš."
