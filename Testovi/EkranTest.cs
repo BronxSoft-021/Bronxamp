@@ -98,6 +98,11 @@ public static class EkranTest
         void Slika(string ime) => Slikaj(sadrzaj, Path.Combine(folder, ime + ".png"));
 
         var sat = Stopwatch.StartNew();
+        if (scenario == "readme")
+        {
+            await SnimiReadme(vm, prozor, folder);
+            return;
+        }
         if (scenario == "testton")
         {
             await ProveriTestTon(vm, prozor, folder);
@@ -340,6 +345,66 @@ public static class EkranTest
     }
 
     /// <summary>Starts with an empty library, as the user's was, and adds music the way the buttons do.</summary>
+    private static async Task SnimiReadme(GlavniVm vm, Window prozor, string folder)
+    {
+        var primeri = new (string Izvodjac, string Album, string Naslov)[]
+        {
+            ("Analogni Talas", "Noćna vožnja", "Pored reke"),
+            ("Betonski Vrt", "Posle kiše", "Mokar asfalt"),
+            ("Crveni Signal", "Odjek grada", "Na kraju ulice"),
+            ("Duboki Prostor", "Plavi sat", "Između stanica"),
+            ("Echo Kvartet", "Otvoreni prozori", "Prvi let"),
+            ("Frekvencija", "Radio dani", "Svetlo u mraku"),
+            ("Grad Bez Sna", "Novi krug", "Povratak"),
+            ("Horizont", "Mirna strana", "Nebo nad gradom"),
+            ("Između Reči", "Pisma", "Nedelja ujutru"),
+            ("Jutarnji Krug", "Mala putovanja", "Voz za sever"),
+        };
+        var muzika = Path.Combine(folder, "Demo");
+        var fajlovi = new List<FajlDana>();
+        foreach (var (izvodjac, album, naslov) in primeri)
+        {
+            var direktorijum = Path.Combine(muzika, $"{izvodjac} - {album} (2026)");
+            Directory.CreateDirectory(direktorijum);
+            var putanja = Path.Combine(direktorijum, $"01 - {naslov}.wav");
+            NapraviTon(putanja, 12);
+            fajlovi.Add(new FajlDana(putanja, izvodjac, naslov, 12));
+        }
+
+        await vm.DodajMuzikuAsync([muzika]);
+        vm.OtvoriAlbume();
+        await Cekaj(() => vm.Katalog.Albumi.Count >= primeri.Length && vm.Plejer.Svira);
+        await Task.Delay(700);
+        var sadrzaj = (FrameworkElement)prozor.Content;
+        vm.Poruka = null;
+        foreach (var tekst in Svi<TextBlock>(sadrzaj))
+        {
+            if (tekst.GetBindingExpression(TextBlock.TextProperty)?.ParentBinding.Path?.Path == "Izabrana.Putanja")
+                tekst.Visibility = Visibility.Hidden;
+        }
+        Slikaj(sadrzaj, Path.Combine(folder, "biblioteka.png"));
+
+        var pocetak = DateTime.Today.AddHours(9);
+        var stavke = fajlovi.Select((f, i) => new StavkaDana
+        {
+            Pocetak = pocetak.AddMinutes(i * 4),
+            Vrsta = i switch
+            {
+                0 => VrstaStavke.Spica,
+                4 => VrstaStavke.HitDana,
+                7 => VrstaStavke.Emisija,
+                _ => VrstaStavke.Pesma,
+            },
+            Zadato = i is 4 or 7 ? pocetak.AddMinutes(i * 4) : null,
+            Fajl = f with { Trajanje = 240 },
+        }).ToList();
+        vm.Dan.Prikazi(new SlozenDan { Pocetak = pocetak, Kraj = pocetak.AddMinutes(40), Stavke = stavke });
+        vm.OtvoriDan(TabDana.Dan);
+        await Task.Delay(350);
+        Slikaj(sadrzaj, Path.Combine(folder, "raspored.png"));
+        vm.Plejer.IsprazniRed();
+    }
+
     private static async Task ProveriDodavanje(GlavniVm vm, Window prozor, string folder)
     {
         await Task.Delay(1200);

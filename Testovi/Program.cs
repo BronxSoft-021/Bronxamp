@@ -27,7 +27,14 @@ if (args.Length >= 2 && args[0] == "--dugo")
 
 // Screens: Testovi --ekran <folder za slike> <scenario> --bez-zvuka, with PLEJER_PODACI set by the caller.
 if (args.Length >= 3 && args[0] == "--ekran")
+{
+    if (args[2] == "readme" && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PLEJER_PODACI")))
+    {
+        Console.Error.WriteLine("Za readme slike postavi PLEJER_PODACI na zaseban folder za demo podatke.");
+        return 2;
+    }
     return EkranTest.Pokreni(args[1], args[2]);
+}
 
 if (args.Length >= 2 && args[0] == "--trajanja")
     return ZvukTestovi.UporediTrajanja(args.Skip(1));

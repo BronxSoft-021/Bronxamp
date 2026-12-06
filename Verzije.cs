@@ -32,6 +32,11 @@ public static class Verzije
     public static readonly Verzija[] Sve = Numerisi(
     [
         new("beta", "6. 12. 2026.",
+        [
+            "Windows instalacija dodaje Bronxamp u meni Start i omogućava uklanjanje iz Windows podešavanja.",
+        ],
+        []),
+        new("beta", "6. 12. 2026.",
         [],
         [
             "Posle pada programa nastavlja se i prethodno uključeno emitovanje aktivnog dana na istoj stanici.",

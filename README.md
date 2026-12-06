@@ -1,8 +1,26 @@
 # BronxSoft Bronxamp
 
-**[Srpski](#srpski) · [English](#english)**
+Muzički plejer i automatizacija internet radija za Windows.
 
----
+Music player and internet radio automation for Windows.
+
+**[Preuzmi instalaciju / Download setup](https://github.com/BronxSoft-021/Bronxamp/releases/download/v0.99.84/Bronxamp-0.99.84-Setup-win-x64.exe)** · [Prenosivi ZIP / Portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/download/v0.99.84/Bronxamp-0.99.84-win-x64.zip) · [Sva izdanja / All releases](https://github.com/BronxSoft-021/Bronxamp/releases)
+
+**[Srpski](#srpski) · [English](#english) · [Slike / Screenshots](#slike--screenshots)**
+
+## Slike / Screenshots
+
+**Biblioteka i plejer / Library and player**
+
+![Bronxamp sa bibliotekom albuma, kontrolama plejera i redom za reprodukciju](dizajn/biblioteka.png)
+
+**Raspored emitovanja / Broadcast schedule**
+
+![Bronxamp sa zakazanim stavkama u dnevnom rasporedu emitovanja](dizajn/raspored.png)
+
+Slike su snimljene u Bronxampu sa demonstracionom bibliotekom.
+
+Screenshots show Bronxamp with a demo library.
 
 ## Srpski
 
@@ -35,10 +53,11 @@ zamena za RadioBOSS. Pouzdanost ide ispred izgleda: program ne sme da utihne.
 
 ### Preuzimanje
 
-Gotov program je na strani [Releases](../../releases): raspakuj zip i pokreni `Bronxamp.exe`.
-Ne treba ništa da se instalira (.NET je uz program).
+- **Instalacija.** Pokreni `Bronxamp-0.99.84-Setup-win-x64.exe`. Instalira se za trenutni Windows nalog i dodaje Bronxamp u meni Start. Prečica na radnoj površini je izborna.
+- **Prenosiva verzija.** Raspakuj ceo ZIP i pokreni `Bronxamp.exe` iz raspakovanog foldera.
+- Oba paketa uključuju .NET. Instaliranu verziju možeš ukloniti kroz Windows podešavanja. Biblioteka i podešavanja ostaju sačuvani.
 
-- Windows 10 ili 11, 64-bitni.
+- Windows 10 verzija 2004 (build 19041) ili noviji i Windows 11, x64.
 - Program nije digitalno potpisan, pa Windows SmartScreen pri prvom pokretanju može da pita
   („Više informacija“ → „Svejedno pokreni“).
 - Podaci programa (biblioteka, podešavanja, složeni dani, dnevnik) su u `%APPDATA%\BronxSoft Bronxamp\`.
@@ -55,6 +74,8 @@ dotnet run --project Testovi
 
 `Napravi publish.bat` pravi `publish\Bronxamp.exe` sa svim što mu treba. Biblioteke BASS (x64) su u `lib\x64`,
 preuzete sa [un4seen.com](https://www.un4seen.com).
+
+Za instalacioni EXE pokreni `& '.\Napravi instalaciju.ps1'` u PowerShellu uz [Inno Setup 6](https://jrsoftware.org/inno-setup/downloads). Ako `ISCC.exe` stoji drugde, prosledi putanju opcijom `-Compiler`. Instalacija i pripremljeni fajlovi izlaze u `dist`.
 
 Kod je podeljen na `Zvuk/` (BASS, mikser, emitovanje), `Podaci/` (biblioteka, slaganje dana, podešavanja),
 `Vm/` (view-modeli), `Prikaz/` (WPF prozori) i `Sistem/` (integracija sa Windowsom). U `Testovi/` su provere
@@ -114,10 +135,11 @@ never go silent.
 
 ### Download
 
-The ready program is on the [Releases](../../releases) page: unzip it and run `Bronxamp.exe`.
-Nothing needs to be installed (.NET comes with the program).
+- **Installer.** Run `Bronxamp-0.99.84-Setup-win-x64.exe`. It installs for the current Windows account, adds a Start menu shortcut and offers an optional desktop shortcut.
+- **Portable build.** Extract the full ZIP and run `Bronxamp.exe` from the extracted folder.
+- Both packages include .NET. You can uninstall the installed build from Windows Settings. Your library and settings are retained.
 
-- Windows 10 or 11, 64-bit.
+- Windows 10 version 2004 (build 19041) or later and Windows 11, x64.
 - The program is not code-signed, so Windows SmartScreen may ask on the first run
   ("More info" → "Run anyway").
 - Program data (library, settings, built days, log) is in `%APPDATA%\BronxSoft Bronxamp\`.
@@ -135,6 +157,8 @@ dotnet run --project Testovi
 
 `Napravi publish.bat` builds `publish\Bronxamp.exe` with everything it needs. The BASS libraries (x64) are in
 `lib\x64`, downloaded from [un4seen.com](https://www.un4seen.com).
+
+To build the installer, run `& '.\Napravi instalaciju.ps1'` in PowerShell with [Inno Setup 6](https://jrsoftware.org/inno-setup/downloads). Pass the path with `-Compiler` if `ISCC.exe` is elsewhere. The installer and published files go in `dist`.
 
 The code is split into `Zvuk/` (sound: BASS, mixer, streaming), `Podaci/` (data: library, building the day,
 settings), `Vm/` (view models), `Prikaz/` (WPF windows) and `Sistem/` (Windows integration). `Testovi/` holds
