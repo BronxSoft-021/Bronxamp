@@ -237,6 +237,9 @@ public partial class GlavniProzor : Window
 
     private void NaPodesavanja(object sender, RoutedEventArgs e) => new PodesavanjaProzor { Owner = this }.ShowDialog();
 
+    private void NaPrvoPokretanje(object sender, RoutedEventArgs e) =>
+        new PrvoPokretanjeProzor(_vm) { Owner = this }.ShowDialog();
+
     private void NaDodajAlbum(object sender, RoutedEventArgs e)
     {
         var dijalog = new OpenFolderDialog { Title = "Izaberi folder sa albumom ili muzikom", Multiselect = true };

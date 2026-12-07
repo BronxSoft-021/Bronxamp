@@ -2,174 +2,211 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:p="clr-namespace:Bronxamp.Prikaz"
-        Title="Podešavanja" Width="600" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize"
+        Title="Podešavanja" Width="640" Height="540" WindowStyle="None" ResizeMode="NoResize"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner" FontFamily="Segoe UI"
         Background="{StaticResource Panel}" BorderBrush="{StaticResource PovrsinaHover}" BorderThickness="1"
         MouseLeftButtonDown="NaPrevlacenje" KeyDown="NaTaster">
-    <StackPanel Margin="26,22">
+    <Border Background="{StaticResource Panel}" Padding="26,22">
         <Grid>
-            <TextBlock Text="Podešavanja" FontSize="21" FontWeight="SemiBold" Foreground="{StaticResource Tekst}" />
-            <Button Style="{StaticResource DugmeZatvori}" Content="&#xE8BB;" Click="NaOtkazi" ToolTip="Zatvori"
-                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-10,-14,0" />
-        </Grid>
-
-        <TextBlock Text="{p:Prevod JEZIK / LANGUAGE}" Style="{StaticResource NaslovSekcije}" Margin="0,20,0,8" />
-        <ComboBox x:Name="Jezik" Style="{StaticResource PadajuciSpisak}" SelectionChanged="NaJezik">
-            <ComboBoxItem Tag="sr" Content="Srpski" />
-            <ComboBoxItem Tag="en" Content="English" />
-        </ComboBox>
-
-        <TextBlock Text="{p:Prevod FOLDERI SA MUZIKOM}" Style="{StaticResource NaslovSekcije}" Margin="0,20,0,8" />
-        <ListBox x:Name="Folderi" Style="{StaticResource Lista}" MaxHeight="130" MinHeight="34" />
-        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-            <Button Content="Dodaj folder" Style="{StaticResource Dugme}" Click="NaDodajFolder" Margin="0,0,8,0" />
-            <Button Content="Ukloni" Style="{StaticResource Dugme}" Click="NaUkloniFolder" Margin="0,0,8,0" />
-            <Button Content="Skeniraj ponovo" Style="{StaticResource Dugme}" Click="NaSkeniraj" Margin="0,0,8,0" />
-            <Button x:Name="DugmeVrati" Style="{StaticResource Dugme}" Click="NaVratiAlbume" />
-        </StackPanel>
-
-        <TextBlock Text="PRELAZ IZMEĐU PESAMA" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
-        <DockPanel>
-            <TextBlock x:Name="PrelazTekst" DockPanel.Dock="Right" Width="46" TextAlignment="Right" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
-            <Slider x:Name="Prelaz" Style="{StaticResource Klizac}" Minimum="0" Maximum="12" TickFrequency="0.5" IsSnapToTickEnabled="True" ValueChanged="NaPrelaz" />
-        </DockPanel>
-        <CheckBox x:Name="PrelazUAlbumima" Content="Prelaz i kad svira album (inače album ide bez prekida i bez prelaza)" Margin="0,8,0,0" />
-
-        <TextBlock Text="EMISIJE" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
-        <StackPanel Orientation="Horizontal">
-            <TextBlock Text="Upozori ako je pesma puštana u istoj emisiji u poslednjih" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
-            <TextBox x:Name="Nedelja" Style="{StaticResource PoljeZaUnos}" Width="52" Margin="8,0" TextAlignment="Center" FontSize="13" Padding="4,5" />
-            <TextBlock Text="nedelja" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
-        </StackPanel>
-
-        <TextBlock Text="ZVUK" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="170" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
-                <RowDefinition />
-                <RowDefinition />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <TextBlock Text="Izlaz" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
-            <ComboBox x:Name="Izlaz" Grid.Column="1" Style="{StaticResource PadajuciSpisak}" />
-            <TextBlock Grid.Row="1" Text="Slušalice (preslušavanje)" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
-            <ComboBox x:Name="Slusalice" Grid.Row="1" Grid.Column="1" Style="{StaticResource PadajuciSpisak}" Margin="0,8,0,0" />
-        </Grid>
-
-
-        <CheckBox x:Name="EkvilajzerPreslusavanja" Content="Ekvilajzer za preslušavanje" Margin="0,12,0,6" />
-        <Grid IsEnabled="{Binding IsChecked, ElementName=EkvilajzerPreslusavanja}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="170" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="58" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition />
-                <RowDefinition />
-                <RowDefinition />
-                <RowDefinition />
-            </Grid.RowDefinitions>
-            <TextBlock Text="Bas" Foreground="{StaticResource Tekst}" />
-            <TextBlock Grid.Row="1" Text="Srednji" Foreground="{StaticResource Tekst}" />
-            <TextBlock Grid.Row="2" Text="Visoki" Foreground="{StaticResource Tekst}" />
-            <Slider x:Name="BasPreslusavanja" Grid.Column="1" Minimum="-6" Maximum="6" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Bas" />
-            <Slider x:Name="SrednjiPreslusavanja" Grid.Row="1" Grid.Column="1" Minimum="-6" Maximum="6" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Srednji" />
-            <Slider x:Name="VisokiPreslusavanja" Grid.Row="2" Grid.Column="1" Minimum="-6" Maximum="6" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Visoki" />
-            <TextBlock Grid.Column="2" Text="{Binding Value, ElementName=BasPreslusavanja, StringFormat={}{0:0} dB}" Foreground="{StaticResource Tekst}" TextAlignment="Right" />
-            <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Value, ElementName=SrednjiPreslusavanja, StringFormat={}{0:0} dB}" Foreground="{StaticResource Tekst}" TextAlignment="Right" />
-            <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Value, ElementName=VisokiPreslusavanja, StringFormat={}{0:0} dB}" Foreground="{StaticResource Tekst}" TextAlignment="Right" />
-            <Button Grid.Row="3" Grid.Column="1" Content="Vrati na ravno" Click="NaRavanEkvilajzer" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,6,0,0" />
-        </Grid>
-
-        <TextBlock Text="OBRADA ZVUKA" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
-        <CheckBox x:Name="LimiterPolje" Content="Limiter (zaštita strima od klipovanja)" />
-        <TextBlock Text="Vrhovi iznad −1,5 dB se prigušuju. Ne menja dužinu pesme. Primenjuje se odmah pošto sačuvaš."
-                   Foreground="{StaticResource Mutan}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
-
-        <CheckBox x:Name="NormalizujPolje" Content="Normalizuj glasnoću" Margin="0,12,0,0" />
-        <TextBlock Text="Svaka pesma se pušta na istoj glasnoći. Dužina pesme se ne menja, pa raspored dana ostaje tačan."
-                   Foreground="{StaticResource Mutan}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
-        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-            <TextBlock Text="Cilj" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
-            <TextBox x:Name="CiljLufs" Style="{StaticResource PoljeZaUnos}" Width="52" Margin="8,0" TextAlignment="Center" FontSize="13" Padding="4,5" />
-            <TextBlock Text="LUFS (za strim −14)" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
-            <TextBlock Text="Prag" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="18,0,0,0" />
-            <TextBox x:Name="PragDb" Style="{StaticResource PoljeZaUnos}" Width="46" Margin="8,0" TextAlignment="Center" FontSize="13" Padding="4,5" />
-            <TextBlock Text="dB" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-            <Button x:Name="DugmeIzmeri" Content="Izmeri biblioteku" Style="{StaticResource Dugme}" Click="NaIzmeri" />
-            <TextBlock x:Name="MerenjeTekst" Foreground="{StaticResource Mutan}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" />
-        </StackPanel>
-        <ProgressBar x:Name="MerenjeTraka" Height="4" Margin="0,8,0,0" Minimum="0" Maximum="1" Value="0" Visibility="Collapsed"
-                     Background="{StaticResource Povrsina}" Foreground="{StaticResource Akcenat}" BorderThickness="0" />
-
-        <TextBlock Text="EMITOVANJE NA ZENO.FM" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
-        <TextBlock Text="Gde emitujem:" Foreground="{StaticResource Tekst}" FontSize="13" Margin="0,0,0,6" />
-        <WrapPanel Margin="0,0,0,12">
-            <RadioButton x:Name="CiljTest" GroupName="Cilj" Content="Zeno, test stanica" Style="{StaticResource TabPrikaza}" Margin="0" Checked="NaCilj" />
-            <RadioButton x:Name="CiljLokalno" GroupName="Cilj" Content="Lokalni probni server" Style="{StaticResource TabPrikaza}" Checked="NaCilj" />
-            <RadioButton x:Name="CiljEtar" GroupName="Cilj" Content="Zeno, UnderGRAND (etar)" Style="{StaticResource TabPrikaza}" Checked="NaCilj" />
-        </WrapPanel>
-        <Grid x:Name="PoljaStanice">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="90" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="16" />
-                <ColumnDefinition Width="90" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition />
-                <RowDefinition />
-                <RowDefinition />
-            </Grid.RowDefinitions>
-            <TextBlock Text="Adresa" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
-            <TextBox x:Name="StreamServer" Grid.Column="1" Style="{StaticResource PoljeZaUnos}" FontSize="13" Padding="8,5" />
-            <TextBlock Grid.Column="3" Text="Port" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
-            <TextBox x:Name="StreamPort" Grid.Column="4" Style="{StaticResource PoljeZaUnos}" FontSize="13" Padding="8,5" />
-
-            <TextBlock Grid.Row="1" Text="Mount" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
-            <TextBox x:Name="StreamMount" Grid.Row="1" Grid.Column="1" Style="{StaticResource PoljeZaUnos}" FontSize="13" Padding="8,5" Margin="0,8,0,0" />
-            <TextBlock Grid.Row="1" Grid.Column="3" Text="Korisnik" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
-            <TextBox x:Name="StreamKorisnik" Grid.Row="1" Grid.Column="4" Style="{StaticResource PoljeZaUnos}" FontSize="13" Padding="8,5" Margin="0,8,0,0" />
-
-            <TextBlock Grid.Row="2" Text="Lozinka" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
-            <DockPanel Grid.Row="2" Grid.Column="1" Margin="0,8,0,0">
-                <Button x:Name="DugmeLozinka" DockPanel.Dock="Right" Content="Prikaži" Style="{StaticResource Dugme}" Padding="9,4" FontSize="12" Margin="6,0,0,0" Click="NaPrikaziLozinku" />
-                <Grid>
-                    <Border Background="{StaticResource Povrsina}" CornerRadius="8" Padding="8,5">
-                        <PasswordBox x:Name="LozinkaSkrivena" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Tekst}" CaretBrush="{StaticResource Tekst}" FontSize="13" />
-                    </Border>
-                    <TextBox x:Name="LozinkaVidljiva" Style="{StaticResource PoljeZaUnos}" FontSize="13" Padding="8,5" Visibility="Collapsed" />
-                </Grid>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="28" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Podešavanja" FontSize="21" FontWeight="SemiBold" Foreground="{StaticResource Tekst}" />
+                <Button x:Name="DugmeVodic" Grid.Column="1" Content="Prvo pokretanje" Style="{StaticResource Dugme}"
+                        Click="NaVodic" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Button Grid.Column="2" Style="{StaticResource DugmeZatvori}" Content="&#xE8BB;" Click="NaOtkazi" ToolTip="Zatvori"
+                        HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+            <TabControl x:Name="Kartice" Grid.Row="1" Margin="0,12,0,0" Background="{StaticResource Panel}"
+                        BorderBrush="{StaticResource Linija}" ItemContainerStyle="{StaticResource KarticaPodesavanja}">
+                <TabItem Header="{p:Prevod Opšte}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="6,0,10,10">
+                            <TextBlock Text="{p:Prevod JEZIK / LANGUAGE}" Style="{StaticResource NaslovSekcije}" Margin="0,20,0,8" />
+                            <ComboBox x:Name="Jezik" Style="{StaticResource PadajuciSpisak}" SelectionChanged="NaJezik">
+                                <ComboBoxItem Tag="sr" Content="Srpski" />
+                                <ComboBoxItem Tag="en" Content="English" />
+                            </ComboBox>
+                            <TextBlock Text="EMISIJE" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Upozori ako je pesma puštana u istoj emisiji u poslednjih" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
+                                <TextBox x:Name="Nedelja" Style="{StaticResource PoljeZaUnos}" Width="52" Margin="8,0" TextAlignment="Center" FontSize="13" Padding="4,5" />
+                                <TextBlock Text="nedelja" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="{p:Prevod Biblioteka}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="6,0,10,10">
+                            <TextBlock x:Name="NaslovFolderaMuzike" Text="{p:Prevod FOLDERI SA MUZIKOM}" Style="{StaticResource NaslovSekcije}" Margin="0,20,0,8" />
+                            <ListBox x:Name="Folderi" Style="{StaticResource Lista}" MaxHeight="130" MinHeight="34" />
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="Dodaj folder" Style="{StaticResource Dugme}" Click="NaDodajFolder" Margin="0,0,8,0" />
+                                <Button Content="Ukloni" Style="{StaticResource Dugme}" Click="NaUkloniFolder" Margin="0,0,8,0" />
+                                <Button Content="Skeniraj ponovo" Style="{StaticResource Dugme}" Click="NaSkeniraj" Margin="0,0,8,0" />
+                                <Button x:Name="DugmeVrati" Style="{StaticResource Dugme}" Click="NaVratiAlbume" />
+                            </StackPanel>
+                            <TextBlock Text="Folder sa jinglovima" Style="{StaticResource NaslovSekcije}" Margin="0,20,0,8" />
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Promeni" Style="{StaticResource Dugme}"
+                                        Click="NaFolderJinglovi" Margin="8,0,0,0" />
+                                <TextBlock x:Name="PutanjaJinglova" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           Foreground="{StaticResource Tekst}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                            </DockPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="{p:Prevod Zvuk}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="6,0,10,10">
+                            <TextBlock Text="ZVUK" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition />
+                                    <RowDefinition />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Izlaz" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
+                                <ComboBox x:Name="Izlaz" Grid.Column="1" Style="{StaticResource PadajuciSpisak}" />
+                                <TextBlock Grid.Row="1" Text="Slušalice (preslušavanje)" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
+                                <ComboBox x:Name="Slusalice" Grid.Row="1" Grid.Column="1" Style="{StaticResource PadajuciSpisak}" Margin="0,8,0,0" />
+                            </Grid>
+                            <CheckBox x:Name="EkvilajzerPreslusavanja" Content="Ekvilajzer za preslušavanje" Margin="0,12,0,6" />
+                            <Grid IsEnabled="{Binding IsChecked, ElementName=EkvilajzerPreslusavanja}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="58" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition />
+                                    <RowDefinition />
+                                    <RowDefinition />
+                                    <RowDefinition />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Bas" Foreground="{StaticResource Tekst}" />
+                                <TextBlock Grid.Row="1" Text="Srednji" Foreground="{StaticResource Tekst}" />
+                                <TextBlock Grid.Row="2" Text="Visoki" Foreground="{StaticResource Tekst}" />
+                                <Slider x:Name="BasPreslusavanja" Grid.Column="1" Minimum="-6" Maximum="6" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Bas" />
+                                <Slider x:Name="SrednjiPreslusavanja" Grid.Row="1" Grid.Column="1" Minimum="-6" Maximum="6" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Srednji" />
+                                <Slider x:Name="VisokiPreslusavanja" Grid.Row="2" Grid.Column="1" Minimum="-6" Maximum="6" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Visoki" />
+                                <TextBlock Grid.Column="2" Text="{Binding Value, ElementName=BasPreslusavanja, StringFormat={}{0:0} dB}" Foreground="{StaticResource Tekst}" TextAlignment="Right" />
+                                <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Value, ElementName=SrednjiPreslusavanja, StringFormat={}{0:0} dB}" Foreground="{StaticResource Tekst}" TextAlignment="Right" />
+                                <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Value, ElementName=VisokiPreslusavanja, StringFormat={}{0:0} dB}" Foreground="{StaticResource Tekst}" TextAlignment="Right" />
+                                <Button Grid.Row="3" Grid.Column="1" Content="Vrati na ravno" Click="NaRavanEkvilajzer" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+                            </Grid>
+                            <TextBlock Text="OBRADA ZVUKA" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
+                            <CheckBox x:Name="LimiterPolje" Content="Limiter (zaštita strima od klipovanja)" />
+                            <TextBlock Text="Vrhovi iznad −1,5 dB se prigušuju. Ne menja dužinu pesme. Primenjuje se odmah pošto sačuvaš."
+                                       Foreground="{StaticResource Mutan}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <CheckBox x:Name="NormalizujPolje" Content="Normalizuj glasnoću" Margin="0,12,0,0" />
+                            <TextBlock Text="Svaka pesma se pušta na istoj glasnoći. Dužina pesme se ne menja, pa raspored dana ostaje tačan."
+                                       Foreground="{StaticResource Mutan}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <TextBlock Text="Cilj" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
+                                <TextBox x:Name="CiljLufs" Style="{StaticResource PoljeZaUnos}" Width="52" Margin="8,0" TextAlignment="Center" FontSize="13" Padding="4,5" />
+                                <TextBlock Text="LUFS (za strim −14)" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
+                                <TextBlock Text="Prag" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="18,0,0,0" />
+                                <TextBox x:Name="PragDb" Style="{StaticResource PoljeZaUnos}" Width="46" Margin="8,0" TextAlignment="Center" FontSize="13" Padding="4,5" />
+                                <TextBlock Text="dB" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button x:Name="DugmeIzmeri" Content="Izmeri biblioteku" Style="{StaticResource Dugme}" Click="NaIzmeri" />
+                                <TextBlock x:Name="MerenjeTekst" Foreground="{StaticResource Mutan}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" />
+                            </StackPanel>
+                            <ProgressBar x:Name="MerenjeTraka" Height="4" Margin="0,8,0,0" Minimum="0" Maximum="1" Value="0" Visibility="Collapsed"
+                                         Background="{StaticResource Povrsina}" Foreground="{StaticResource Akcenat}" BorderThickness="0" />
+                            <TextBlock Text="PRELAZ IZMEĐU PESAMA" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
+                            <DockPanel>
+                                <TextBlock x:Name="PrelazTekst" DockPanel.Dock="Right" Width="46" TextAlignment="Right" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
+                                <Slider x:Name="Prelaz" Style="{StaticResource Klizac}" Minimum="0" Maximum="12" TickFrequency="0.5" IsSnapToTickEnabled="True" ValueChanged="NaPrelaz" />
+                            </DockPanel>
+                            <CheckBox x:Name="PrelazUAlbumima" Content="Prelaz i kad svira album (inače album ide bez prekida i bez prelaza)" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="{p:Prevod Emitovanje}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="6,0,10,10">
+                            <TextBlock Text="EMITOVANJE NA ZENO.FM" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
+                            <TextBlock Text="Gde emitujem:" Foreground="{StaticResource Tekst}" FontSize="13" Margin="0,0,0,6" />
+                            <WrapPanel Margin="0,0,0,12">
+                                <RadioButton x:Name="CiljTest" GroupName="Cilj" Content="Zeno, test stanica" Style="{StaticResource TabPrikaza}" Margin="0" Checked="NaCilj" />
+                                <RadioButton x:Name="CiljLokalno" GroupName="Cilj" Content="Lokalni probni server" Style="{StaticResource TabPrikaza}" Checked="NaCilj" />
+                                <RadioButton x:Name="CiljEtar" GroupName="Cilj" Content="Zeno, UnderGRAND (etar)" Style="{StaticResource TabPrikaza}" Checked="NaCilj" />
+                            </WrapPanel>
+                            <Grid x:Name="PoljaStanice">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="90" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="90" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition />
+                                    <RowDefinition />
+                                    <RowDefinition />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Adresa" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
+                                <TextBox x:Name="StreamServer" Grid.Column="1" Style="{StaticResource PoljeZaUnos}" FontSize="13" Padding="8,5" />
+                                <TextBlock Grid.Column="3" Text="Port" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
+                                <TextBox x:Name="StreamPort" Grid.Column="4" Style="{StaticResource PoljeZaUnos}" FontSize="13" Padding="8,5" />
+                                <TextBlock Grid.Row="1" Text="Mount" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
+                                <TextBox x:Name="StreamMount" Grid.Row="1" Grid.Column="1" Style="{StaticResource PoljeZaUnos}" FontSize="13" Padding="8,5" Margin="0,8,0,0" />
+                                <TextBlock Grid.Row="1" Grid.Column="3" Text="Korisnik" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
+                                <TextBox x:Name="StreamKorisnik" Grid.Row="1" Grid.Column="4" Style="{StaticResource PoljeZaUnos}" FontSize="13" Padding="8,5" Margin="0,8,0,0" />
+                                <TextBlock Grid.Row="2" Text="Lozinka" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
+                                <DockPanel Grid.Row="2" Grid.Column="1" Margin="0,8,0,0">
+                                    <Button x:Name="DugmeLozinka" DockPanel.Dock="Right" Content="Prikaži" Style="{StaticResource Dugme}" Padding="9,4" FontSize="12" Margin="6,0,0,0" Click="NaPrikaziLozinku" />
+                                    <Grid>
+                                        <Border Background="{StaticResource Povrsina}" CornerRadius="8" Padding="8,5">
+                                            <PasswordBox x:Name="LozinkaSkrivena" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Tekst}" CaretBrush="{StaticResource Tekst}" FontSize="13" />
+                                        </Border>
+                                        <TextBox x:Name="LozinkaVidljiva" Style="{StaticResource PoljeZaUnos}" FontSize="13" Padding="8,5" Visibility="Collapsed" />
+                                    </Grid>
+                                </DockPanel>
+                                <TextBlock Grid.Row="2" Grid.Column="3" Text="Kvalitet" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
+                                <DockPanel Grid.Row="2" Grid.Column="4" Margin="0,8,0,0">
+                                    <ComboBox x:Name="StreamFormat" DockPanel.Dock="Left" Style="{StaticResource PadajuciSpisak}" Width="84" Margin="0,0,6,0" />
+                                    <ComboBox x:Name="StreamKbps" Style="{StaticResource PadajuciSpisak}" />
+                                </DockPanel>
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button x:Name="DugmeTestVeze" Content="Test veze" Style="{StaticResource Dugme}" Padding="10,4" FontSize="12" Click="NaTestVeze" />
+                                <Button x:Name="DugmeTestTon" Content="Pošalji test ton" Style="{StaticResource Dugme}" Padding="10,4" FontSize="12" Margin="8,0,0,0" Click="NaTestTon"
+                                        ToolTip="30 sekundi tihog tona od 1 kHz sa naslovom „Bronxamp - test ton“, da na serveru čuješ i vidiš da sve stiže" />
+                                <Button Content="Provera zvuka kod slušaoca" Style="{StaticResource Dugme}" Margin="8,0,0,0" Click="NaProveruStrima" />
+                            </StackPanel>
+                            <TextBlock x:Name="OpisCilja" Foreground="{StaticResource Mutan}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="Svaka Zeno stanica ima svoje podatke, pa se test i etar ne mešaju. Lozinke su šifrovane za ovaj Windows nalog (DPAPI)." Foreground="{StaticResource Mutan}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+            <DockPanel Grid.Row="2" Margin="0,12,0,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="pack://application:,,,/Bronxamp;component/assets/logo_bronxsoft.png" Height="44"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock x:Name="Verzija" Foreground="{StaticResource Bled}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Otkaži" Style="{StaticResource Dugme}" Click="NaOtkazi" MinWidth="90" Margin="0,0,8,0" />
+                    <Button x:Name="DugmeSacuvaj" Content="Sačuvaj" Style="{StaticResource DugmeGlavno}" Click="NaSacuvaj" MinWidth="90" IsDefault="True" />
+                </StackPanel>
             </DockPanel>
-            <TextBlock Grid.Row="2" Grid.Column="3" Text="Kvalitet" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
-            <DockPanel Grid.Row="2" Grid.Column="4" Margin="0,8,0,0">
-                <ComboBox x:Name="StreamFormat" DockPanel.Dock="Left" Style="{StaticResource PadajuciSpisak}" Width="84" Margin="0,0,6,0" />
-                <ComboBox x:Name="StreamKbps" Style="{StaticResource PadajuciSpisak}" />
-            </DockPanel>
         </Grid>
-        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-            <Button x:Name="DugmeTestVeze" Content="Test veze" Style="{StaticResource Dugme}" Padding="10,4" FontSize="12" Click="NaTestVeze" />
-            <Button x:Name="DugmeTestTon" Content="Pošalji test ton" Style="{StaticResource Dugme}" Padding="10,4" FontSize="12" Margin="8,0,0,0" Click="NaTestTon"
-                    ToolTip="30 sekundi tihog tona od 1 kHz sa naslovom „Bronxamp - test ton“, da na serveru čuješ i vidiš da sve stiže" />
-        </StackPanel>
-        <TextBlock x:Name="OpisCilja" Foreground="{StaticResource Mutan}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap" />
-        <TextBlock Text="Svaka Zeno stanica ima svoje podatke, pa se test i etar ne mešaju. Lozinke su šifrovane za ovaj Windows nalog (DPAPI)." Foreground="{StaticResource Mutan}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" />
-
-        <DockPanel Margin="0,24,0,0">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Image Source="pack://application:,,,/Bronxamp;component/assets/logo_bronxsoft.png" Height="44" RenderOptions.BitmapScalingMode="HighQuality" />
-                <TextBlock x:Name="Verzija" Foreground="{StaticResource Bled}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="Otkaži" Style="{StaticResource Dugme}" Click="NaOtkazi" MinWidth="90" Margin="0,0,8,0" />
-                <Button Content="Sačuvaj" Style="{StaticResource DugmeGlavno}" Click="NaSacuvaj" MinWidth="90" IsDefault="True" />
-            </StackPanel>
-        </DockPanel>
-    </StackPanel>
+    </Border>
 </Window>

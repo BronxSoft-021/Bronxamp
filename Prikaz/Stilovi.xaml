@@ -27,6 +27,7 @@
     <SolidColorBrush x:Key="Akcenat" Color="{StaticResource BojaAkcenat}" />
     <SolidColorBrush x:Key="Krem" Color="{StaticResource BojaKrem}" />
     <SolidColorBrush x:Key="Lcd" Color="{StaticResource BojaLcd}" />
+    <SolidColorBrush x:Key="LcdTrake" Color="{StaticResource BojaLcd}" Opacity="0.76" />
     <SolidColorBrush x:Key="LcdDuh" Color="{StaticResource BojaLcdDuh}" />
     <SolidColorBrush x:Key="Upozorenje" Color="{StaticResource BojaUpozorenje}" />
 
@@ -42,6 +43,30 @@
     <FontFamily x:Key="Lcd14">pack://application:,,,/Bronxamp;component/fonts/#DSEG14 Classic</FontFamily>
 
     <BooleanToVisibilityConverter x:Key="BoolUVidljivost" />
+
+    <Style x:Key="KarticaPodesavanja" TargetType="TabItem">
+        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Border x:Name="Kartica" Background="{StaticResource Panel}" Padding="{TemplateBinding Padding}"
+                            BorderThickness="0,0,0,2" BorderBrush="Transparent">
+                        <ContentPresenter ContentSource="Header" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Kartica" Property="Background" Value="{StaticResource Povrsina}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Kartica" Property="Background" Value="{StaticResource Povrsina}" />
+                            <Setter TargetName="Kartica" Property="BorderBrush" Value="{StaticResource Akcenat}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <!-- ===== Text ===== -->
     <Style x:Key="NaslovSekcije" TargetType="TextBlock">

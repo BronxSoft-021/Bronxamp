@@ -296,7 +296,7 @@ public partial class DanPrikaz : UserControl
 
     private void NaFolderJinglovi(object sender, RoutedEventArgs e)
     {
-        var dijalog = new OpenFolderDialog { Title = "Folder sa jinglovima", InitialDirectory = Strana?.FolderJinglovi };
+        var dijalog = new OpenFolderDialog { Title = Rec.T("Izaberi folder sa jinglovima"), InitialDirectory = Strana?.FolderJinglovi };
         if (dijalog.ShowDialog() == true) Strana?.PostaviFolderJinglovi(dijalog.FolderName);
     }
 }

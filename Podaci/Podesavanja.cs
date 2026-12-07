@@ -50,8 +50,13 @@ public sealed class Podesavanja
     /// <summary>If a song is already within this many dB of the target, it is left alone.</summary>
     public double PragDb { get; set; } = 1;
 
+#if BRONXAMP_PROBA
+    public string FolderSema { get; set; } = Path.Combine(Putanje.Podaci, "šema");
+    public string FolderJinglovi { get; set; } = Path.Combine(Putanje.Podaci, "jinglovi");
+#else
     public string FolderSema { get; set; } = IzvorDana.PodrazumevanaSema;
     public string FolderJinglovi { get; set; } = IzvorDana.PodrazumevaniJinglovi;
+#endif
     public double Tolerancija { get; set; } = 5;
 
     /// <summary>The real station (on air). The address and user are public, the mount is not shown to anyone else.</summary>
@@ -64,6 +69,7 @@ public sealed class Podesavanja
     public string StreamLozinka { get; set; } = "";
     public string StreamFormat { get; set; } = "MP3";
     public int StreamKbps { get; set; } = 128;
+    public string StreamJavniUrl { get; set; } = "";
 
     /// <summary>
     /// Test station, Zeno test station or the real station. Replaced the old "probno" box (16. 11. 2026); a

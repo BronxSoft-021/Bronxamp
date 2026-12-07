@@ -55,7 +55,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     [ObservableProperty] private string _naEtruNaslov = Rec.T("Ništa ne svira");
     [ObservableProperty] private string _naEtruPesma = Rec.T("Ništa ne svira");
     [ObservableProperty] private string _naEtruIzvodjac = "";
-    [ObservableProperty] private string _naEtruOpis = "U etru";
+    [ObservableProperty] private string _naEtruOpis = Rec.T("U etru");
     [ObservableProperty] private string _statusStavke = "";
     [ObservableProperty] private string _statusKraj = "";
     [ObservableProperty] private string? _karticaSledi;
@@ -66,7 +66,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     [ObservableProperty] private Ponavljanje _ponavljanje;
     [ObservableProperty] private double _jacina;
 
-    [ObservableProperty] private string _slediNaslov = "SLEDI";
+    [ObservableProperty] private string _slediNaslov = Rec.T("SLEDI");
     [ObservableProperty] private bool _imaRed;
     [ObservableProperty] private string _josOpis = "";
     [ObservableProperty] private string _josTrajanje = "";
@@ -214,7 +214,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         // Two separate lines in the top bar: the artist must stay visible even when the title is long.
         NaEtruIzvodjac = pesma.Izvodjac;
         NaEtruPesma = pesma.Naslov;
-        NaEtruOpis = $"U etru · {pesma.Album.Naziv}";
+        NaEtruOpis = Rec.T("U etru · {0}", pesma.Album.Naziv);
         VremeTekst = "00:00";
         Odnos = 0;
         _zabelezeno = false;
@@ -478,7 +478,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         NaEtruNaslov = Rec.T("Ništa ne svira");
         NaEtruPesma = Rec.T("Ništa ne svira");
         NaEtruIzvodjac = "";
-        NaEtruOpis = "U etru";
+        NaEtruOpis = Rec.T("U etru");
         Naslov = ImePrograma;
         Podnaslov = PocetniPodnaslov;
         Izvodjac = "";
@@ -790,7 +790,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     }
 
     /// <summary>A 16-bit stereo WAV of a sine at the given level (0.125 is about −18 dBFS).</summary>
-    private static void NapisiTon(string putanja, int sekundi, double hz, double jacina)
+    internal static void NapisiTon(string putanja, int sekundi, double hz, double jacina)
     {
         const int frekvencija = 44100;
         int sempala = frekvencija * sekundi;
@@ -864,6 +864,37 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
             return (false, Rec.T("Test veze je dostupan kada je emitovanje isključeno."));
 
         var (host, port, mount, korisnik, lozinka) = ParametriEmitovanja();
+        return TestirajStanicu(host, port, mount, korisnik, lozinka);
+    }
+
+    public async Task<string> TestirajLokalnoEmitovanje()
+    {
+        if (_stream.Zeljeno)
+            return Rec.T("Test veze je dostupan kada je emitovanje isključeno.");
+
+        var (host, port, mount, korisnik, lozinka) = LokalniServer;
+        using var klijent = new System.Net.Sockets.TcpClient();
+        using var rok = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+        try
+        {
+            await klijent.ConnectAsync(host, port, rok.Token);
+        }
+        catch (Exception ex) when (ex is System.Net.Sockets.SocketException or OperationCanceledException)
+        {
+            return Rec.T("Na 127.0.0.1:8000 nema dostupnog probnog servera. Ako ne koristiš lokalni Icecast, ovaj korak možeš da preskočiš.");
+        }
+
+        if (_stream.Zeljeno)
+            return Rec.T("Test veze je dostupan kada je emitovanje isključeno.");
+
+        var (uspeo, poruka) = TestirajStanicu(host, port, mount, korisnik, lozinka);
+        if (uspeo) return poruka;
+        Dnevnik.Upisi($"Proba lokalnog Icecasta: {poruka}");
+        return Rec.T("Port je dostupan, ali proba emitovanja nije uspela. Proveri da li je na njemu Icecast i da li prihvata probnu vezu za /test.mp3.");
+    }
+
+    private (bool Uspelo, string Poruka) TestirajStanicu(string host, int port, string mount, string korisnik, string lozinka)
+    {
         var greska = _stream.TestirajVezu(host, port, mount, korisnik, lozinka, _podesavanja.StreamKbps, ImePrograma);
         return greska == ManagedBass.Errors.OK
             ? (true, Rec.T("Veza sa serverom je uspostavljena."))

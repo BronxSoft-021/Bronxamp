@@ -1,10 +1,11 @@
-param([string]$Compiler)
+param([string]$Compiler, [switch]$Probna)
 
 $ErrorActionPreference = 'Stop'
 $project = Join-Path $PSScriptRoot 'Bronxamp.csproj'
 $version = ([xml](Get-Content -LiteralPath $project -Raw)).Project.PropertyGroup.Version
 $dist = Join-Path $PSScriptRoot 'dist'
-$publish = Join-Path $dist ("publish-$version-" + [Guid]::NewGuid().ToString('N'))
+$oznaka = if ($Probna) { "$version-Proba" } else { $version }
+$publish = Join-Path $dist ("publish-$oznaka-" + [Guid]::NewGuid().ToString('N'))
 
 if (!$Compiler) {
     $Compiler = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
@@ -19,12 +20,18 @@ if (!$Compiler -or !(Test-Path -LiteralPath $Compiler -PathType Leaf)) {
     throw 'Inno Setup 6 compiler not found. Pass the path to ISCC.exe with -Compiler.'
 }
 
-dotnet publish $project -c Release -r win-x64 --self-contained -nologo -o $publish
+$dotnetOpcije = @()
+$innoOpcije = @()
+if ($Probna) {
+    $dotnetOpcije += '-p:BronxampProba=true'
+    $innoOpcije += '/DProbna'
+}
+dotnet publish $project -c Release -r win-x64 --self-contained -nologo -o $publish @dotnetOpcije
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)." }
 
 $script = Join-Path $PSScriptRoot 'instalacija\Bronxamp.iss'
-& $Compiler "/DAppVersion=$version" "/DPublishDir=$publish" "/O$dist" $script
+& $Compiler "/DAppVersion=$version" "/DPublishDir=$publish" "/O$dist" @innoOpcije $script
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed ($LASTEXITCODE)." }
 
-Write-Host "Setup: $dist\Bronxamp-$version-Setup-win-x64.exe"
+Write-Host "Setup: $dist\Bronxamp-$oznaka-Setup-win-x64.exe"
 Write-Host "Published files: $publish"

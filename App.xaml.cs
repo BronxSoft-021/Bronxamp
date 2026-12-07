@@ -47,6 +47,7 @@ public partial class App : Application
         }
 
         var uvod = PrikaziUvod(e.Args);
+        bool prviPut = !File.Exists(Putanje.Podesavanja);
 
         // The language has to be known before the menu and the window are built.
         Rec.Jezik = Podesavanja.Ucitaj().Jezik;
@@ -70,7 +71,7 @@ public partial class App : Application
         _mediji = new WindowsMediji(Vm.Plejer, Vm.Omoti, Dispatcher);
         Vm.NedavniPromenjeni += () => SkokLista.Osvezi(Vm.Katalog);
 
-        _ = PokreniAsync(e.Args);
+        _ = PokreniAsync(e.Args, prviPut);
     }
 
     /// <summary>The logo, on screen while the library opens. Test runs go without it.</summary>
@@ -90,11 +91,16 @@ public partial class App : Application
         }
     }
 
-    private async Task PokreniAsync(string[] argumenti)
+    private async Task PokreniAsync(string[] argumenti, bool prviPut)
     {
         await Vm.PokreniAsync();
         SkokLista.Osvezi(Vm.Katalog);
         NaPoruku(string.Join(' ', argumenti));
+        if (prviPut && !argumenti.Contains("--bez-zvuka") && MainWindow is { IsVisible: true } prozor)
+        {
+            new PrvoPokretanjeProzor(Vm) { Owner = prozor }.ShowDialog();
+            Vm.Podesavanja.Sacuvaj();
+        }
     }
 
     /// <summary>Handles "--album 123" from the taskbar list. Anything else just brings the window forward.</summary>

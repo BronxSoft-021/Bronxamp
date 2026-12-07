@@ -477,7 +477,7 @@ public sealed partial class DanStrana : Strana
         Plejliste.Clear();
         if (!Directory.Exists(FolderSema))
         {
-            Stanje = $"Folder „{FolderSema}“ nije dostupan.";
+            Stanje = Rec.T("Folder „{0}“ nije dostupan.", FolderSema);
             return;
         }
 
@@ -1237,10 +1237,11 @@ public sealed partial class DanStrana : Strana
             return;
         }
         Ceka = true;
-        Stanje = $"Čeka se {sledeca.Pocetak:dd.MM. u HH:mm:ss}.";
+        Stanje = Rec.T("Čeka se {0:dd.MM. u HH:mm:ss}.", sledeca.Pocetak);
         var ostalo = sledeca.Pocetak - sada;
-        OpisStanja = $"dan kreće {sledeca.Pocetak:dd.MM. u HH:mm:ss} · još {(int)ostalo.TotalHours}:{ostalo.Minutes:00}:{ostalo.Seconds:00}";
-        _plejer.ZamenaSledi = (Opis(sledeca), $"Prvo ide u {sledeca.Pocetak:HH:mm:ss}");
+        OpisStanja = Rec.T("dan kreće {0:dd.MM. u HH:mm:ss} · još {1}", sledeca.Pocetak,
+            $"{(int)ostalo.TotalHours}:{ostalo.Minutes:00}:{ostalo.Seconds:00}");
+        _plejer.ZamenaSledi = (Opis(sledeca), Rec.T("Prvo ide u {0:HH:mm:ss}", sledeca.Pocetak));
     }
 
     /// <summary>After a crash the file still says the day was running, and the clock says where it got to.</summary>
@@ -1350,7 +1351,7 @@ public sealed partial class DanStrana : Strana
 
         OsveziRedove();
         OsveziOstatak();
-        Stanje = $"Svira: {Opis(stavka)}";
+        Stanje = Rec.T("Svira: {0}", Opis(stavka));
         if (Stavke.Count > i) TekucaPromenjena?.Invoke(Stavke[i]);
     }
 
@@ -1410,7 +1411,7 @@ public sealed partial class DanStrana : Strana
         else if (Aktivan)
         {
             _plejer.ZamenaSledi = null;
-            OpisStanja = $"od {_dan.Pocetak:HH:mm:ss} · kraj u {KrajPrograma}";
+            OpisStanja = Rec.T("od {0:HH:mm:ss} · kraj u {1}", _dan.Pocetak, KrajPrograma);
             OsveziOstatak();
         }
 

@@ -182,6 +182,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         foreach (var stavka in NavProgram.Concat(NavMuzika).Concat(NavIzvestaj)
                      .Concat(PiluleBiblioteke).Concat(PiluleStatistike).Concat(NavEmisije))
             stavka.Osvezi();
+        Plejer.OsveziSledi();
     }
 
     public async Task PokreniAsync()

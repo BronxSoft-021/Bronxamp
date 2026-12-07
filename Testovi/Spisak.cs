@@ -41,6 +41,7 @@ public static class Spisak
         ("stream: veza pukne pa se program vrati na server", StreamTest.VracanjeVeze),
         ("stream: dok ništa ne svira ne otvara vezu, pa krene kad muzika krene", StreamTest.CekaMuziku),
         ("stream: test veze proverava server dok plejer miruje", StreamTest.TestVezeDokMiruje),
+        ("stream: provera slušaoca razlikuje zvuk, tišinu i stranicu", StreamTest.ProveraSlusaoca),
         ("stream: oporavak u praznini čeka zakazanu stavku", StreamTest.OporavakUPraznini),
         ("stream: kad muzika stane, program čeka (nije greška)", StreamTest.StaneMuzika),
         ("stream: u ponoć se veza prekida, a pesma koja svira se ne seče", StreamTest.Ponoc),

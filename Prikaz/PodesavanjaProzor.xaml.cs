@@ -31,12 +31,14 @@ public partial class PodesavanjaProzor : Window
     public PodesavanjaProzor()
     {
         InitializeComponent();
+        MaxHeight = SystemParameters.WorkArea.Height - 24;
         SourceInitialized += (_, _) => Sistem.ProzorStil.ZaobljeneIvice(this);
 
         var p = _vm.Podesavanja;
         Jezik.SelectedItem = Jezik.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string?)i.Tag == p.Jezik) ?? Jezik.Items[0];
         _jezikSpreman = true;
         OsveziFoldere();
+        PutanjaJinglova.Text = p.FolderJinglovi;
         Prelaz.Value = p.Prelaz;
         PrelazUAlbumima.IsChecked = p.PrelazUAlbumima;
         LimiterPolje.IsChecked = p.Limiter;
@@ -48,11 +50,7 @@ public partial class PodesavanjaProzor : Window
         _vm.Skener.NapredakMerenja += NaMerenje;
         Closed += (_, _) => _vm.Skener.NapredakMerenja -= NaMerenje;
 
-        var uredjaji = PlejerVm.StvarniUredjaji().Select(u => u.Naziv).ToList();
-        Izlaz.ItemsSource = uredjaji.Prepend(Podrazumevani).ToList();
-        Izlaz.SelectedItem = p.Izlaz != null && uredjaji.Contains(p.Izlaz) ? p.Izlaz : Podrazumevani;
-        Slusalice.ItemsSource = uredjaji.Prepend(Automatski).ToList();
-        Slusalice.SelectedItem = p.Slusalice != null && uredjaji.Contains(p.Slusalice) ? p.Slusalice : Automatski;
+        PodesiUredjaje(p.Izlaz, p.Slusalice);
         EkvilajzerPreslusavanja.IsChecked = p.EkvilajzerPreslusavanja;
         BasPreslusavanja.Value = p.BasPreslusavanja;
         SrednjiPreslusavanja.Value = p.SrednjiPreslusavanja;
@@ -78,9 +76,22 @@ public partial class PodesavanjaProzor : Window
     private void NaJezik(object sender, SelectionChangedEventArgs e)
     {
         if (!_jezikSpreman || Jezik.SelectedItem is not ComboBoxItem { Tag: string jezik }) return;
+        var izlaz = Izlaz.SelectedIndex > 0 ? Izlaz.SelectedItem as string : null;
+        var slusalice = Slusalice.SelectedIndex > 0 ? Slusalice.SelectedItem as string : null;
         _vm.Podesavanja.Jezik = jezik;
         _vm.Podesavanja.Sacuvaj();
         Rec.Jezik = jezik;
+        PodesiUredjaje(izlaz, slusalice);
+        OsveziFoldere();
+    }
+
+    private void PodesiUredjaje(string? izlaz, string? slusalice)
+    {
+        var uredjaji = PlejerVm.StvarniUredjaji().Select(u => u.Naziv).ToList();
+        Izlaz.ItemsSource = uredjaji.Prepend(Rec.T(Podrazumevani)).ToList();
+        Slusalice.ItemsSource = uredjaji.Prepend(Rec.T(Automatski)).ToList();
+        Izlaz.SelectedIndex = izlaz == null ? 0 : uredjaji.IndexOf(izlaz) + 1;
+        Slusalice.SelectedIndex = slusalice == null ? 0 : uredjaji.IndexOf(slusalice) + 1;
     }
 
     private string UpisanaLozinka => LozinkaVidljiva.Visibility == Visibility.Visible ? LozinkaVidljiva.Text : LozinkaSkrivena.Password;
@@ -142,14 +153,14 @@ public partial class PodesavanjaProzor : Window
         if (prikazi) LozinkaVidljiva.Text = LozinkaSkrivena.Password;
         else LozinkaSkrivena.Password = LozinkaVidljiva.Text;
         LozinkaVidljiva.Visibility = prikazi ? Visibility.Visible : Visibility.Collapsed;
-        DugmeLozinka.Content = prikazi ? "Sakrij" : "Prikaži";
+        DugmeLozinka.Content = Rec.T(prikazi ? "Sakrij" : "Prikaži");
     }
 
     private void OsveziFoldere()
     {
         Folderi.ItemsSource = _vm.Baza.Folderi();
         int uklonjenih = _vm.Baza.BrojIskljucenihPesama();
-        DugmeVrati.Content = $"Vrati uklonjeno ({Podaci.Vreme.BrojPesama(uklonjenih)})";
+        DugmeVrati.Content = Rec.T("Vrati uklonjeno ({0})", Rec.Pesama(uklonjenih));
         DugmeVrati.Visibility = uklonjenih > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -167,11 +178,11 @@ public partial class PodesavanjaProzor : Window
     }
 
     private void NaPrelaz(object sender, RoutedPropertyChangedEventArgs<double> e) =>
-        PrelazTekst.Text = e.NewValue == 0 ? "bez" : $"{e.NewValue:0.#} s";
+        PrelazTekst.Text = e.NewValue == 0 ? Rec.T("bez") : $"{e.NewValue:0.#} s";
 
     private void NaDodajFolder(object sender, RoutedEventArgs e)
     {
-        var dijalog = new OpenFolderDialog { Title = "Izaberi folder sa muzikom" };
+        var dijalog = new OpenFolderDialog { Title = Rec.T("Izaberi folder sa muzikom") };
         if (dijalog.ShowDialog(this) != true) return;
         _vm.DodajFolder(dijalog.FolderName);
         OsveziFoldere();
@@ -180,9 +191,20 @@ public partial class PodesavanjaProzor : Window
     private void NaUkloniFolder(object sender, RoutedEventArgs e)
     {
         if (Folderi.SelectedItem is not string folder) return;
-        if (!Potvrda.Pitaj(this, "Ukloniti folder iz biblioteke?", $"{folder}\nFajlovi na disku se ne diraju, samo pesme nestaju iz plejera.")) return;
+        if (!Potvrda.Pitaj(this, Rec.T("Ukloniti folder iz biblioteke?"),
+                $"{folder}\n{Rec.T("Fajlovi na disku se ne diraju, samo pesme nestaju iz plejera.")}")) return;
         _vm.UkloniFolder(folder);
         OsveziFoldere();
+    }
+
+    private void NaFolderJinglovi(object sender, RoutedEventArgs e)
+    {
+        var dijalog = new OpenFolderDialog
+        {
+            Title = Rec.T("Izaberi folder sa jinglovima"),
+            InitialDirectory = Directory.Exists(PutanjaJinglova.Text) ? PutanjaJinglova.Text : null,
+        };
+        if (dijalog.ShowDialog(this) == true) PutanjaJinglova.Text = dijalog.FolderName;
     }
 
     private void NaSkeniraj(object sender, RoutedEventArgs e) => _ = _vm.Skener.SkenirajAsync();
@@ -250,15 +272,13 @@ public partial class PodesavanjaProzor : Window
         p.PrelazUAlbumima = PrelazUAlbumima.IsChecked == true;
         if (int.TryParse(Nedelja.Text, out int nedelja) && nedelja is >= 1 and <= 520) p.UpozorenjeNedelja = nedelja;
 
-        var izlaz = Izlaz.SelectedItem as string;
-        var noviIzlaz = izlaz == Podrazumevani ? null : izlaz;
+        var noviIzlaz = Izlaz.SelectedIndex > 0 ? Izlaz.SelectedItem as string : null;
         if (noviIzlaz != p.Izlaz)
         {
             p.Izlaz = noviIzlaz;
             _vm.Plejer.PostaviIzlaz(noviIzlaz ?? "Default");
         }
-        var slusalice = Slusalice.SelectedItem as string;
-        p.Slusalice = slusalice == Automatski ? null : slusalice;
+        p.Slusalice = Slusalice.SelectedIndex > 0 ? Slusalice.SelectedItem as string : null;
         p.EkvilajzerPreslusavanja = EkvilajzerPreslusavanja.IsChecked == true;
         p.BasPreslusavanja = BasPreslusavanja.Value;
         p.SrednjiPreslusavanja = SrednjiPreslusavanja.Value;
@@ -267,6 +287,8 @@ public partial class PodesavanjaProzor : Window
 
         PrimeniEmitovanje();
 
+        if (!string.Equals(p.FolderJinglovi, PutanjaJinglova.Text, StringComparison.OrdinalIgnoreCase))
+            _vm.Dan.PostaviFolderJinglovi(PutanjaJinglova.Text);
         p.Sacuvaj();
         _vm.Plejer.PripremiSledecu();
         DialogResult = true;
@@ -312,7 +334,17 @@ public partial class PodesavanjaProzor : Window
             _vm.Podesavanja.Sacuvaj();
         }
         var (uspeo, poruka) = _vm.Plejer.TestirajEmitovanje();
-        MessageBox.Show(this, poruka, "Test veze", MessageBoxButton.OK,
+        MessageBox.Show(this, poruka, Rec.T("Test veze"), MessageBoxButton.OK,
             uspeo ? MessageBoxImage.Information : MessageBoxImage.Warning);
+    }
+
+    private void NaProveruStrima(object sender, RoutedEventArgs e) =>
+        new ProveraStrimaProzor(_vm) { Owner = this }.ShowDialog();
+
+    private void NaVodic(object sender, RoutedEventArgs e)
+    {
+        if (new PrvoPokretanjeProzor(_vm) { Owner = this }.ShowDialog() != true) return;
+        PodesiUredjaje(_vm.Podesavanja.Izlaz, _vm.Podesavanja.Slusalice);
+        OsveziFoldere();
     }
 }

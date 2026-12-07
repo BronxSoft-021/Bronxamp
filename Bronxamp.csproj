@@ -13,7 +13,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
-    <Version>0.99.84</Version>
+    <Version>0.101.89</Version>
     <Product>BronxSoft Bronxamp</Product>
     <AssemblyTitle>BronxSoft Bronxamp</AssemblyTitle>
     <Company>BronxSoft</Company>
@@ -21,6 +21,7 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
     <DefaultItemExcludes>$(DefaultItemExcludes);dist\**</DefaultItemExcludes>
+    <DefineConstants Condition="'$(BronxampProba)' == 'true'">$(DefineConstants);BRONXAMP_PROBA</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>

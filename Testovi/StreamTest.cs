@@ -14,6 +14,35 @@ namespace Bronxamp.Testovi;
 /// <summary>Uživo provere emitovanja: ton kroz StreamEmisija i slušalac sa druge strane.</summary>
 public static class StreamTest
 {
+    public static async Task ProveraSlusaoca()
+    {
+        using var zvuk = new ZvukPlejer();
+        Tvrdi(zvuk.Pokreni(0), "BASS nije pokrenut");
+        var folder = NoviFolder();
+        var ton = ZvukTestovi.NapisiWav(folder, "ton.wav", 440, 0, 44100);
+        var tisina = ZvukTestovi.NapisiWav(folder, "tisina.wav", 440, 0, 44100, jacina: 0);
+        await ProveriOdgovor(File.ReadAllBytes(ton), RezultatStrima.Zvuk);
+        await ProveriOdgovor(File.ReadAllBytes(tisina), RezultatStrima.Tisina);
+        await ProveriOdgovor("<html>Radio</html>"u8.ToArray(), RezultatStrima.NemaAudioPodataka);
+    }
+
+    private static async Task ProveriOdgovor(byte[] telo, RezultatStrima ocekivano)
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        using var rok = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var adresa = new Uri($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/stream");
+        var provera = ProveraStrima.Proveri(adresa, rok.Token);
+        using var klijent = await listener.AcceptTcpClientAsync(rok.Token);
+        using var strim = klijent.GetStream();
+        var zahtev = new byte[4096];
+        Tvrdi(await strim.ReadAsync(zahtev, rok.Token) > 0, "server nije primio zahtev");
+        await strim.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {telo.Length}\r\nConnection: close\r\n\r\n"), rok.Token);
+        await strim.WriteAsync(telo, rok.Token);
+        var rezultat = await provera;
+        Tvrdi(rezultat == ocekivano, $"očekivano {ocekivano}, dobijeno {rezultat}");
+    }
+
     public static Task TestVezeDokMiruje()
     {
         using var zvuk = new ZvukPlejer();

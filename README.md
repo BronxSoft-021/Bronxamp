@@ -4,7 +4,7 @@ Muzički plejer i automatizacija internet radija za Windows.
 
 Music player and internet radio automation for Windows.
 
-**[Preuzmi instalaciju / Download setup](https://github.com/BronxSoft-021/Bronxamp/releases/download/v0.99.84/Bronxamp-0.99.84-Setup-win-x64.exe)** · [Prenosivi ZIP / Portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/download/v0.99.84/Bronxamp-0.99.84-win-x64.zip) · [Sva izdanja / All releases](https://github.com/BronxSoft-021/Bronxamp/releases)
+**[Preuzmi instalaciju / Download setup](https://github.com/BronxSoft-021/Bronxamp/releases/download/v0.101.89/Bronxamp-0.101.89-Setup-win-x64.exe)** · [Prenosivi ZIP / Portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/download/v0.101.89/Bronxamp-0.101.89-win-x64.zip) · [Sva izdanja / All releases](https://github.com/BronxSoft-021/Bronxamp/releases)
 
 **[Srpski](#srpski) · [English](#english) · [Slike / Screenshots](#slike--screenshots)**
 
@@ -40,7 +40,7 @@ zamena za RadioBOSS. Pouzdanost ide ispred izgleda: program ne sme da utihne.
 - Dan ide po satu: hit dana kreće na nekoliko sekundi od punog sata, blokovi i emisije do pola minuta od svog
   vremena. Posle pada ili restarta program nastavlja od stavke koja po satu treba da svira.
 - **Emitovanje** na Icecast server (na primer Zeno.fm) preko BASSenc i LAME, sa naslovom pesme. Veza se sama
-  vraća kad pukne i sama se prekida u ponoć.
+  vraća kad pukne i sama se prekida u ponoć. Provera zvuka kod slušaoca koristi javnu adresu strima.
 - Dnevnik emitovanog: šta je stvarno pušteno i kad.
 
 **Plejer**
@@ -53,7 +53,7 @@ zamena za RadioBOSS. Pouzdanost ide ispred izgleda: program ne sme da utihne.
 
 ### Preuzimanje
 
-- **Instalacija.** Pokreni `Bronxamp-0.99.84-Setup-win-x64.exe`. Instalira se za trenutni Windows nalog i dodaje Bronxamp u meni Start. Prečica na radnoj površini je izborna.
+- **Instalacija.** Pokreni `Bronxamp-0.101.89-Setup-win-x64.exe`. Instalira se za trenutni Windows nalog i dodaje Bronxamp u meni Start. Prečica na radnoj površini je izborna.
 - **Prenosiva verzija.** Raspakuj ceo ZIP i pokreni `Bronxamp.exe` iz raspakovanog foldera.
 - Oba paketa uključuju .NET. Instaliranu verziju možeš ukloniti kroz Windows podešavanja. Biblioteka i podešavanja ostaju sačuvani.
 
@@ -122,7 +122,7 @@ never go silent.
   within half a minute of their time. After a crash or restart the program carries on from the item that
   should be playing by the clock.
 - **Streaming** to an Icecast server (for example Zeno.fm) through BASSenc and LAME, with the song title. The
-  connection comes back by itself when it drops, and closes by itself at midnight.
+  connection comes back by itself when it drops, and closes by itself at midnight. The listener audio check uses the public stream URL.
 - A log of what was really played and when.
 
 **Player**
@@ -135,7 +135,7 @@ never go silent.
 
 ### Download
 
-- **Installer.** Run `Bronxamp-0.99.84-Setup-win-x64.exe`. It installs for the current Windows account, adds a Start menu shortcut and offers an optional desktop shortcut.
+- **Installer.** Run `Bronxamp-0.101.89-Setup-win-x64.exe`. It installs for the current Windows account, adds a Start menu shortcut and offers an optional desktop shortcut.
 - **Portable build.** Extract the full ZIP and run `Bronxamp.exe` from the extracted folder.
 - Both packages include .NET. You can uninstall the installed build from Windows Settings. Your library and settings are retained.
 

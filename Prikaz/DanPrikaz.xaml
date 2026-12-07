@@ -583,6 +583,15 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
             <StackPanel Margin="0,0,8,10">
+                <DockPanel Margin="0,0,0,8">
+                    <Button DockPanel.Dock="Right" Content="Izaberi folder sa jinglovima" Style="{StaticResource Dugme}"
+                            Click="NaFolderJinglovi" Margin="8,0,0,0" />
+                    <TextBlock Text="{Binding FolderJinglovi}" Foreground="{StaticResource Mutan}" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding FolderJinglovi}" />
+                </DockPanel>
+                <TextBlock Text="Nema jinglova u ovom folderu. Izaberi folder u kome su tvoji jinglovi."
+                           Foreground="{StaticResource Tekst}" TextWrapping="Wrap" Margin="0,0,0,8"
+                           Visibility="{Binding Jinglovi.Count, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
                 <TextBlock Text="Program sam ubacuje samo nasumične. Jinglovi emisija se biraju uz emisiju, a ručni se ubacuju kad ti poželiš." Foreground="{StaticResource Tekst}" FontSize="13" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding OpisJinglova}" Foreground="{StaticResource Mutan}" FontSize="12.5" Margin="0,3,0,0" />
             </StackPanel>

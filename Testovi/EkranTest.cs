@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Bronxamp.Podaci;
 using Bronxamp.Prikaz;
 using Bronxamp.Vm;
@@ -98,6 +99,53 @@ public static class EkranTest
         void Slika(string ime) => Slikaj(sadrzaj, Path.Combine(folder, ime + ".png"));
 
         var sat = Stopwatch.StartNew();
+        if (scenario == "estetika")
+        {
+            await SnimiEstetiku(vm, prozor, folder);
+            return;
+        }
+        if (scenario is "proba" or "proba-bez-icecasta")
+        {
+            var ulaz = (Button)prozor.FindName("DugmeVodic");
+            Spisak.Tvrdi(ulaz.IsVisible && ulaz.IsEnabled, "vodič nije dostupan iz glavnog prozora");
+            bool otvoren = false;
+            _ = prozor.Dispatcher.BeginInvoke(() =>
+            {
+                if (prozor.OwnedWindows.OfType<PrvoPokretanjeProzor>().FirstOrDefault() is not { } vodic) return;
+                otvoren = vodic.IsVisible;
+                vodic.Close();
+            });
+            Klikni(ulaz);
+            Spisak.Tvrdi(otvoren, "dugme u glavnom prozoru nije otvorilo vodič");
+            foreach (var (proba, slika) in new (Window, string)[]
+                     {
+                         (new PrvoPokretanjeProzor(vm), "prvo-pokretanje.png"),
+                         (new ProveraStrimaProzor(vm), "provera-strima.png"),
+                     })
+            {
+                proba.Owner = prozor;
+                proba.Show();
+                await Task.Delay(200);
+                Slikaj((FrameworkElement)proba.Content, Path.Combine(folder, slika));
+                if (proba is PrvoPokretanjeProzor)
+                {
+                    ((TabControl)proba.FindName("Koraci")).SelectedIndex = 3;
+                    Spisak.Tvrdi(!((Button)proba.FindName("Dalje")).IsEnabled, "Dalje je aktivno na poslednjem koraku");
+                    if (scenario == "proba-bez-icecasta")
+                    {
+                        var dugme = (Button)proba.FindName("ProveriIcecast");
+                        Klikni(dugme);
+                        await Cekaj(() => dugme.IsEnabled, 3000);
+                        var rezultat = (TextBlock)proba.FindName("Rezultat");
+                        Spisak.Tvrdi(rezultat.Text.Contains("nema dostupnog probnog servera"), rezultat.Text);
+                    }
+                    await Task.Delay(150);
+                    Slikaj((FrameworkElement)proba.Content, Path.Combine(folder, "probni-icecast.png"));
+                }
+                proba.Close();
+            }
+            return;
+        }
         if (scenario == "readme")
         {
             await SnimiReadme(vm, prozor, folder);
@@ -345,6 +393,106 @@ public static class EkranTest
     }
 
     /// <summary>Starts with an empty library, as the user's was, and adds music the way the buttons do.</summary>
+    private static async Task SnimiEstetiku(GlavniVm vm, Window prozor, string folder)
+    {
+        var jezik = Rec.Jezik;
+        try
+        {
+            Spisak.Tvrdi(vm.Plejer.SlediNaslov == Rec.T("SLEDI"), "početni naslov praznog reda nije preveden");
+            Rec.Jezik = "sr";
+            await Cekaj(() => vm.Plejer.SlediNaslov == "SLEDI", 2000);
+            Rec.Jezik = "en";
+            await Cekaj(() => vm.Plejer.SlediNaslov == "UP NEXT", 2000);
+            var jinglovi = Directory.CreateDirectory(Path.Combine(folder, "Jinglovi")).FullName;
+            NapraviTon(Path.Combine(jinglovi, "Probni jingl.wav"), 1);
+            vm.Dan.PostaviFolderJinglovi(jinglovi);
+            Spisak.Tvrdi(vm.Dan.Jinglovi.Count == 1, "jingl iz izabranog foldera nije učitan");
+            var album = Path.Combine(folder, "Dobar signal - Dugačak naziv albuma za proveru reda (2026)");
+            Directory.CreateDirectory(album);
+            NapraviTon(Path.Combine(album, "01 - Noćni signal.wav"), 25);
+            NapraviTon(Path.Combine(album, "02 - Posle ponoći.wav"), 25);
+            await vm.DodajMuzikuAsync([album]);
+            await Cekaj(() => vm.Plejer.Svira);
+            await Task.Delay(500);
+
+            var naslov = (TextBlock)prozor.FindName("NaslovReda");
+            var dugmad = (FrameworkElement)prozor.FindName("DugmadReda");
+            var koren = (FrameworkElement)prozor.Content;
+            double krajNaslova = naslov.TranslatePoint(new Point(0, naslov.ActualHeight), koren).Y;
+            double pocetakDugmadi = dugmad.TranslatePoint(new Point(0, 0), koren).Y;
+            Spisak.Tvrdi(dugmad.IsVisible && pocetakDugmadi >= krajNaslova, "naslov i dugmad reda se preklapaju");
+            SnimiDeo((Border)prozor.FindName("PanelReda"), "red-bez-preklapanja.png");
+
+            var traka = (Border)prozor.FindName("GornjaTraka");
+            var podloge = new[] { "PodlogaSata", "PodlogaProteklo", "PodlogaPreostalo" }
+                .Select(ime => (Border)prozor.FindName(ime)).ToArray();
+            var neprovidna = (Brush)prozor.FindResource("Lcd");
+            var providna = (Brush)prozor.FindResource("LcdTrake");
+            foreach (var podloga in podloge) podloga.Background = neprovidna;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            SnimiDeo(traka, "traka-puna.png");
+            foreach (var podloga in podloge) podloga.Background = providna;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            SnimiDeo(traka, "traka-providna.png");
+            Spisak.Tvrdi(!File.ReadAllBytes(Path.Combine(folder, "traka-puna.png"))
+                .SequenceEqual(File.ReadAllBytes(Path.Combine(folder, "traka-providna.png"))), "varijante trake izgledaju isto");
+
+            var podesavanja = new PodesavanjaProzor { Owner = prozor, Height = 440 };
+            podesavanja.Show();
+            try
+            {
+                var kartice = (TabControl)podesavanja.FindName("Kartice");
+                var sacuvaj = (Button)podesavanja.FindName("DugmeSacuvaj");
+                string[] naslovi = ["General", "Library", "Audio", "Broadcasting"];
+                for (int i = 0; i < naslovi.Length; i++)
+                {
+                    kartice.SelectedIndex = i;
+                    podesavanja.UpdateLayout();
+                    Spisak.Tvrdi((string)((TabItem)kartice.SelectedItem).Header == naslovi[i], "kartica nije prevedena");
+                    if (i == 1)
+                    {
+                        Spisak.Tvrdi(((TextBlock)podesavanja.FindName("NaslovFolderaMuzike")).Text == "MUSIC FOLDERS",
+                            "naslov foldera muzike nije preveden");
+                        Spisak.Tvrdi(((TextBlock)podesavanja.FindName("PutanjaJinglova")).Text == jinglovi,
+                            "podešavanja ne prikazuju folder jinglova");
+                        Slikaj((FrameworkElement)podesavanja.Content, Path.Combine(folder, "podesavanja-biblioteka-en.png"));
+                    }
+                    var y = sacuvaj.TranslatePoint(new Point(0, sacuvaj.ActualHeight), podesavanja).Y;
+                    Spisak.Tvrdi(sacuvaj.IsVisible && y <= podesavanja.ActualHeight && (string)sacuvaj.Content == "Save",
+                        "Save nije stalno vidljiv ili preveden");
+                }
+                podesavanja.Height = 540;
+                podesavanja.UpdateLayout();
+                Slikaj((FrameworkElement)podesavanja.Content, Path.Combine(folder, "podesavanja-emitovanje-en.png"));
+                kartice.SelectedIndex = 2;
+                podesavanja.UpdateLayout();
+                Slikaj((FrameworkElement)podesavanja.Content, Path.Combine(folder, "podesavanja-zvuk-en.png"));
+            }
+            finally
+            {
+                podesavanja.Close();
+            }
+
+            void SnimiDeo(FrameworkElement element, string ime)
+            {
+                var crtez = new DrawingVisual();
+                using (var dc = crtez.RenderOpen())
+                    dc.DrawRectangle(new VisualBrush(element), null, new Rect(element.RenderSize));
+                var slika = new RenderTargetBitmap((int)element.ActualWidth, (int)element.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                slika.Render(crtez);
+                var koder = new PngBitmapEncoder();
+                koder.Frames.Add(BitmapFrame.Create(slika));
+                using var izlaz = File.Create(Path.Combine(folder, ime));
+                koder.Save(izlaz);
+            }
+        }
+        finally
+        {
+            Rec.Jezik = jezik;
+            vm.Plejer.IsprazniRed();
+        }
+    }
+
     private static async Task SnimiReadme(GlavniVm vm, Window prozor, string folder)
     {
         var primeri = new (string Izvodjac, string Album, string Naslov)[]

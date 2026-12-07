@@ -31,6 +31,12 @@ public static class PrevodSvega
 
     private static void PrevediJedan(DependencyObject koren)
     {
+        if (koren is Window prozor && !BindingOperations.IsDataBound(prozor, Window.TitleProperty))
+            prozor.SetCurrentValue(Window.TitleProperty, Rec.T(prozor.Title));
+
+        if (koren is TabItem { Header: string naslov } kartica && !BindingOperations.IsDataBound(kartica, HeaderedContentControl.HeaderProperty))
+            kartica.SetCurrentValue(HeaderedContentControl.HeaderProperty, Rec.T(naslov));
+
         if (koren is TextBlock tb && !string.IsNullOrEmpty(tb.Text) && BindingOperations.GetBindingExpression(tb, TextBlock.TextProperty) == null)
         {
             var nov = Rec.T(tb.Text);

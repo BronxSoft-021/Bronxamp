@@ -31,6 +31,18 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("beta", "7. 12. 2026.",
+        [
+            "Vodič pri prvom pokretanju za glavni izlaz, slušalice, muzičku biblioteku i lokalni probni Icecast.",
+            "Provera zvuka kod slušaoca uzima uzorak sa javne adrese strima i odvojeno prikazuje stanje Icecast veze.",
+        ],
+        [
+            "Podešavanja imaju četiri kartice i stalno vidljiva dugmad za čuvanje i otkazivanje. Folder sa jinglovima bira se u Biblioteci ili na strani Jinglovi.",
+            "Dopunjen engleski prevod podešavanja, vodiča, provere strima i naslova praznog reda.",
+            "Naslov reda i dugmad imaju odvojene redove.",
+            "LCD cifre na gornjoj traci imaju blago providnu podlogu.",
+            "Instalater preskače izbor foldera u meniju Start, a vodič objašnjava kada lokalni Icecast nije dostupan.",
+        ]),
         new("beta", "6. 12. 2026.",
         [
             "Windows instalacija dodaje Bronxamp u meni Start i omogućava uklanjanje iz Windows podešavanja.",

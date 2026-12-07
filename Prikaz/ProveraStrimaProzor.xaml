@@ -1,0 +1,17 @@
+<Window x:Class="Bronxamp.Prikaz.ProveraStrimaProzor"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Provera zvuka kod slušaoca" Width="520" SizeToContent="Height"
+        ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource Panel}" Foreground="{StaticResource Tekst}">
+    <Border Background="{StaticResource Panel}" Padding="24">
+    <StackPanel>
+        <TextBlock Text="Javna adresa strima" Margin="0,0,0,8" />
+        <TextBox x:Name="Adresa" Style="{StaticResource PoljeZaUnos}" Padding="8" />
+        <TextBlock Margin="0,16,0,0" Text="{Binding StatusEmitovanja, StringFormat='Icecast · {0}'}" />
+        <TextBlock x:Name="Rezultat" Margin="0,8,0,16" TextWrapping="Wrap" />
+        <Button x:Name="Proveri" Content="Proveri zvuk" Style="{StaticResource DugmeGlavno}"
+                HorizontalAlignment="Right" Click="NaProveru" IsDefault="True" />
+    </StackPanel>
+    </Border>
+</Window>

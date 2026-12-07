@@ -25,6 +25,9 @@ public static class Putanje
         }
 
         var koren = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+#if BRONXAMP_PROBA
+        var putanja = Path.Combine(koren, "BronxSoft Bronxamp Proba");
+#else
         var putanja = Path.Combine(koren, "BronxSoft Bronxamp");
         var stara = Path.Combine(koren, "UnderGRAND Plejer");
 
@@ -40,6 +43,7 @@ public static class Putanje
                 return stara;
             }
         }
+#endif
 
         Directory.CreateDirectory(putanja);
         return putanja;
