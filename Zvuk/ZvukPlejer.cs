@@ -37,11 +37,14 @@ public sealed class ZvukPlejer : IDisposable
         public double Prelaz { get; set; }
 
         /// <summary>Linear gain from the song's measured loudness; 1 when the song is left alone.</summary>
-        public float Pojacanje { get; } = (float)Math.Clamp(Math.Pow(10, stavka.PojacanjeDb / 20), 0.01, 10);
+        public float Pojacanje { get; set; } = 1f;
     }
 
     private readonly ConcurrentDictionary<int, Kanal> _kanali = new();
     private readonly bool _dekodiranje;
+    private readonly Ekvilajzer _ekvilajzer = new(2);
+
+    public Func<ZvukStavka, double>? PojacanjeZaStavku { get; init; }
 
     // Delegates are stored so the GC cannot collect them while BASS holds the pointers.
     private readonly SyncProcedure _naRedMix;
@@ -54,6 +57,7 @@ public sealed class ZvukPlejer : IDisposable
     private int _limiter;   // limiter on the mixer (0 = none)
 
     private int _uredjaj;
+    internal int Uredjaj => _uredjaj;
     private int _posSync;
     private int _posSyncCuje;
     private int _posSyncKanal;
@@ -134,7 +138,6 @@ public sealed class ZvukPlejer : IDisposable
         var zastavice = BassFlags.Float | MikserRed | BassFlags.MixerEnd;
         if (_dekodiranje) zastavice |= BassFlags.Decode;
         _mikser = BassMix.CreateMixerStream(Frekvencija, 2, zastavice);
-        if (Bronxamp.Podaci.Podesavanja.Ucitaj().Limiter) _limiter = Limiter.Postavi(_mikser);
 
         if (_mikser == 0)
         {
@@ -151,9 +154,15 @@ public sealed class ZvukPlejer : IDisposable
 
     public bool PromeniUredjaj(int uredjaj)
     {
+        int prethodni = Bass.CurrentDevice;
         if (!Bass.Init(uredjaj, 44100, DeviceInitFlags.Default, IntPtr.Zero, IntPtr.Zero) && Bass.LastError != Errors.Already)
             return false;
-        if (!Bass.ChannelSetDevice(_mikser, uredjaj)) return false;
+        if (!Bass.ChannelSetDevice(_mikser, uredjaj))
+        {
+            Dnevnik.Upisi($"Promena izlaza na uređaj {uredjaj}: {Bass.LastError}");
+            Bass.CurrentDevice = prethodni;
+            return false;
+        }
         _uredjaj = uredjaj;
         Glasnoca.Uredjaj = uredjaj;
         return true;
@@ -175,11 +184,30 @@ public sealed class ZvukPlejer : IDisposable
         if (_mikser == 0 || ukljuci == (_limiter != 0)) return;
         if (ukljuci)
         {
-            _limiter = Limiter.Postavi(_mikser);
+            _limiter = Limiter.Postavi(_mikser, Frekvencija);
+            if (_limiter == 0) Dnevnik.Upisi($"Limiter: {Bass.LastError}");
             return;
         }
-        Limiter.Ukloni(_mikser, _limiter);
+        Bass.ChannelRemoveDSP(_mikser, _limiter);
         _limiter = 0;
+    }
+
+    public void PodesiEkvilajzer(OpseziZvuka opsezi) => _ekvilajzer.Postavi(_mikser, opsezi);
+
+    public void OsveziPojacanja()
+    {
+        foreach (var kanal in _kanali.Values) PostaviPojacanje(kanal);
+    }
+
+    private void PostaviPojacanje(Kanal kanal)
+    {
+        lock (kanal)
+        {
+            double db = PojacanjeZaStavku?.Invoke(kanal.Stavka) ?? kanal.Stavka.PojacanjeDb;
+            float pojacanje = (float)Math.Clamp(Math.Pow(10, db / 20), 0.01, 10);
+            if (kanal.Pojacanje == pojacanje) return;
+            if (Bass.ChannelSetAttribute(kanal.Ruckica, ChannelAttribute.Volume, pojacanje)) kanal.Pojacanje = pojacanje;
+        }
     }
 
 
@@ -440,10 +468,8 @@ public sealed class ZvukPlejer : IDisposable
 
         // The gain sits on the channel itself, so it is in force however the song starts; the envelopes the
         // crossfade and the fade-in use are multiplied by it (BASS: "product of the channel attribute and the envelope").
-        if (kanal.Pojacanje != 1f)
-            Bass.ChannelSetAttribute(ruckica, ChannelAttribute.Volume, kanal.Pojacanje);
-
         _kanali[ruckica] = kanal;
+        PostaviPojacanje(kanal);
         return kanal;
     }
 

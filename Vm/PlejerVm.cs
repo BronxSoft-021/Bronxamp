@@ -31,6 +31,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     private readonly Dispatcher _ui;
     private readonly DispatcherTimer _sat;
     private readonly StreamEmisija _stream;
+    private ObradaZvuka _obrada;
 
     private bool _zabelezeno;
     private int _gresakaZaredom;
@@ -104,9 +105,12 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         _podesavanja = podesavanja;
         _ui = ui;
 
-        _zvuk = new ZvukPlejer();
+        _obrada = ObradaZvuka.Iz(podesavanja);
+        _zvuk = new ZvukPlejer { PojacanjeZaStavku = PojacanjeZaStavku };
         if (!_zvuk.Pokreni(bezZvuka ? 0 : -1))
             Poruka?.Invoke("Zvučna kartica nije dostupna.");
+        _zvuk.PodesiEkvilajzer(_obrada.Glavni);
+        _zvuk.PodesiLimiter(_obrada.Limiter);
         if (!bezZvuka && !string.IsNullOrEmpty(podesavanja.Izlaz))
             PostaviIzlaz(podesavanja.Izlaz);
 
@@ -199,8 +203,15 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     /// A song as the player wants it: with the gain that brings it to the target loudness. The gain changes
     /// only the volume, never the length, so the plan of the day stays on its clock.
     /// </summary>
-    private ZvukStavka Stavka(Pesma pesma) =>
-        new(pesma.Putanja, pesma, Glasnoca.PojacanjeDb(pesma.JacinaDb, pesma.VrhDb, _podesavanja));
+    private static ZvukStavka Stavka(Pesma pesma) => new(pesma.Putanja, pesma);
+
+    private double PojacanjeZaStavku(ZvukStavka stavka)
+    {
+        var obrada = Volatile.Read(ref _obrada);
+        return stavka.Oznaka is Pesma pesma
+            ? Glasnoca.PojacanjeDb(pesma.JacinaDb, pesma.VrhDb, obrada.Normalizuj, obrada.CiljLufs, obrada.PragDb)
+            : stavka.PojacanjeDb;
+    }
 
     private void OznaciTekucu(Pesma pesma)
     {
@@ -338,7 +349,6 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         if (_zvuk.Stanje == ZvukStanje.Svira) PustiPauza();
     }
 
-    public void PodesiLimiter(bool ukljuci) => _zvuk.PodesiLimiter(ukljuci);
 
     public void Stop()
     {
@@ -620,12 +630,15 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
 
     // ---- output devices ----
 
-    public void PostaviIzlaz(string? naziv)
+    public bool PostaviIzlaz(string? naziv)
     {
-        var uredjaj = ZvukPlejer.Uredjaji().FirstOrDefault(u => u.Naziv == naziv);
-        if (uredjaj != null && !_zvuk.PromeniUredjaj(uredjaj.Broj))
-            Poruka?.Invoke($"Izlaz „{naziv}“ nije dostupan.");
+        var uredjaj = ZvukPlejer.Uredjaji().FirstOrDefault(u => u.Naziv == (naziv ?? "Default"));
+        if (uredjaj != null && _zvuk.PromeniUredjaj(uredjaj.Broj)) return true;
+        Poruka?.Invoke(Rec.T("Izlaz „{0}“ nije dostupan.", naziv ?? Rec.T("Podrazumevani izlaz")));
+        return false;
     }
+
+    public string? AktivniIzlaz => ZvukPlejer.Uredjaji().FirstOrDefault(u => u.Broj == _zvuk.Uredjaj)?.Naziv;
 
     /// <summary>Devices usable for headphones cue: real ones, without the "Default" alias.</summary>
     public static IReadOnlyList<IzlazniUredjaj> StvarniUredjaji() =>
@@ -635,29 +648,36 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
 
     public void Preslusaj(Pesma pesma)
     {
-        var uredjaji = StvarniUredjaji();
-        var uredjaj = uredjaji.FirstOrDefault(u => u.Naziv == _podesavanja.Slusalice)
-                      ?? uredjaji.FirstOrDefault(u => !u.Podrazumevani);
-        if (uredjaj == null)
-        {
-            Poruka?.Invoke("Za preslušavanje treba drugi izlazni uređaj.");
-            return;
-        }
+        if (PokreniPreslusavanje(pesma, _podesavanja.Slusalice) is { } greska)
+            Poruka?.Invoke(greska);
+    }
 
-        if (_preslusavanje.Pusti(pesma.Putanja, uredjaj.Broj, _podesavanja.EkvilajzerPreslusavanja,
-                _podesavanja.BasPreslusavanja, _podesavanja.SrednjiPreslusavanja, _podesavanja.VisokiPreslusavanja))
-        {
-            PreslusaNaslov = $"{pesma.Izvodjac} - {pesma.Naslov}";
-            PreslusaVreme = "";
-        }
-        else
-        {
-            Poruka?.Invoke($"Preslušavanje na uređaju „{uredjaj.Naziv}“ nije uspelo.");
-        }
+    public string? ProbajPreslusavanje(string? slusalice) =>
+        Tekuca is { } pesma
+            ? PokreniPreslusavanje(pesma, slusalice)
+            : Rec.T("Prvo pusti pesmu da bi je probao na izlazu za preslušavanje.");
+
+    private string? PokreniPreslusavanje(Pesma pesma, string? slusalice)
+    {
+        var uredjaji = StvarniUredjaji();
+        var glavni = uredjaji.FirstOrDefault(u => u.Broj == _zvuk.Uredjaj)
+                     ?? uredjaji.FirstOrDefault(u => u.Podrazumevani);
+        var uredjaj = uredjaji.FirstOrDefault(u => u.Naziv == slusalice)
+                      ?? uredjaji.FirstOrDefault(u => u.Broj != glavni?.Broj);
+        if (uredjaj == null)
+            return Rec.T("Za preslušavanje treba drugi izlazni uređaj.");
+
+        var (ukljucen, bas, srednji, visoki) = _obrada.Preslusavanje;
+        if (!_preslusavanje.Pusti(pesma.Putanja, uredjaj.Broj, ukljucen, bas, srednji, visoki))
+            return Rec.T("Preslušavanje na uređaju „{0}“ nije uspelo.", uredjaj.Naziv);
+
+        PreslusaNaslov = $"{pesma.Izvodjac} - {pesma.Naslov}";
+        PreslusaVreme = "";
+        return null;
     }
 
     [RelayCommand]
-    private void ZaustaviPreslusavanje()
+    public void ZaustaviPreslusavanje()
     {
         _preslusavanje.Zaustavi();
         PreslusaNaslov = null;
@@ -901,9 +921,16 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
             : (false, Rec.T("Veza nije uspela: {0}", greska));
     }
 
-    public void OsveziEkvilajzerPreslusavanja() =>
-        _preslusavanje.PostaviEkvilajzer(_podesavanja.EkvilajzerPreslusavanja,
-            _podesavanja.BasPreslusavanja, _podesavanja.SrednjiPreslusavanja, _podesavanja.VisokiPreslusavanja);
+    public void PodesiObraduZvuka(ObradaZvuka obrada)
+    {
+        var prethodna = _obrada;
+        Volatile.Write(ref _obrada, obrada);
+        if (prethodna.Glavni != obrada.Glavni) _zvuk.PodesiEkvilajzer(obrada.Glavni);
+        if (prethodna.Preslusavanje != obrada.Preslusavanje) _preslusavanje.PostaviEkvilajzer(obrada.Preslusavanje);
+        if (prethodna.Limiter != obrada.Limiter) _zvuk.PodesiLimiter(obrada.Limiter);
+        if ((prethodna.Normalizuj, prethodna.CiljLufs, prethodna.PragDb) != (obrada.Normalizuj, obrada.CiljLufs, obrada.PragDb))
+            _zvuk.OsveziPojacanja();
+    }
 
     private void OsveziEmitovanje()
     {

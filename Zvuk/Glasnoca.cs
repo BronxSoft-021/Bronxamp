@@ -83,11 +83,14 @@ public static class Glasnoca
     /// never measured, or when it is already within the threshold. A peak that is already close to the ceiling
     /// holds the gain back: the limiter is only a net, not something to lean on.
     /// </summary>
-    public static double PojacanjeDb(double? jacinaDb, double? vrhDb, Podesavanja p)
+    public static double PojacanjeDb(double? jacinaDb, double? vrhDb, Podesavanja p) =>
+        PojacanjeDb(jacinaDb, vrhDb, p.Normalizuj, p.CiljLufs, p.PragDb);
+
+    public static double PojacanjeDb(double? jacinaDb, double? vrhDb, bool normalizuj, double ciljLufs, double pragDb)
     {
-        if (!p.Normalizuj || jacinaDb is not { } jacina) return 0;
-        double pojacanje = p.CiljLufs - jacina;
-        if (Math.Abs(pojacanje) < p.PragDb) return 0;
+        if (!normalizuj || jacinaDb is not { } jacina || !double.IsFinite(jacina)) return 0;
+        double pojacanje = ciljLufs - jacina;
+        if (Math.Abs(pojacanje) < pragDb) return 0;
         if (vrhDb is { } vrh) pojacanje = Math.Min(pojacanje, PlafonVrha - vrh);
         return Math.Clamp(pojacanje, -NajvecePojacanje, NajvecePojacanje);
     }

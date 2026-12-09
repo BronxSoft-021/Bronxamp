@@ -117,7 +117,11 @@ public static class RedTestovi
         Tvrdi(Verzije.Sve[0].Broj == Verzije.BrojPrograma, $"Verzije.cs {Verzije.Sve[0].Broj}, program {Verzije.BrojPrograma}");
         var brojevi = Verzije.Sve.Select(v => new Version(v.Broj)).ToList();
         Tvrdi(brojevi.SequenceEqual(brojevi.OrderDescending()), "najnovija verzija mora biti na vrhu");
-        Tvrdi(string.Join("+", new Verzija("", "", ["a"], ["b"]).Vrste) == "Novo+Dorada" && new Verzija("", "", [], ["b"]).Vrste.Single() == "Dorada", "vrsta iz spiskova");
+        var primer = new PromenaVerzije("Izmena", "Change");
+        Tvrdi(string.Join("+", new Verzija("", "", [primer], [primer]).Vrste) == "Novo+Dorada" &&
+            new Verzija("", "", [], [primer]).Vrste.Single() == "Dorada", "vrsta iz spiskova");
+        Tvrdi(Verzije.Sve.SelectMany(v => v.Izmene).All(p => !string.IsNullOrWhiteSpace(p.Engleski) && p.Srpski != p.Engleski),
+            "istorija verzija ima stavku bez engleskog prevoda");
         Tvrdi(Verzije.Sve[^1].Broj == "0.1.0", "prva verzija");
         Tvrdi(Verzije.Sve[0].Broj == $"0.{Verzije.Sve.Sum(v => v.Nove.Length)}.{Verzije.Sve.Sum(v => v.Dorade.Length)}", "broj je zbir istorije");
         return Task.CompletedTask;

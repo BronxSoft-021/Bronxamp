@@ -110,7 +110,7 @@ public sealed class VerzijeProzor : TamniDijalog
                     Margin = new Thickness(10, 0, 0, 0),
                     VerticalAlignment = VerticalAlignment.Center,
                 };
-                var oznaka = Tekst(ime, 11);
+                var oznaka = Tekst(Rec.T(ime), 11);
                 if (ime != "Dorada") oznaka.Foreground = new SolidColorBrush(Color.FromRgb(0x1B, 0x12, 0x06));
                 vrsta.Child = oznaka;
                 naslov.Children.Add(vrsta);
@@ -123,7 +123,7 @@ public sealed class VerzijeProzor : TamniDijalog
 
             foreach (var izmena in v.Izmene)
             {
-                var red = Tekst("•  " + izmena, 13);
+                var red = Tekst("•  " + (Rec.EngleskiJezik ? izmena.Engleski : izmena.Srpski), 13);
                 red.Margin = new Thickness(2, 0, 0, 4);
                 spisak.Children.Add(red);
             }
@@ -140,7 +140,7 @@ public sealed class VerzijeProzor : TamniDijalog
         slika.Children.Add(logo);
         slika.Children.Add(DugmeZatvori());
 
-        var natpis = Tekst("Šta je novo", 19, bold: true);
+        var natpis = Tekst(Rec.T("Šta je novo"), 19, bold: true);
         natpis.Margin = new Thickness(26, 14, 0, 0);
 
         var sadrzaj = new DockPanel();

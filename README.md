@@ -4,7 +4,7 @@ Muzički plejer i automatizacija internet radija za Windows.
 
 Music player and internet radio automation for Windows.
 
-**[Preuzmi instalaciju / Download setup](https://github.com/BronxSoft-021/Bronxamp/releases/download/v0.101.89/Bronxamp-0.101.89-Setup-win-x64.exe)** · [Prenosivi ZIP / Portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/download/v0.101.89/Bronxamp-0.101.89-win-x64.zip) · [Sva izdanja / All releases](https://github.com/BronxSoft-021/Bronxamp/releases)
+**[Preuzmi instalaciju / Download setup](https://github.com/BronxSoft-021/Bronxamp/releases/download/v0.103.93/Bronxamp-0.103.93-Setup-win-x64.exe)** · [Prenosivi ZIP / Portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/download/v0.103.93/Bronxamp-0.103.93-win-x64.zip) · [Sva izdanja / All releases](https://github.com/BronxSoft-021/Bronxamp/releases)
 
 **[Srpski](#srpski) · [English](#english) · [Slike / Screenshots](#slike--screenshots)**
 
@@ -53,7 +53,7 @@ zamena za RadioBOSS. Pouzdanost ide ispred izgleda: program ne sme da utihne.
 
 ### Preuzimanje
 
-- **Instalacija.** Pokreni `Bronxamp-0.101.89-Setup-win-x64.exe`. Instalira se za trenutni Windows nalog i dodaje Bronxamp u meni Start. Prečica na radnoj površini je izborna.
+- **Instalacija.** Pokreni `Bronxamp-0.103.93-Setup-win-x64.exe`. Instalira se za trenutni Windows nalog i dodaje Bronxamp u meni Start. Prečica na radnoj površini je izborna.
 - **Prenosiva verzija.** Raspakuj ceo ZIP i pokreni `Bronxamp.exe` iz raspakovanog foldera.
 - Oba paketa uključuju .NET. Instaliranu verziju možeš ukloniti kroz Windows podešavanja. Biblioteka i podešavanja ostaju sačuvani.
 
@@ -135,7 +135,7 @@ never go silent.
 
 ### Download
 
-- **Installer.** Run `Bronxamp-0.101.89-Setup-win-x64.exe`. It installs for the current Windows account, adds a Start menu shortcut and offers an optional desktop shortcut.
+- **Installer.** Run `Bronxamp-0.103.93-Setup-win-x64.exe`. It installs for the current Windows account, adds a Start menu shortcut and offers an optional desktop shortcut.
 - **Portable build.** Extract the full ZIP and run `Bronxamp.exe` from the extracted folder.
 - Both packages include .NET. You can uninstall the installed build from Windows Settings. Your library and settings are retained.
 

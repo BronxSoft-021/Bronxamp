@@ -61,6 +61,7 @@ public static class Spisak
         ("glasnoća: merenje tihog i glasnog fajla", GlasnocaTestovi.Merenje),
         ("glasnoća: pojačanje do cilja, prag i vrh", GlasnocaTestovi.Pojacanje),
         ("glasnoća: pojačanje menja jačinu, ne dužinu pesme", GlasnocaTestovi.Pustanje),
+        ("glasnoća: obrada uživo menja signal glavnog miksera", GlasnocaTestovi.ObradaUzivo),
         ("glasnoća: merenje se pamti uz pesmu, skeniranje ga ne briše", GlasnocaTestovi.Biblioteka),
         ("glasnoća: nadogradnja stare baze", GlasnocaTestovi.NadogradnjaGlasnoce),
         ("pomoć: svaka tema postoji na srpskom i na engleskom", PomocTestovi.ObaJezika),

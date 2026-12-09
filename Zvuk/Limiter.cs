@@ -1,36 +1,37 @@
 using ManagedBass;
-using ManagedBass.DirectX8;
 
 namespace Bronxamp.Zvuk;
 
 /// <summary>
-/// A near-brickwall limiter on the mixer: peaks above −1,5 dB are pressed down hard, so a loud song plus a
-/// jingle cannot clip the stream. It changes loudness only, never the length of a song.
+/// Peak limiter for the mixer's interleaved stereo float samples. Both channels share the gain.
 /// </summary>
-public static class Limiter
+public sealed class Limiter
 {
-    /// <summary>Puts the limiter on the mixer; returns the effect handle (0 when it could not be added).</summary>
-    public static int Postavi(int mikser)
+    private static readonly float Prag = (float)Math.Pow(10, -1.5 / 20);
+    private readonly float _otpust;
+    private float _pojacanje = 1f;
+
+    private Limiter(int frekvencija) => _otpust = (float)Math.Exp(-1 / (0.060 * frekvencija));
+
+    public static int Postavi(int mikser, int frekvencija)
     {
         if (mikser == 0) return 0;
-        int fx = Bass.ChannelSetFX(mikser, EffectType.DXCompressor, 1);
-        if (fx == 0) return 0;
-
-        var p = new DXCompressorParameters
-        {
-            fGain = 0f,          // no make-up gain: we only stop the peaks
-            fThreshold = -1.5f,  // dB, just below full scale
-            fRatio = 20f,        // close enough to a brickwall
-            fAttack = 1f,        // ms
-            fRelease = 60f,      // ms
-            fPredelay = 4f,      // ms, so the first peak is caught
-        };
-        Bass.FXSetParameters(fx, p);
-        return fx;
+        var limiter = new Limiter(frekvencija);
+        return Bass.ChannelSetDSP(mikser, limiter.Obradi, IntPtr.Zero, 1);
     }
 
-    public static void Ukloni(int mikser, int fx)
+    private unsafe void Obradi(int efekat, int kanal, IntPtr bafer, int bajtova, IntPtr korisnik)
     {
-        if (mikser != 0 && fx != 0) Bass.ChannelRemoveFX(mikser, fx);
+        var semplovi = new Span<float>(bafer.ToPointer(), bajtova / sizeof(float));
+        float pojacanje = _pojacanje;
+        for (int i = 0; i + 1 < semplovi.Length; i += 2)
+        {
+            float vrh = Math.Max(Math.Abs(semplovi[i]), Math.Abs(semplovi[i + 1]));
+            float granica = vrh > Prag ? Prag / vrh : 1f;
+            pojacanje = Math.Min(granica, 1f - (1f - pojacanje) * _otpust);
+            semplovi[i] *= pojacanje;
+            semplovi[i + 1] *= pojacanje;
+        }
+        _pojacanje = pojacanje;
     }
 }

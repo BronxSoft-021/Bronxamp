@@ -24,6 +24,10 @@ public sealed class Podesavanja
     public string? Izlaz { get; set; }
     public string? Slusalice { get; set; }
     public bool EkvilajzerPreslusavanja { get; set; }
+    public bool EkvilajzerGlavnogIzlaza { get; set; }
+    public double BasGlavnogIzlaza { get; set; }
+    public double SrednjiGlavnogIzlaza { get; set; }
+    public double VisokiGlavnogIzlaza { get; set; }
     public double BasPreslusavanja { get; set; }
     public double SrednjiPreslusavanja { get; set; }
     public double VisokiPreslusavanja { get; set; }

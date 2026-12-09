@@ -104,8 +104,13 @@ public partial class PrvoPokretanjeProzor : Window
         var p = _vm.Podesavanja;
         if (Izlaz.SelectedItem is string izlaz)
         {
+            if (!_vm.Plejer.PostaviIzlaz(izlaz))
+            {
+                Koraci.SelectedIndex = 0;
+                Rezultat.Text = Rec.T("Izlaz „{0}“ nije dostupan.", izlaz);
+                return;
+            }
             p.Izlaz = izlaz == "Default" ? null : izlaz;
-            _vm.Plejer.PostaviIzlaz(izlaz);
         }
         if (Slusalice.SelectedItem is string slusalice) p.Slusalice = slusalice;
         if (_folder != null) _vm.DodajFolder(_folder);

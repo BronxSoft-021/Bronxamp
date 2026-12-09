@@ -96,6 +96,35 @@ public static class GlasnocaTestovi
         Console.WriteLine($"      {sempala} sempala, vrh {vrh:F3} (očekivano {ocekivano:F3}), prvih 5 ms najviše {uvod:F3}");
     }
 
+    public static async Task ObradaUzivo()
+    {
+        double db = 0;
+        using var p = new ZvukPlejer(dekodiranje: true) { PojacanjeZaStavku = _ => db };
+        Tvrdi(p.Pokreni(0), "BASS nije pokrenut");
+        var ton = ZvukTestovi.NapisiWav(NoviFolder(), "bas.wav", 100, 0, 44100 * 5, 0.125f);
+        Tvrdi(await p.PustiAsync(new ZvukStavka(ton)), "ton nije pokrenut");
+
+        float Vrh() => ZvukTestovi.Procitaj(p.Mikser, 8192).Skip(2048).Max(v => Math.Abs(v));
+        float ravan = Vrh();
+        p.PodesiEkvilajzer(new(true, 6, 0, 0));
+        float bas = Vrh();
+        Tvrdi(bas > ravan * 1.7f, $"bas se nije pojačao: {ravan:F3} → {bas:F3}");
+        p.PodesiEkvilajzer(new(false, 6, 0, 0));
+        db = -6;
+        p.OsveziPojacanja();
+        float utisan = Vrh();
+        Tvrdi(Math.Abs(utisan - ravan * 0.501f) < 0.012f, $"pojačanje tekuće pesme se ne osvežava: {utisan:F3}");
+        Tvrdi(Math.Abs(p.Trajanje - 5) < 0.01, "obrada je promenila trajanje");
+
+        db = 0;
+        var glasan = ZvukTestovi.NapisiWav(NoviFolder(), "glasan.wav", 100, 0, 44100 * 3, 0.99f);
+        Tvrdi(await p.PustiAsync(new ZvukStavka(glasan)), "glasan ton nije pokrenut");
+        float bezLimitera = Vrh();
+        p.PodesiLimiter(true);
+        float ogranicen = Vrh();
+        Tvrdi(ogranicen > 0.5f && ogranicen < bezLimitera * 0.96f, $"limiter nije smanjio vrh: {bezLimitera:F3} → {ogranicen:F3}");
+    }
+
     /// <summary>Measuring in the background writes the values onto the song, and a later scan does not lose them.</summary>
     public static async Task Biblioteka()
     {

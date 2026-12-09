@@ -403,6 +403,21 @@ public static class EkranTest
             await Cekaj(() => vm.Plejer.SlediNaslov == "SLEDI", 2000);
             Rec.Jezik = "en";
             await Cekaj(() => vm.Plejer.SlediNaslov == "UP NEXT", 2000);
+            var verzije = new VerzijeProzor { Owner = prozor };
+            verzije.Show();
+            try
+            {
+                verzije.UpdateLayout();
+                var tekstovi = Svi<TextBlock>(verzije).Select(t => t.Text).ToHashSet();
+                Spisak.Tvrdi(tekstovi.Contains("What's new") && tekstovi.Contains("New") && tekstovi.Contains("Improved") &&
+                    Verzije.Sve.SelectMany(v => v.Izmene).All(p => tekstovi.Contains("•  " + p.Engleski)),
+                    "prozor What's new ne prikazuje celu istoriju na engleskom");
+                Slikaj((FrameworkElement)verzije.Content, Path.Combine(folder, "whats-new-en.png"));
+            }
+            finally
+            {
+                verzije.Close();
+            }
             var jinglovi = Directory.CreateDirectory(Path.Combine(folder, "Jinglovi")).FullName;
             NapraviTon(Path.Combine(jinglovi, "Probni jingl.wav"), 1);
             vm.Dan.PostaviFolderJinglovi(jinglovi);
@@ -466,11 +481,33 @@ public static class EkranTest
                 Slikaj((FrameworkElement)podesavanja.Content, Path.Combine(folder, "podesavanja-emitovanje-en.png"));
                 kartice.SelectedIndex = 2;
                 podesavanja.UpdateLayout();
+                var bas = (Slider)podesavanja.FindName("BasGlavnogIzlaza");
+                var srednji = (Slider)podesavanja.FindName("SrednjiGlavnogIzlaza");
+                var eq = (CheckBox)podesavanja.FindName("EkvilajzerGlavnogIzlaza");
+                eq.IsChecked = true;
+                bas.Value = 3;
+                Spisak.Tvrdi(bas.IsEnabled && srednji.TranslatePoint(new Point(0, 0), podesavanja).Y
+                    > bas.TranslatePoint(new Point(0, bas.ActualHeight), podesavanja).Y,
+                    "klizači ekvilajzera nemaju razmak");
+                Spisak.Tvrdi(vm.Podesavanja.BasGlavnogIzlaza != 3, "proba zvuka prepisuje sačuvana podešavanja");
+                Klikni(sacuvaj);
+                Spisak.Tvrdi(podesavanja.IsVisible && vm.Podesavanja.BasGlavnogIzlaza == 3
+                    && Podesavanja.Ucitaj().BasGlavnogIzlaza == 3, "Save je zatvorio prozor ili nije sačuvao ekvilajzer");
                 Slikaj((FrameworkElement)podesavanja.Content, Path.Combine(folder, "podesavanja-zvuk-en.png"));
+                var zatvori = (Button)podesavanja.FindName("DugmeZatvoriProzor");
+                var znak = (FrameworkElement)zatvori.Content;
+                var centar = znak.TranslatePoint(new Point(znak.ActualWidth / 2, znak.ActualHeight / 2), zatvori);
+                Spisak.Tvrdi(zatvori.ActualWidth == zatvori.ActualHeight &&
+                    Math.Abs(centar.X - zatvori.ActualWidth / 2) < 1 &&
+                    Math.Abs(centar.Y - zatvori.ActualHeight / 2) < 1, "X nije u centru kvadrata");
+                bas.Value = 4;
+                Klikni((Button)podesavanja.FindName("DugmeUredu"));
+                Spisak.Tvrdi(!podesavanja.IsVisible && Podesavanja.Ucitaj().BasGlavnogIzlaza == 4,
+                    "OK nije sačuvao podešavanja i zatvorio prozor");
             }
             finally
             {
-                podesavanja.Close();
+                if (podesavanja.IsVisible) podesavanja.Close();
             }
 
             void SnimiDeo(FrameworkElement element, string ime)

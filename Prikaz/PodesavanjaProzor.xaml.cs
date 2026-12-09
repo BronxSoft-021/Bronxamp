@@ -16,6 +16,8 @@ public partial class PodesavanjaProzor : Window
     private readonly GlavniVm _vm = App.Vm;
 
     private bool _jezikSpreman;
+    private ObradaZvuka? _pregledZvuka;
+    private bool _probaPreslusavanja;
 
     /// <summary>One Zeno station as typed in the window; the password stays plain only while the window is open.</summary>
     private sealed class Stanica
@@ -45,16 +47,24 @@ public partial class PodesavanjaProzor : Window
         NormalizujPolje.IsChecked = p.Normalizuj;
         CiljLufs.Text = p.CiljLufs.ToString(CultureInfo.InvariantCulture);
         PragDb.Text = p.PragDb.ToString("0.#", CultureInfo.InvariantCulture);
+        EkvilajzerGlavnogIzlaza.IsChecked = p.EkvilajzerGlavnogIzlaza;
+        BasGlavnogIzlaza.Value = p.BasGlavnogIzlaza;
+        SrednjiGlavnogIzlaza.Value = p.SrednjiGlavnogIzlaza;
+        VisokiGlavnogIzlaza.Value = p.VisokiGlavnogIzlaza;
         Nedelja.Text = p.UpozorenjeNedelja.ToString();
 
         _vm.Skener.NapredakMerenja += NaMerenje;
         Closed += (_, _) => _vm.Skener.NapredakMerenja -= NaMerenje;
 
         PodesiUredjaje(p.Izlaz, p.Slusalice);
+        OsveziStatusIzlaza();
         EkvilajzerPreslusavanja.IsChecked = p.EkvilajzerPreslusavanja;
         BasPreslusavanja.Value = p.BasPreslusavanja;
         SrednjiPreslusavanja.Value = p.SrednjiPreslusavanja;
         VisokiPreslusavanja.Value = p.VisokiPreslusavanja;
+        _pregledZvuka = ObradaZvuka.Iz(p);
+        Closed += (_, _) => _vm.Plejer.PodesiObraduZvuka(ObradaZvuka.Iz(p));
+        Closed += (_, _) => PrekiniProbuPreslusavanja();
 
         _etar.Server = p.StreamServer; _etar.Port = p.StreamPort; _etar.Mount = p.StreamMount;
         _etar.Korisnik = p.StreamKorisnik; _etar.Lozinka = Sistem.Zastita.Desifruj(p.StreamLozinka);
@@ -82,6 +92,7 @@ public partial class PodesavanjaProzor : Window
         _vm.Podesavanja.Sacuvaj();
         Rec.Jezik = jezik;
         PodesiUredjaje(izlaz, slusalice);
+        OsveziStatusIzlaza();
         OsveziFoldere();
     }
 
@@ -92,6 +103,12 @@ public partial class PodesavanjaProzor : Window
         Slusalice.ItemsSource = uredjaji.Prepend(Rec.T(Automatski)).ToList();
         Izlaz.SelectedIndex = izlaz == null ? 0 : uredjaji.IndexOf(izlaz) + 1;
         Slusalice.SelectedIndex = slusalice == null ? 0 : uredjaji.IndexOf(slusalice) + 1;
+    }
+
+    private void OsveziStatusIzlaza()
+    {
+        var izlaz = _vm.Plejer.AktivniIzlaz;
+        StatusIzlaza.Text = izlaz == null ? "" : Rec.T("Aktivni izlaz: {0}", izlaz == "Default" ? Rec.T(Podrazumevani) : izlaz);
     }
 
     private string UpisanaLozinka => LozinkaVidljiva.Visibility == Visibility.Visible ? LozinkaVidljiva.Text : LozinkaSkrivena.Password;
@@ -248,42 +265,93 @@ public partial class PodesavanjaProzor : Window
     private static double Broj(string tekst, double staro)
     {
         tekst = tekst.Replace('−', '-').Replace(',', '.').Trim();
-        return double.TryParse(tekst, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) ? v : staro;
+        return double.TryParse(tekst, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && double.IsFinite(v) ? v : staro;
     }
 
     private void NaOtkazi(object sender, RoutedEventArgs e) => DialogResult = false;
 
     private void NaRavanEkvilajzer(object sender, RoutedEventArgs e)
     {
-        BasPreslusavanja.Value = 0;
-        SrednjiPreslusavanja.Value = 0;
-        VisokiPreslusavanja.Value = 0;
+        if (sender is Button { Tag: "main" })
+        {
+            BasGlavnogIzlaza.Value = 0;
+            SrednjiGlavnogIzlaza.Value = 0;
+            VisokiGlavnogIzlaza.Value = 0;
+        }
+        else
+        {
+            BasPreslusavanja.Value = 0;
+            SrednjiPreslusavanja.Value = 0;
+            VisokiPreslusavanja.Value = 0;
+        }
+    }
+
+    private void NaObraduZvuka(object sender, RoutedEventArgs e)
+    {
+        if (_pregledZvuka is not { } prethodna) return;
+        var obrada = new ObradaZvuka(
+            new(EkvilajzerGlavnogIzlaza.IsChecked == true, BasGlavnogIzlaza.Value, SrednjiGlavnogIzlaza.Value, VisokiGlavnogIzlaza.Value),
+            new(EkvilajzerPreslusavanja.IsChecked == true, BasPreslusavanja.Value, SrednjiPreslusavanja.Value, VisokiPreslusavanja.Value),
+            LimiterPolje.IsChecked == true, NormalizujPolje.IsChecked == true,
+            Math.Clamp(Broj(CiljLufs.Text, prethodna.CiljLufs), -30, -5),
+            Math.Clamp(Broj(PragDb.Text, prethodna.PragDb), 0, 6));
+        if (obrada == prethodna) return;
+        _pregledZvuka = obrada;
+        _vm.Plejer.PodesiObraduZvuka(obrada);
+        StatusCuvanja.Text = "";
+    }
+
+    private void NaProbuPreslusavanja(object sender, RoutedEventArgs e)
+    {
+        var slusalice = Slusalice.SelectedIndex > 0 ? Slusalice.SelectedItem as string : null;
+        var greska = _vm.Plejer.ProbajPreslusavanje(slusalice);
+        _probaPreslusavanja |= greska == null;
+        StatusPreslusavanja.Text = greska ?? Rec.T("Probno preslušavanje je pokrenuto.");
+    }
+
+    private void NaPrekidProbePreslusavanja(object sender, RoutedEventArgs e) => PrekiniProbuPreslusavanja();
+
+    private void PrekiniProbuPreslusavanja()
+    {
+        if (!_probaPreslusavanja) return;
+        _vm.Plejer.ZaustaviPreslusavanje();
+        _probaPreslusavanja = false;
+        StatusPreslusavanja.Text = "";
     }
 
     private void NaSacuvaj(object sender, RoutedEventArgs e)
     {
+        if (SacuvajPodesavanja()) StatusCuvanja.Text = Rec.T("Sačuvano");
+    }
+
+    private void NaUredu(object sender, RoutedEventArgs e)
+    {
+        if (SacuvajPodesavanja()) Close();
+    }
+
+    private bool SacuvajPodesavanja()
+    {
         var p = _vm.Podesavanja;
+        var noviIzlaz = Izlaz.SelectedIndex > 0 ? Izlaz.SelectedItem as string : null;
+        var aktivniIzlaz = _vm.Plejer.AktivniIzlaz;
+        bool menjaIzlaz = noviIzlaz != p.Izlaz || (aktivniIzlaz != null && aktivniIzlaz != (noviIzlaz ?? "Default"));
+        if (menjaIzlaz && !_vm.Plejer.PostaviIzlaz(noviIzlaz))
+        {
+            Kartice.SelectedIndex = 2;
+            StatusIzlaza.Text = Rec.T("Prebacivanje na „{0}“ nije uspelo. Aktivni izlaz: {1}.",
+                noviIzlaz ?? Rec.T(Podrazumevani), _vm.Plejer.AktivniIzlaz ?? "—");
+            StatusCuvanja.Text = "";
+            return false;
+        }
+
+        p.Izlaz = noviIzlaz;
+        OsveziStatusIzlaza();
         p.Prelaz = Math.Clamp(Prelaz.Value, 0, 12);
-        p.Limiter = LimiterPolje.IsChecked == true;
-        _vm.Plejer.PodesiLimiter(p.Limiter);
-        p.Normalizuj = NormalizujPolje.IsChecked == true;
-        p.CiljLufs = Math.Clamp(Broj(CiljLufs.Text, p.CiljLufs), -30, -5);
-        p.PragDb = Math.Clamp(Broj(PragDb.Text, p.PragDb), 0, 6);
+        _pregledZvuka?.Upisi(p);
         p.PrelazUAlbumima = PrelazUAlbumima.IsChecked == true;
         if (int.TryParse(Nedelja.Text, out int nedelja) && nedelja is >= 1 and <= 520) p.UpozorenjeNedelja = nedelja;
 
-        var noviIzlaz = Izlaz.SelectedIndex > 0 ? Izlaz.SelectedItem as string : null;
-        if (noviIzlaz != p.Izlaz)
-        {
-            p.Izlaz = noviIzlaz;
-            _vm.Plejer.PostaviIzlaz(noviIzlaz ?? "Default");
-        }
         p.Slusalice = Slusalice.SelectedIndex > 0 ? Slusalice.SelectedItem as string : null;
-        p.EkvilajzerPreslusavanja = EkvilajzerPreslusavanja.IsChecked == true;
-        p.BasPreslusavanja = BasPreslusavanja.Value;
-        p.SrednjiPreslusavanja = SrednjiPreslusavanja.Value;
-        p.VisokiPreslusavanja = VisokiPreslusavanja.Value;
-        _vm.Plejer.OsveziEkvilajzerPreslusavanja();
 
         PrimeniEmitovanje();
 
@@ -291,7 +359,7 @@ public partial class PodesavanjaProzor : Window
             _vm.Dan.PostaviFolderJinglovi(PutanjaJinglova.Text);
         p.Sacuvaj();
         _vm.Plejer.PripremiSledecu();
-        DialogResult = true;
+        return true;
     }
 
     /// <summary>Copies the stream fields from the window into settings; used by Save and Test veze.</summary>
@@ -345,6 +413,7 @@ public partial class PodesavanjaProzor : Window
     {
         if (new PrvoPokretanjeProzor(_vm) { Owner = this }.ShowDialog() != true) return;
         PodesiUredjaje(_vm.Podesavanja.Izlaz, _vm.Podesavanja.Slusalice);
+        OsveziStatusIzlaza();
         OsveziFoldere();
     }
 }
