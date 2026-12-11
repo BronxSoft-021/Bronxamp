@@ -127,7 +127,7 @@ public sealed class PomocProzor : TamniDijalog
             "Kod jinglova polje gore bira koje vrste vidiš (na primer Nasumičan). Jinglovi i pesme koji su već u današnjoj šemi su bledi, sa vremenom u koloni „U šemi“; „Sakrij iskorišćene“ ih sklanja. Ručno smeju opet. ▶ preslušava na slušalicama, a isto dugme (■) zaustavlja.",
             "Gde fali muzike, u šemi stoji žuti red „— fali 1:40 do 15:00 —“. Prevuci jingl ili pesmu baš na taj red; za kratku rupu red kaže i koji jinglovi staju. Kad se rupa popuni, red nestane, a sa njim i upozorenje u semaforu.",
             "Pregradu između izvora i šeme možeš da pomeraš. Skupi izvore daje šemi više prostora. Nazad na pripremu vraća pregled dana. Bočni meni se sklapa zasebnim dugmetom na vrhu i pamti svoj položaj.",
-            "Folder emisija biraš u panelu Izvori. Snimljenu emisiju zakaži tako što označiš njene fajlove, uneseš početak i potvrdiš Dodaj kao emisiju. Pusti celo čuva album ili koncert u komadu.",
+            "Folder emisija biraš u panelu Izvori. Snimljenu emisiju zakaži tako što označiš njene fajlove, uneseš početak i potvrdiš Dodaj kao emisiju. Pusti celo čuva album ili koncert u komadu: pesme se ne izostavljaju, a program ubaci jingl na svakih 5 ili 6 pesama (10 pesama jedan na sredini, do 8 pesama bez jingla). Možeš i sam da prevučeš jingl između dve pesme takve emisije; emisija od jednog fajla se ne seče.",
             "Tri koraka, odozgo nadole: 1. hit dana, 2. šta ide danas, 3. Pokreni dan. Dan se slaže sam čim nešto promeniš, nema dugmeta „Složi“.",
             "Izaberi datum, hit dana i gotovu govornu emisiju. Pri prvom povezivanju unesi privatnu iCal adresu u Podešavanja → Opšte i sačuvaj. Klikni Uvoz iz Google kalendara pored datuma da odmah učitaš termine za taj dan.",
             "Proveri predložene foldere, ručno izaberi izvor kad nema jasnog poklapanja i potvrdi označene termine. Ručni izbor pripada tom datumu. Uvoz preskače početke koji su već zauzeti.",
@@ -181,7 +181,7 @@ public sealed class PomocProzor : TamniDijalog
             "Fali muzike u šemi. U Celodnevna šema izaberi blok sa upozorenjem i predloži dopunu, ili kroz Dodaj sa diska ručno ubaci pesme pre ili posle reda. Proveri početak sledećeg termina nakon izmene.",
             "Vesti ili hit kasne. Ako album, koncert ili emisija ide u celosti, čekaju kraj. Kad čekaju oba, prvo idu vesti. Zakazane sate vesti proveri pod Podesi vesti za izabrani datum.",
             "Strim nema zvuk. U Podešavanja → Emitovanje upotrebi Test veze, pa proveri javnu adresu strima opcijom za proveru zvuka kod slušaoca. Veza sa serverom i zvuk na adresi slušaoca proveravaju se odvojeno.",
-            "Nestali su folderi ili su podešavanja prazna. Proveri da li si otvorio Bronxamp Proba ili redovnu betu. Oni koriste odvojene profile. Ako je folder na spoljašnjem disku, proveri da li je disk povezan.",
+            "Nestali su folderi ili su podešavanja prazna. Proveri da li si otvorio Bronxamp Proba ili redovan Bronxamp. Oni koriste odvojene profile. Ako je folder na spoljašnjem disku, proveri da li je disk povezan.",
         ]),
         ("Prvi koraci",
         [

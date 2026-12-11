@@ -1,9 +1,11 @@
 [Setup]
 #ifdef Probna
+#define IdApp "{0786526E-3818-4D4C-B321-813FC53E4E09}"
 AppId={{0786526E-3818-4D4C-B321-813FC53E4E09}
 #define Ime "BronxSoft Bronxamp Proba"
 #define Oznaka "-Proba"
 #else
+#define IdApp "{4DE5F15F-BEEC-4C44-A189-33B3A460F43F}"
 AppId={{4DE5F15F-BEEC-4C44-A189-33B3A460F43F}
 #define Ime "BronxSoft Bronxamp"
 #define Oznaka ""
@@ -43,3 +45,47 @@ Name: "{userdesktop}\{#Ime}"; Filename: "{app}\Bronxamp.exe"; WorkingDir: "{app}
 
 [Run]
 Filename: "{app}\Bronxamp.exe"; Description: "{cm:LaunchProgram,{#Ime}}"; Flags: nowait postinstall skipifsilent unchecked
+
+[Code]
+{ Setup runs without admin rights and installs per user. An older install put in Program Files by hand
+  cannot be overwritten that way, so then Setup starts itself again asking for the rights (UAC). }
+
+function PrethodniFolder(): string;
+var
+  Putanja: string;
+begin
+  Result := '';
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' + '{#IdApp}' + '_is1',
+    'InstallLocation', Putanja) then
+    Result := RemoveBackslashUnlessRoot(Putanja);
+end;
+
+function MozeDaPise(Folder: string): Boolean;
+var
+  Proba: string;
+begin
+  Proba := AddBackslash(Folder) + '_bronxamp_proba.tmp';
+  Result := SaveStringToFile(Proba, 'x', False);
+  if Result then DeleteFile(Proba);
+end;
+
+function InitializeSetup(): Boolean;
+var
+  Folder, Parametri: string;
+  I, Kod: Integer;
+begin
+  Result := True;
+  Folder := PrethodniFolder();
+  if IsAdmin or (Folder = '') or not DirExists(Folder) or MozeDaPise(Folder) then Exit;
+
+  Parametri := '';
+  for I := 1 to ParamCount do
+    Parametri := Parametri + ' "' + ParamStr(I) + '"';
+  { This copy stops either way: the elevated one does the install, or the user declined. }
+  if not ShellExec('runas', ExpandConstant('{srcexe}'), Parametri, '', SW_SHOWNORMAL, ewNoWait, Kod) then
+    MsgBox('Bronxamp je instaliran u ' + Folder + ', a za taj folder trebaju administratorska prava.' + #13#10 +
+      'Pokreni instalaciju ponovo i dozvoli izmene (Da / Yes).' + #13#10#13#10 +
+      'Bronxamp is installed in ' + Folder + ', which needs administrator rights.' + #13#10 +
+      'Run Setup again and allow the changes (Yes).', mbError, MB_OK);
+  Result := False;
+end;

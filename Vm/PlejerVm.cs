@@ -582,8 +582,8 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         SlediNaslov = string.IsNullOrEmpty(naziv)
             ? Rec.T("SLEDI")
             : Red.Emisija != null
-                ? Rec.T("SLEDI · {0} {1:dd.MM.}", naziv.ToUpperInvariant(), DateTime.Now)
-                : Rec.T("SLEDI · {0}", naziv.ToUpperInvariant());
+                ? Rec.T("SLEDI · {0} {1:dd.MM.}", Rec.T(naziv).ToUpperInvariant(), DateTime.Now)
+                : Rec.T("SLEDI · {0}", Rec.T(naziv).ToUpperInvariant());
 
         var preostale = Red.Preostale.ToList();
         var nove = new List<SlediStavka>();

@@ -33,7 +33,9 @@ if ($postoji) {
     gh release upload $oznaka $zip --clobber
 } else {
     Write-Host "Pravim release $oznaka..."
-    gh release create $oznaka $zip --title "Bronxamp $verzija" --generate-notes --prerelease
+    $beleske = ".\dist\beleske-$verzija.md"
+$opis = if (Test-Path $beleske) { @('--notes-file', $beleske) } else { @('--generate-notes') }
+gh release create $oznaka $zip --title "Bronxamp $verzija" @opis --latest
 }
 $uspeh = $LASTEXITCODE -eq 0
 $ErrorActionPreference = $staro

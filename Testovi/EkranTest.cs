@@ -69,7 +69,7 @@ public static class EkranTest
         public override void Write(string? poruka) { }
         public override void WriteLine(string? poruka)
         {
-            if (poruka != null) Poruke.Add(poruka.Length > 220 ? poruka[..220] : poruka);
+            if (poruka != null) Poruke.Add(poruka.Length > 220 ? poruka[..170] + " … " + poruka[^180..] : poruka);
         }
     }
 
@@ -762,7 +762,7 @@ public static class EkranTest
             if (tekst.GetBindingExpression(TextBlock.TextProperty)?.ParentBinding.Path?.Path == "Izabrana.Putanja")
                 tekst.Visibility = Visibility.Hidden;
         }
-        Slikaj(sadrzaj, Path.Combine(folder, "biblioteka.png"));
+        Slikaj(sadrzaj, Path.Combine(folder, Rec.Jezik == "en" ? "biblioteka-en.png" : "biblioteka.png"));
 
         var pocetak = DateTime.Today.AddHours(9);
         var stavke = fajlovi.Select((f, i) => new StavkaDana
@@ -781,8 +781,50 @@ public static class EkranTest
         vm.Dan.Prikazi(new SlozenDan { Pocetak = pocetak, Kraj = pocetak.AddMinutes(40), Stavke = stavke });
         vm.OtvoriDan(TabDana.Dan);
         await Task.Delay(350);
-        Slikaj(sadrzaj, Path.Combine(folder, "raspored.png"));
+        string jezik = Rec.Jezik == "en" ? "-en" : "";
+        Slikaj(sadrzaj, Path.Combine(folder, $"raspored{jezik}.png"));
         vm.Plejer.IsprazniRed();
+
+        // Add from disk: demo jingles on the left, the day on the right, one jingle already in it.
+        var jinglovi = Directory.CreateDirectory(Path.Combine(folder, "Jinglovi")).FullName;
+        var imena = new[] { "Analogni talas", "Dobro jutro", "Glas grada", "Noćna smena", "Ostani uz nas", "Radio dani", "Svetla reke", "Talas petkom", "Ulica zvuka", "Vreme je za muziku" };
+        var jingl = imena.Select((ime, i) =>
+        {
+            var p = Path.Combine(jinglovi, $"Jingle - {ime}.wav");
+            NapraviTon(p, 7 + i % 5 * 3);
+            return new FajlDana(p, "Jingle", ime, 7 + i % 5 * 3);
+        }).ToList();
+        vm.OtvoriSastaviDan();
+        vm.Dan.PostaviFolderSema(muzika);
+        vm.Dan.PostaviFolderJinglovi(jinglovi);
+        await Task.Delay(1500);
+        await Cekaj(() => !vm.Dan.Radi, 20000);
+        var t = DateTime.Today.AddHours(15);
+        var dan = new List<StavkaDana>();
+        for (int i = 0; i < fajlovi.Count; i++)
+        {
+            dan.Add(new StavkaDana { Pocetak = t, Vrsta = VrstaStavke.Pesma, Fajl = fajlovi[i] with { Trajanje = 200 + i * 17 } });
+            t = t.AddSeconds(200 + i * 17);
+            if (i % 3 == 2)
+            {
+                dan.Add(new StavkaDana { Pocetak = t, Vrsta = VrstaStavke.Jingl, Fajl = jingl[i] });
+                t = t.AddSeconds(jingl[i].Trajanje);
+            }
+        }
+        vm.Dan.Prikazi(new SlozenDan { Pocetak = DateTime.Today.AddHours(15), Kraj = t, Stavke = dan });
+        prozor.UpdateLayout();
+        var danPrikaz = Nadji<DanPrikaz>(prozor)!;
+        Klikni((Button)danPrikaz.FindName("DugmeIzvoriDana"));
+        prozor.UpdateLayout();
+        var izvori = (IzvoriDanaPrikaz)((ContentControl)danPrikaz.FindName("IzvoriRadnogRasporeda")).Content;
+        var stablo = (TreeView)izvori.FindName("Folderi");
+        await Cekaj(() => stablo.Items.Count > 1);
+        ((TreeViewItem)stablo.Items[1]).IsSelected = true;
+        await Cekaj(() => ((ListView)izvori.FindName("Pesme")).Items.Count > 0, 20000);
+        await Task.Delay(600);
+        vm.Poruka = null;
+        Slikaj(sadrzaj, Path.Combine(folder, $"dodaj-sa-diska{jezik}.png"));
+        Klikni((Button)danPrikaz.FindName("DugmeNazadIzIzvora"));
     }
 
     private static async Task ProveriDodavanje(GlavniVm vm, Window prozor, string folder)
@@ -942,7 +984,7 @@ public static class EkranTest
     {
         // Every line of the light has its own OK: a note goes away with it, a shortage only when filled.
         Spisak.Tvrdi(dan.SemaforStavke.Count == dan.Problemi.Count, "semafor ne nabraja sve probleme");
-        Spisak.Tvrdi(dan.SemaforStavke.All(s => s.JeNapomena == DanStrana.JeNapomena(s.Tekst)), "OK samo uz napomene");
+        Spisak.Tvrdi(Rec.Jezik != "sr" || dan.SemaforStavke.All(s => s.JeNapomena == DanStrana.JeNapomena(s.Tekst)), "OK samo uz napomene");
         // A day without a hole gets one for the check: a song before a hit goes out, and comes back at the end.
         DanRed? izbacena = null, posleIzbacene = null;
         if (!dan.RadneStavke.OfType<RupaRed>().Any())
@@ -969,8 +1011,8 @@ public static class EkranTest
             dan.PotvrdiStavkuCommand.Execute(napomena);
             Spisak.Tvrdi(dan.SemaforStavke.Count == pre - 1 && !dan.SemaforStavke.Contains(napomena), "OK ne sklanja napomenu");
         }
-        Console.WriteLine($"rupa u šemi: {rupe.Count}, fali u semaforu: {dan.SemaforStavke.Count(s => s.Tekst.StartsWith("Fali pesama"))}");
-        Spisak.Tvrdi(rupe.Count == dan.Problemi.Count(p => p.StartsWith("Fali pesama")), "svaka rupa ima svoj red u šemi");
+        Console.WriteLine($"rupa u šemi: {rupe.Count}, fali u semaforu: {dan.SemaforStavke.Count(s => s.Tekst.StartsWith(Rec.T("Fali pesama").Split('{')[0].Trim()))}");
+        Spisak.Tvrdi(Rec.Jezik != "sr" || rupe.Count == dan.Problemi.Count(p => p.StartsWith("Fali pesama")), "svaka rupa ima svoj red u šemi");
         Spisak.Tvrdi(dan.RadneStavke.OfType<DanRed>().SequenceEqual(dan.Stavke), "šema i dan nisu isti");
 
         // Sources next to the schedule, on the jingles: the ones already in the day are marked.
@@ -1020,6 +1062,26 @@ public static class EkranTest
         if (izbacena != null)
             Spisak.Tvrdi(dan.UbaciOznacenePesme(posleIzbacene, true, [izbacena.Stavka.Fajl]) && !dan.RadneStavke.OfType<RupaRed>().Any(),
                 "vraćena pesma ne zatvara rupu");
+
+        // A show of several files takes a jingle between two of its songs; one of a single file does not.
+        var sv = dan.Stavke.Select(r => r.Stavka).ToList();
+        var deo = PodelaDana.Podeli(sv).FirstOrDefault(d => d.Vrsta == VrstaDela.Emisija
+            && Enumerable.Range(d.Od, d.Do - d.Od).Count(i => sv[i].Vrsta == VrstaStavke.Emisija) >= 3);
+        var jingl = dan.Jinglovi.Where(j => File.Exists(j.Putanja) && sv.All(s => s.Fajl.Putanja != j.Putanja))
+            .Select(j => new FajlDana(j.Putanja, "", j.Naziv, 20)).FirstOrDefault();
+        Console.WriteLine($"      emisija od više fajlova: {(deo != null ? deo.Naziv : "nema")}");
+        if (deo != null && jingl != null)
+        {
+            int druga = Enumerable.Range(deo.Od, deo.Do - deo.Od).Where(i => sv[i].Vrsta == VrstaStavke.Emisija).Skip(1).First();
+            int bilo = dan.Stavke.Count;
+            Spisak.Tvrdi(dan.UbaciOznacenePesme(dan.Stavke[druga], true, [jingl], VrstaStavke.Jingl), "jingl ne može u emisiju od više fajlova");
+            var u = dan.Stavke[druga];
+            Spisak.Tvrdi(u.Stavka.Fajl.Putanja == jingl.Putanja && dan.Stavke.Count == bilo + 1, "jingl nije između pesama emisije");
+            Spisak.Tvrdi(PodelaDana.Podeli(dan.Stavke.Select(r => r.Stavka).ToList()).Count(d => d.Naziv == deo.Naziv && d.Vrsta == VrstaDela.Emisija) == 1,
+                "emisija se raspala posle jingla");
+            dan.UkloniVise([u]);
+            Spisak.Tvrdi(dan.Stavke.Count == bilo, "jingl iz emisije nije izbačen");
+        }
         Klikni((Button)danPrikaz.FindName("DugmeNazadIzIzvora"));
         await Task.Delay(300);
     }

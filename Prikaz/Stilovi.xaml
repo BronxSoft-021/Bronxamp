@@ -862,4 +862,10 @@
         </Setter>
     </Style>
 
+    <!-- Items of every list box get their alignment here, not from the list: a list filled before it is shown
+         otherwise logs a binding error for each item. -->
+    <Style TargetType="ComboBoxItem">
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
 </ResourceDictionary>

@@ -308,7 +308,7 @@ public sealed partial class IzabranaPesma(Omoti omoti, System.Windows.Threading.
 
         Naslov = p.Izvodjac.Length > 0 ? $"{p.Izvodjac} - {p.Naslov}" : p.Naslov;
         Putanja = p.Putanja;
-        Pustano = p.Id > 0 ? $"Puštano: {p.Pustano}" : "";
+        Pustano = p.Id > 0 ? Rec.T("Puštano: {0}", p.Pustano) : "";
         Kvalitet = "";
 
         var album = p.Album;

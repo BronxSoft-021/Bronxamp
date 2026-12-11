@@ -90,7 +90,7 @@
                             <GridViewColumn x:Name="Izvodjac" Header="{p:Prevod Izvođač}" Width="105" DisplayMemberBinding="{Binding Izvodjac}" />
                             <GridViewColumn x:Name="Naslov" Header="{p:Prevod Naslov pesme}" Width="145" DisplayMemberBinding="{Binding Fajl.Naslov}" />
                             <GridViewColumn Header="{p:Prevod Trajanje}" Width="62" DisplayMemberBinding="{Binding Trajanje}" />
-                            <GridViewColumn Header="{p:Prevod U šemi}" Width="62" DisplayMemberBinding="{Binding USemi}" />
+                            <GridViewColumn Header="{p:Prevod U šemi}" Width="82" DisplayMemberBinding="{Binding USemi}" />
                             <GridViewColumn Header="{p:Prevod Preslušaj}" Width="67">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>

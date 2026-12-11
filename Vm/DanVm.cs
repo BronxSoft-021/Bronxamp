@@ -408,9 +408,9 @@ public sealed partial class DanStrana : Strana
     {
         Naslov = value switch
         {
-            TabDana.Dan => "U etru",
-            TabDana.Jinglovi => "Jinglovi",
-            _ => "Sastavi dan",
+            TabDana.Dan => Rec.T("U etru"),
+            TabDana.Jinglovi => Rec.T("Jinglovi"),
+            _ => Rec.T("Sastavi dan"),
         };
         if (!NaPripremi) RadniRasporedOtvoren = false;
         if (!NaJinglovima) JingloviIzPripreme = false;
@@ -686,7 +686,7 @@ public sealed partial class DanStrana : Strana
         var jinglEmisije = Emisije.ToDictionary(e => e, e => e.Jingl?.Putanja);
         Jinglovi.Clear();
         JingloviEmisija.Clear();
-        JingloviEmisija.Add(new IzborFajla(null, "(bez jingla)"));
+        JingloviEmisija.Add(new IzborFajla(null, Rec.T("(bez jingla)")));
         SviJinglovi.Clear();
         int novih = 0;
         foreach (var f in fajlovi)
@@ -1150,9 +1150,19 @@ public sealed partial class DanStrana : Strana
         int mesto = oslonac == null ? Stavke.Count : Stavke.IndexOf(oslonac);
         if (mesto < 0) return false;
         if (oslonac != null && !pre) mesto++;
-        if (_dan != null && PodelaDana.Podeli(_dan.Stavke).Any(d =>
-            (d.Vrsta is VrstaDela.Emisija or VrstaDela.Hit or VrstaDela.Pocetak)
-            && mesto > d.Od && mesto < d.Do)) return false;
+        // A show of one file stays whole; in one of several files anything may go between two of its songs.
+        bool uEmisiji = false;
+        if (_dan != null)
+            foreach (var d in PodelaDana.Podeli(_dan.Stavke))
+            {
+                if (d.Vrsta is not (VrstaDela.Emisija or VrstaDela.Hit or VrstaDela.Pocetak) || mesto <= d.Od || mesto >= d.Do) continue;
+                int prvi = Enumerable.Range(d.Od, d.Do - d.Od).FirstOrDefault(i => _dan.Stavke[i].Vrsta == VrstaStavke.Emisija, -1);
+                int fajlova = Enumerable.Range(d.Od, d.Do - d.Od).Count(i => _dan.Stavke[i].Vrsta == VrstaStavke.Emisija);
+                if (d.Vrsta != VrstaDela.Emisija || fajlova < 2 || mesto <= prvi) return false;
+                uEmisiji = true;
+            }
+        // A song put into a show belongs to it, so the show is not cut in two.
+        if (uEmisiji && vrsta == VrstaStavke.Pesma) vrsta = VrstaStavke.Emisija;
 
         _odlozenoSlaganje.Stop();
         if (_dan == null) Prikazi(new SlozenDan { Pocetak = dan.Datum + PocetakPrograma, Kraj = dan.Datum.AddDays(1) });
@@ -1481,7 +1491,7 @@ public sealed partial class DanStrana : Strana
         }
         int n = SemaforStavke.Count + ProblemiFajlova.Count;
         Semafor = ProblemiFajlova.Count > 0 ? "greska" : n == 0 ? "ok" : "paznja";
-        if (Problemi.Any(p => p.Contains("Napredno"))) NaprednoOtvoreno = true;
+        if (Problemi.Any(p => p.Contains("Napredno") || p.Contains("Advanced"))) NaprednoOtvoreno = true;
         NaslovSemafora = n == 0 && Problemi.Count > 0 ? Rec.T("Sve je spremno (napomene su pročitane)") : n switch
         {
             0 => Rec.T("Sve je spremno"),
@@ -1797,7 +1807,7 @@ public sealed partial class DanStrana : Strana
         var sada = Sada();
         var ostalo = _dan.Stavke.Skip(Math.Max(0, _tekuca + 1)).Where(s => s.Zadato != null).ToList();
 
-        var redovi = ostalo.Select(s => new OstatakRed(s.Zadato!.Value.ToString("HH:mm"), s.NazivZadatog ?? Opis(s))).ToList();
+        var redovi = ostalo.Select(s => new OstatakRed(s.Zadato!.Value.ToString("HH:mm"), s.NazivZadatog is { } n ? Rec.T(n) : Opis(s))).ToList();
         if (!redovi.SequenceEqual(Ostatak))
         {
             Ostatak.Clear();

@@ -26,6 +26,7 @@ Kako dalje:
 
 Verzije:
 Cela istorija je u programu: klik na verziju levo dole (Verzije.cs).
+- 1.1112.115.104 (11. 12. 2026.): prva verzija bez oznake beta, nova oznaka 1.DDMM.Y.Z; instalacija sama traži administratorska prava kad treba; emisija od više pesama dobija jingl na svakih 5 ili 6 pesama, a jingl ili pesma može ručno da se ubaci između njenih pesama.
 - 0.114.103 beta  semafor: OK uz svaku napomenu (kod manjka pesama sivo dok se ne dopuni); prevlačenje jinglova i pesama u šemu, red „fali“ u šemi, iskorišćeni jinglovi bledi; sređena dugmad u Dodaj sa diska; Nazad sa Jinglova; meni Sastavi dan, Jinglovi, U etru; bez upozorenja u U etru; Google uvoz samo preko iCal adrese
 - 0.110.100 beta  emitovanje ponovo šalje naslov pesme 20 i 45 s posle povezivanja (Zeno ne prima naslov uz samo povezivanje)
 - 0.110.99 beta  podešavanja emitovanja: izbor učestanosti ima svoj red ispod kvaliteta, pa se kbps opet vidi

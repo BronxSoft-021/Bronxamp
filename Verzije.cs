@@ -24,8 +24,9 @@ public sealed record Verzija(string Faza, string Datum, PromenaVerzije[] Nove, P
 }
 
 /// <summary>
-/// What the "Šta je novo" window shows, newest first. The number is 0.Y.Z: Y counts every new thing since the
-/// start and Z every polish or fix, and neither ever goes back to zero. It is worked out here from the lists, so
+/// What the "Šta je novo" window shows, newest first. The number is 0.Y.Z, and from the first version without a
+/// phase 1.DDMM.Y.Z (DDMM = day and month of the release, as the user wrote it: 1112 for 11 December): Y counts
+/// every new thing since the start and Z every polish or fix, and neither ever goes back to zero. It is worked out here from the lists, so
 /// after a change add an entry on top and put the resulting number in Bronxamp.csproj (a test checks they match).
 /// Phases: alfa (still taking shape), beta (all functions are in, bugs are being fixed), none from 1.0.0.
 /// </summary>
@@ -33,6 +34,15 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("", "11. 12. 2026.",
+        [
+            new("Emisija od više pesama (album, koncert) dobija jingl na svakih 5 ili 6 pesama, ravnomerno: 10 pesama jedan na sredini, 16 pesama posle pete i jedanaeste. Do 8 pesama ide bez jingla, a emisija od jednog fajla ostaje cela.",
+                "A show of several songs (an album, a concert) gets a jingle every 5 or 6 songs, spread evenly: one in the middle of 10 songs, after the 5th and 11th of 16. Up to 8 songs run without one, and a show of one file stays whole."),
+        ],
+        [
+            new("U emisiju od više pesama može ručno da se ubaci jingl ili pesma između dve njene pesme, prevlačenjem ili dugmetom; emisija ostaje jedna celina. Instalacija sama traži administratorska prava kad je Bronxamp već instaliran u Program Files. Nova oznaka verzije 1.DDMM.Y.Z: posle jedinice je datum izdanja (1112 = 11. 12.), pa broj novih stvari i dorada.",
+                "A jingle or a song can be put by hand between two songs of a show made of several songs, by dragging or with the buttons; the show stays one whole. Setup asks for administrator rights by itself when Bronxamp is already installed in Program Files. New version format 1.DDMM.Y.Z: after the one comes the release date (1112 = 11 December), then the count of new things and fixes."),
+        ]),
         new("beta", "11. 12. 2026.",
         [
             new("Semafor nabraja svaku stvar u svom redu. Napomena (hit ide posle emisije, emisija kreće malo kasnije) ima svoje OK; kod „Fali pesama“ OK je sivo, a red nestaje sam kad se dopuni.",
@@ -862,12 +872,28 @@ public static class Verzije
         {
             novih += v.Nove.Length;
             dorada += v.Dorade.Length;
-            v.Broj = $"0.{novih}.{dorada}";
+            v.Broj = v.Faza.Length > 0 ? $"0.{novih}.{dorada}" : $"1.{DanIMesec(v.Datum)}.{novih}.{dorada}";
         }
         return sve;
     }
 
     public static string Trenutna => Sve[0].Oznaka;
 
-    public static string BrojPrograma => Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";
+    /// <summary>"11. 12. 2026." gives "1112".</summary>
+    public static string DanIMesec(string datum)
+    {
+        var d = datum.Split('.', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        return $"{int.Parse(d[0]):D2}{int.Parse(d[1]):D2}";
+    }
+
+    /// <summary>The number in Bronxamp.csproj; a leading zero of the date (0501) is put back, since Version drops it.</summary>
+    public static string BrojPrograma => Assembly.GetExecutingAssembly().GetName().Version is not { } v ? ""
+        : v.Major == 0 ? v.ToString(3) : $"{v.Major}.{v.Minor:D4}.{v.Build}.{v.Revision}";
+
+    /// <summary>Y and Z of a number, old (0.Y.Z) or new (1.DDMM.Y.Z): these grow, the date does not.</summary>
+    public static (int Nove, int Dorade) Brojevi(string broj)
+    {
+        var d = broj.Split('.').Select(int.Parse).ToArray();
+        return d.Length == 3 ? (d[1], d[2]) : (d[2], d[3]);
+    }
 }

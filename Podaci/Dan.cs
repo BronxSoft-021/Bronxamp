@@ -438,7 +438,12 @@ public sealed class SlaganjeDana
     {
         int pre = _stavke.Count;
         if (e.Jingl != null) Dodaj(VrstaStavke.JinglEmisije, e.Jingl);
-        foreach (var f in e.Fajlovi) Dodaj(VrstaStavke.Emisija, f);
+        var jinglovi = JingloviUEmisiji(e.Fajlovi.Count);
+        for (int i = 0; i < e.Fajlovi.Count; i++)
+        {
+            Dodaj(VrstaStavke.Emisija, e.Fajlovi[i]);
+            if (jinglovi.Contains(i + 1)) DodajJingl();
+        }
         if (_stavke.Count > pre)
         {
             _stavke[pre].Zadato = vreme;
@@ -446,6 +451,16 @@ public sealed class SlaganjeDana
             _stavke[pre].Okvirno = true;
         }
         _odJingla = 0;
+    }
+
+    /// <summary>
+    /// After how many songs of a show made of several files a jingle goes: one every 5 or 6 songs, spread evenly,
+    /// so 10 songs get one in the middle and 16 get them after the 5th and the 11th. Up to 8 songs run without one.
+    /// </summary>
+    public static IReadOnlyList<int> JingloviUEmisiji(int pesama)
+    {
+        int grupa = Math.Max(1, (int)Math.Round(pesama / 5.5, MidpointRounding.AwayFromZero));
+        return Enumerable.Range(1, grupa - 1).Select(k => (int)Math.Round((double)k * pesama / grupa, MidpointRounding.AwayFromZero)).ToList();
     }
 
     /// <summary>A block starts: its songs go first. If it was already drawn on to fill a gap, it just carries on.</summary>

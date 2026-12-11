@@ -12,7 +12,7 @@ public static class PomocEngleski
             "For jingles, the box at the top picks which kind you see (for example Random). Jingles and songs already in today's schedule are faded, with their time in the \"In schedule\" column; \"Hide used\" hides them. You may still add them by hand. ▶ cues on headphones and the same button (■) stops it.",
             "Where music is missing, the schedule shows a yellow row \"— 1:40 missing until 15:00 —\". Drop a jingle or a song right on that row; for a short gap the row also says which jingles fit. Once the gap is filled the row goes away, and so does the warning in the light.",
             "Drag the divider between sources and the schedule to resize them. Collapse sources gives the schedule more room. Back to preparation returns to the day overview. The sidebar has its own toggle at the top and remembers its width.",
-            "Choose the shows folder in Sources. To schedule a recording, select its files, enter a start time and click Add as a show. Play in full keeps an album or concert together.",
+            "Choose the shows folder in Sources. To schedule a recording, select its files, enter a start time and click Add as a show. Play in full keeps an album or concert together: no song is left out, and the program puts a jingle every 5 or 6 songs (one in the middle of 10 songs, none up to 8). You can also drag a jingle between two songs of such a show; a show of one file is never cut.",
             "Three steps, top to bottom: 1. hit of the day, 2. what is on today, 3. Start the day. The day builds itself as soon as you change something; there is no \"Build\" button.",
             "Choose the date, the hit of the day and any recorded talk show. On first use, save the private iCal address in Settings → General. Click Import from Google Calendar next to the date to load the slots for that day.",
             "Review the suggested folders, choose a source when the match is unclear, then add the selected slots. Manual choices belong to that date. Occupied start times are skipped.",
@@ -66,7 +66,7 @@ public static class PomocEngleski
             "Not enough music in the schedule. In Full-day schedule, choose a slot with a gap warning and suggest a fill, or open Add from disk and insert songs before or after a row. Check the next slot’s start time afterwards.",
             "News or the hit is late. If an album, concert or show is playing in full, they wait until it ends. When both are due, news goes first. Check the selected date and times under Schedule news.",
             "The stream has no sound. Use Test connection in Settings → Broadcasting, then check the public stream address with the listener audio check. The server connection and audio at the listener address are checked separately.",
-            "Folders are missing or settings look empty. Check whether you opened Bronxamp Proba or the regular beta. They use separate profiles. If the folder is on an external drive, check whether the drive is connected.",
+            "Folders are missing or settings look empty. Check whether you opened Bronxamp Proba or the regular Bronxamp. They use separate profiles. If the folder is on an external drive, check whether the drive is connected.",
         ]),
         ("First steps",
         [

@@ -211,11 +211,15 @@ public static class DanTestovi
         Console.WriteLine($"      kraj dana {kraj2:HH:mm:ss}");
         Tvrdi(kraj2 >= Dan.AddDays(1) && kraj2 <= Dan.AddDays(1).AddMinutes(21), $"kraj {kraj2:HH:mm:ss}");
 
-        // A block in one piece: nothing inside it, and the hit waits for its end.
+        // A show in one piece: only its own jingles every 5 or 6 songs inside it, and the hit waits for its end.
         var komad = new EmisijaDana("Komad", new TimeSpan(10, 0, 0), Fajlovi("Komad", 30, 200, 240, 8), null);
         var uKomadu = SlaganjeDana.Slozi(Ulaz(emisije: [komad]), 7);
         int i = uKomadu.Stavke.FindIndex(x => x.Vrsta == VrstaStavke.Emisija);
-        Tvrdi(uKomadu.Stavke.Skip(i).Take(30).All(x => x.Vrsta == VrstaStavke.Emisija), "bez prekida mora da ostane u komadu");
+        int poslednji = uKomadu.Stavke.FindLastIndex(x => x.Vrsta == VrstaStavke.Emisija);
+        var unutra = uKomadu.Stavke.Skip(i).Take(poslednji - i + 1).ToList();
+        Tvrdi(unutra.Count(x => x.Vrsta == VrstaStavke.Emisija) == 30
+            && unutra.Count(x => x.Vrsta == VrstaStavke.Jingl) == SlaganjeDana.JingloviUEmisiji(30).Count
+            && unutra.All(x => x.Vrsta is VrstaStavke.Emisija or VrstaStavke.Jingl), "emisija ostaje u komadu, samo sa svojim jinglovima");
         return Task.CompletedTask;
     }
 
@@ -257,6 +261,16 @@ public static class DanTestovi
 
         var kratka = SlaganjeDana.Slozi(Ulaz(pesama: 40), 7);
         Tvrdi(kratka.Problemi.Any(p => p.StartsWith("Fali pesama")), "premalo pesama mora da se prijavi");
+
+        // A show of several songs gets a jingle every 5 or 6 songs; a short one runs whole.
+        Tvrdi(SlaganjeDana.JingloviUEmisiji(10).SequenceEqual([5]), "10 pesama: jingl na sredini");
+        Tvrdi(SlaganjeDana.JingloviUEmisiji(16).SequenceEqual([5, 11]), "16 pesama: posle pete i šeste");
+        Tvrdi(SlaganjeDana.JingloviUEmisiji(8).Count == 0 && SlaganjeDana.JingloviUEmisiji(1).Count == 0, "kratka emisija bez jingla");
+        var album = new EmisijaDana("Album", new TimeSpan(18, 0, 0), Fajlovi("Album", 10, 180, 300, 9), null);
+        var sa = SlaganjeDana.Slozi(Ulaz(emisije: [album]), 7).Stavke;
+        int a = sa.FindIndex(x => x.Vrsta == VrstaStavke.Emisija);
+        Tvrdi(sa.Skip(a).Take(11).Select(x => x.Vrsta == VrstaStavke.Jingl ? "J" : x.Vrsta == VrstaStavke.Emisija ? "E" : "?")
+            .SequenceEqual("EEEEEJEEEEE".Select(c => c.ToString())), "album od 10 pesama: jedan jingl posle pete");
 
         var druga = new EmisijaDana("Druga", new TimeSpan(20, 30, 0), [new FajlDana(@"X:\d.mp3", "", "Druga", 600)], null);
         Tvrdi(SlaganjeDana.Slozi(Ulaz(emisije: [emisija, druga]), 7).Problemi.Any(p => p.Contains("preklapa")), "dve emisije u isto vreme");
