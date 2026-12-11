@@ -4,7 +4,9 @@ Muzički plejer i automatizacija internet radija za Windows.
 
 Music player and internet radio automation for Windows.
 
-**[Preuzmi instalaciju / Download setup](https://github.com/BronxSoft-021/Bronxamp/releases/download/v0.103.93/Bronxamp-0.103.93-Setup-win-x64.exe)** · [Prenosivi ZIP / Portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/download/v0.103.93/Bronxamp-0.103.93-win-x64.zip) · [Sva izdanja / All releases](https://github.com/BronxSoft-021/Bronxamp/releases)
+**[Preuzmi instalaciju / Download setup](https://github.com/BronxSoft-021/Bronxamp/releases/latest/download/Bronxamp-0.114.103-Setup-win-x64.exe)** · [Prenosivi ZIP / Portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/latest/download/Bronxamp-0.114.103-win-x64.zip) · [Sva izdanja / All releases](https://github.com/BronxSoft-021/Bronxamp/releases)
+
+Trenutna verzija / Current version: **0.114.103 beta** · [Šta je novo / What's new](https://github.com/BronxSoft-021/Bronxamp/releases/tag/v0.114.103)
 
 **[Srpski](#srpski) · [English](#english) · [Slike / Screenshots](#slike--screenshots)**
 
@@ -35,12 +37,15 @@ zamena za RadioBOSS. Pouzdanost ide ispred izgleda: program ne sme da utihne.
 - **Sastavi dan:** ubaciš pesme u folder sa šemom dana, kažeš koji je hit dana i u koje vreme idu emisije, a
   program sam ubaci jinglove (na svake tri pesme, nijedan se ne ponavlja u toku dana), hit dana na svaka dva
   sata i složi ceo dan sa tačnim vremenom svake stavke.
-- Semafor pokazuje da li je sve spremno, a dan po satima šta ide kad i koliko traje.
+- Semafor pokazuje da li je sve spremno, svaku stvar u svom redu. Napomena ima svoje dugme OK, a manjak pesama
+  nestaje sam kad se dopuni. Dan po satima pokazuje šta ide kad i koliko traje.
+- Meni ide redom kako se radi: **Sastavi dan**, **Jinglovi**, pa **U etru**.
 - Vreme može da stoji u imenu foldera („20.00 Koncertacija“), pa ne mora da se kuca.
 - Dan ide po satu: hit dana kreće na nekoliko sekundi od punog sata, blokovi i emisije do pola minuta od svog
   vremena. Posle pada ili restarta program nastavlja od stavke koja po satu treba da svira.
-- **Emitovanje** na Icecast server (na primer Zeno.fm) preko BASSenc i LAME, sa naslovom pesme. Veza se sama
-  vraća kad pukne i sama se prekida u ponoć. Provera zvuka kod slušaoca koristi javnu adresu strima.
+- **Emitovanje** na Icecast server (na primer Zeno.fm) preko BASSenc i LAME, sa naslovom pesme (posle povezivanja se šalje ponovo, jer ga Zeno uz samo povezivanje ne prihvata).
+  Učestanost strima se bira u podešavanjima (44.1 kHz podrazumevano, 48, 32 ili 22.05 kHz, ili Auto kao zvučna kartica), kao u RadioBOSS-u.
+  Veza se sama vraća kad pukne i sama se prekida u ponoć. Provera zvuka kod slušaoca koristi javnu adresu strima.
 - Dnevnik emitovanog: šta je stvarno pušteno i kad.
 
 **Plejer**
@@ -58,9 +63,10 @@ Pritisni **F1** ili klikni **?** pri dnu bočnog menija. U polje **Pretraži pom
 ### Ručna priprema dana
 
 1. U **Sastavi dan** izaberi datum i klikni **Dodaj sa diska**. Izvori i šema su na istom ekranu.
-2. U folderu označi pesme i proveri zbir trajanja. Dugme **▶** služi za preslušavanje na izlazu za slušalice.
-3. U šemi izaberi red i klikni **Ubaci pre reda** ili **Ubaci posle reda**. Za praznu šemu ili kraj liste koristi **Dodaj na kraj**.
-4. Iz panela **Izvori** možeš da postaviš hit dana, označiš vrstu jingla ili zakažeš snimljenu emisiju. Za album ili koncert označi **Pusti celo**.
+2. Najlakše je prevlačenjem: uhvati pesmu ili jingl levo i spusti ga u šemu desno; narandžasta linija pokazuje gde pada. Dugme **▶** preslušava na izlazu za slušalice, a isto dugme (**■**) zaustavlja.
+3. Gde fali muzike, šema ima žuti red **„— fali … do … —“**; spusti jingl ili pesmu baš na njega. Jinglovi i pesme koji su već u danu su bledi, sa vremenom u koloni **U šemi**.
+4. Može i bez prevlačenja: označi levo, izaberi red i klikni **Ubaci pre izabranog** ili **Ubaci posle izabranog**. Za praznu šemu ili kraj liste koristi **Dodaj na kraj**.
+5. Iz panela **Izvori** možeš da postaviš hit dana ili zakažeš snimljenu emisiju. Za album ili koncert označi **Pusti celo**. Vrsta jingla se menja na strani **Jinglovi**.
 
 ### Priprema dana iz Google kalendara
 
@@ -134,14 +140,17 @@ never go silent.
 - **Build the day** ("Sastavi dan"): put songs into the day's schedule folder, say which song is the hit of the
   day and when the shows start, and the program places the jingles (every three songs, none repeated during the
   day) and the hit of the day every two hours, and builds the whole day with an exact time for every item.
-- A traffic light shows whether everything is ready, and the day-by-hours view shows what plays when and for
+- A traffic light shows whether everything is ready, one line per item. A note has its own OK button, and a
+  shortage of songs goes away by itself once it is filled. The day-by-hours view shows what plays when and for
   how long.
+- The menu follows the work: **Build the day**, **Jingles**, then **On air**.
 - A time can be part of a folder name ("20.00 Koncertacija"), so nobody has to type it.
 - The day follows the clock: the hit of the day starts within a few seconds of the hour, blocks and shows
   within half a minute of their time. After a crash or restart the program carries on from the item that
   should be playing by the clock.
-- **Streaming** to an Icecast server (for example Zeno.fm) through BASSenc and LAME, with the song title. The
-  connection comes back by itself when it drops, and closes by itself at midnight. The listener audio check uses the public stream URL.
+- **Streaming** to an Icecast server (for example Zeno.fm) through BASSenc and LAME, with the song title (sent again after connecting, because Zeno ignores a title that arrives with the connection).
+  The stream sample rate is chosen in Settings (44.1 kHz by default, 48, 32 or 22.05 kHz, or Auto to follow the sound card), as in RadioBOSS.
+  The connection comes back by itself when it drops, and closes by itself at midnight. The listener audio check uses the public stream URL.
 - A log of what was really played and when.
 
 **Player**
@@ -159,9 +168,10 @@ Press **F1** or click **?** at the bottom of the sidebar. In **Search help**, ty
 ### Building a day manually
 
 1. In **Build the day**, choose a date and click **Add from disk**. Sources and the schedule share the same screen.
-2. Select songs and check their combined duration. Use **▶** to cue a song on the headphones output.
-3. Select a schedule row and click **Insert before row** or **Insert after row**. Use **Add at end** for an empty schedule or the end of the list.
-4. In **Sources**, set the hit, label a jingle or schedule a recording. Select **Play in full** for an album or concert.
+2. The easiest way is dragging: grab a song or a jingle on the left and drop it into the schedule on the right; an orange line shows where it lands. **▶** cues on the headphones output, and the same button (**■**) stops it.
+3. Where music is missing, the schedule has a yellow row **"— … missing until … —"**; drop a jingle or a song right on it. Jingles and songs already in the day are faded, with their time in the **In schedule** column.
+4. Without dragging: check items on the left, select a row and click **Insert before selected** or **Insert after selected**. Use **Add at end** for an empty schedule or the end of the list.
+5. In **Sources**, set the hit or schedule a recording. Select **Play in full** for an album or concert. A jingle's kind is changed on the **Jingles** page.
 
 ### Building a day from Google Calendar
 

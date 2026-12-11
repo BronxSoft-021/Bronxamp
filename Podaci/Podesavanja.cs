@@ -77,6 +77,12 @@ public sealed class Podesavanja
     public string StreamLozinka { get; set; } = "";
     public string StreamFormat { get; set; } = "MP3";
     public int StreamKbps { get; set; } = 128;
+
+    /// <summary>
+    /// Sample rate sent to the server: 44100, 48000, or 0 for the sound card's own rate. LAME resamples from the
+    /// mixer's rate, so a 48 kHz card can still send 44.1 kHz (as RadioBOSS does). A settings file from before has no value and gets 44100.
+    /// </summary>
+    public int StreamHz { get; set; } = 44100;
     public string StreamJavniUrl { get; set; } = "";
 
     /// <summary>

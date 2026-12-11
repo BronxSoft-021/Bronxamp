@@ -6,6 +6,14 @@
     <UserControl.Resources>
         <Style x:Key="RedIzvora" TargetType="ListViewItem" BasedOn="{StaticResource RedKolona}">
             <Setter Property="Height" Value="32" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Iskoriscen}" Value="True">
+                    <Setter Property="Opacity" Value="0.45" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Svira}" Value="True">
+                    <Setter Property="Background" Value="#3A2C26" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
     </UserControl.Resources>
     <Border Background="{StaticResource Panel}" Padding="10">
@@ -25,6 +33,12 @@
                         Click="NaFolderEmisija" Margin="0,8,0,0" />
                 <TreeView x:Name="Folderi" SelectedItemChanged="NaIzvor" Background="{StaticResource Panel}"
                           Foreground="{StaticResource Tekst}" BorderBrush="{StaticResource Linija}">
+                    <TreeView.ItemContainerStyle>
+                        <Style TargetType="TreeViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Left" />
+                            <Setter Property="VerticalContentAlignment" Value="Center" />
+                        </Style>
+                    </TreeView.ItemContainerStyle>
                     <TreeView.Resources>
                         <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#3A2C26" />
                         <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#FFB589" />
@@ -35,9 +49,15 @@
             </DockPanel>
             <DockPanel Grid.Column="2">
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                    <CheckBox x:Name="Podfolderi" DockPanel.Dock="Right" Content="{p:Prevod Uključi podfoldere}"
+                    <CheckBox x:Name="Podfolderi" DockPanel.Dock="Right" Content="{p:Prevod Uključi podfoldere}" VerticalAlignment="Center"
                               Checked="NaPodfoldere" Unchecked="NaPodfoldere" />
-                    <TextBlock x:Name="Izvor" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <CheckBox x:Name="SakrijIskoriscene" DockPanel.Dock="Right" Content="{p:Prevod Sakrij iskorišćene}" VerticalAlignment="Center"
+                              Margin="12,0,0,0" Checked="NaSakrivanje" Unchecked="NaSakrivanje"
+                              ToolTip="{p:Prevod Bledi su već u današnjoj šemi. Ručno smeju opet.}" />
+                    <ComboBox x:Name="OznakaJingla" DockPanel.Dock="Right" Width="150" Style="{StaticResource PadajuciSpisak}"
+                              DisplayMemberPath="Naziv" Visibility="Collapsed" SelectionChanged="NaVrstuJingla"
+                              ToolTip="{p:Prevod Koje jinglove pokazuje spisak}" />
+                    <TextBlock x:Name="Izvor" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                 </DockPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,9,0,0">
                     <TextBlock x:Name="Status" Foreground="{StaticResource Mutan}" TextWrapping="Wrap" />
@@ -48,16 +68,14 @@
                         <TextBox x:Name="Kraj" Width="64" Style="{StaticResource PoljeZaUnos}" Padding="4" />
                         <CheckBox x:Name="Cela" Content="{p:Prevod Pusti celo}" VerticalAlignment="Center" Margin="12,0,0,0" />
                     </WrapPanel>
-                    <WrapPanel Margin="0,9,0,0">
-                        <ComboBox x:Name="OznakaJingla" Width="150" DisplayMemberPath="Naziv" Visibility="Collapsed" />
-                        <TextBlock x:Name="Zbir" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
-                        <Button x:Name="Dodaj" Click="NaDodavanje" Style="{StaticResource DugmeGlavno}" IsEnabled="False" />
-                        <Button x:Name="Stop" Content="{p:Prevod Zaustavi preslušavanje}" Click="NaStop" Style="{StaticResource Dugme}"
-                                IsEnabled="False" Margin="8,0,0,0" />
-                    </WrapPanel>
+                    <DockPanel Margin="0,9,0,0">
+                        <Button x:Name="Dodaj" DockPanel.Dock="Right" Click="NaDodavanje" Style="{StaticResource DugmeGlavno}" IsEnabled="False" />
+                        <TextBlock x:Name="Zbir" Foreground="{StaticResource Mutan}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    </DockPanel>
                 </StackPanel>
                 <ListView x:Name="Pesme" ItemContainerStyle="{StaticResource RedIzvora}" Background="{StaticResource Panel}" Foreground="{StaticResource Tekst}"
-                          BorderBrush="{StaticResource Linija}" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                          BorderBrush="{StaticResource Linija}" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                          PreviewMouseLeftButtonDown="NaPocetakPrevlacenja" PreviewMouseMove="NaPrevlacenje">
                     <ListView.View>
                         <GridView ColumnHeaderContainerStyle="{StaticResource ZaglavljeKolone}">
                             <GridViewColumn Width="36">
@@ -71,12 +89,13 @@
                             <GridViewColumn Header="#" Width="38" DisplayMemberBinding="{Binding Broj}" />
                             <GridViewColumn x:Name="Izvodjac" Header="{p:Prevod Izvođač}" Width="105" DisplayMemberBinding="{Binding Izvodjac}" />
                             <GridViewColumn x:Name="Naslov" Header="{p:Prevod Naslov pesme}" Width="145" DisplayMemberBinding="{Binding Fajl.Naslov}" />
-                            <GridViewColumn Header="{p:Prevod Trajanje}" Width="80" DisplayMemberBinding="{Binding Trajanje}" />
+                            <GridViewColumn Header="{p:Prevod Trajanje}" Width="62" DisplayMemberBinding="{Binding Trajanje}" />
+                            <GridViewColumn Header="{p:Prevod U šemi}" Width="62" DisplayMemberBinding="{Binding USemi}" />
                             <GridViewColumn Header="{p:Prevod Preslušaj}" Width="67">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Content="▶" Padding="8,3" Style="{StaticResource Dugme}" Click="NaPreslusavanje"
-                                                ToolTip="{p:Prevod Preslušaj na slušalicama}" AutomationProperties.Name="{p:Prevod Preslušaj na slušalicama}" />
+                                        <Button Content="{Binding DugmePreslusaj}" Padding="8,3" Style="{StaticResource Dugme}" Click="NaPreslusavanje"
+                                                ToolTip="{p:Prevod Preslušaj na slušalicama (opet klik zaustavlja)}" AutomationProperties.Name="{p:Prevod Preslušaj na slušalicama}" />
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>

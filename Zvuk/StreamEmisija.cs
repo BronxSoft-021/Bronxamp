@@ -31,6 +31,7 @@ public sealed class StreamEmisija : IDisposable
     private string? _poslednjiNaslov;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<EncodeNotifyStatus, int> _obavestenja = new();
     private (string Host, int Port, string Mount, string Korisnik, string Lozinka, int Kbps) _parametri;
+    private int _izlazHz;   // 0 = the mixer's (sound card's) rate
     private DateTime _sledeciPokusaj = DateTime.MinValue;
     private int _korak;
     private volatile bool _puklo;
@@ -90,11 +91,19 @@ public sealed class StreamEmisija : IDisposable
     public static bool ProslaPonoc(DateTime ukljuceno, DateTime sada) =>
         ukljuceno != default && sada.Date > ukljuceno.Date;
 
-    /// <summary>How lame is started: raw input at the mixer's own rate, so the stream is not slowed down.</summary>
-    public static string LameArgumenti(string putanja, int frekvencija, int kbps) =>
-        $"\"{putanja}\" -r -s {frekvencija} -b {kbps} -";
+    /// <summary>
+    /// How lame is started: raw input at the mixer's own rate, so the stream is not slowed down. When <paramref name="izlazHz"/>
+    /// is another rate, lame resamples to it (--resample takes kHz, written with a dot whatever the Windows language is).
+    /// </summary>
+    public static string LameArgumenti(string putanja, int frekvencija, int kbps, int izlazHz = 0)
+    {
+        var preuzorkuj = izlazHz > 0 && izlazHz != frekvencija
+            ? " --resample " + (izlazHz / 1000.0).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
+            : "";
+        return $"\"{putanja}\" -r -s {frekvencija}{preuzorkuj} -b {kbps} -";
+    }
 
-    public Errors TestirajVezu(string host, int port, string mount, string korisnik, string lozinka, int kbps, string naziv)
+    public Errors TestirajVezu(string host, int port, string mount, string korisnik, string lozinka, int kbps, string naziv, int izlazHz = 0)
     {
         int frekvencija = _zvuk.Frekvencija > 0 ? _zvuk.Frekvencija : 44100;
         int kanal = BassMix.CreateMixerStream(frekvencija, 2, BassFlags.Decode | BassFlags.Float);
@@ -102,7 +111,7 @@ public sealed class StreamEmisija : IDisposable
 
         try
         {
-            int enkoder = PokreniEnkoder(kanal, frekvencija, kbps);
+            int enkoder = PokreniEnkoder(kanal, frekvencija, kbps, izlazHz);
             if (enkoder == 0) return Bass.LastError;
             try
             {
@@ -123,8 +132,8 @@ public sealed class StreamEmisija : IDisposable
     private static string AdresaServera(string host, int port, string mount) =>
         $"{host}:{port}{(mount.StartsWith('/') ? mount : "/" + mount)}";
 
-    private static int PokreniEnkoder(int kanal, int frekvencija, int kbps) =>
-        BassEnc.EncodeStart(kanal, LameArgumenti(Path.Combine(AppContext.BaseDirectory, "lame.exe"), frekvencija, kbps),
+    private static int PokreniEnkoder(int kanal, int frekvencija, int kbps, int izlazHz = 0) =>
+        BassEnc.EncodeStart(kanal, LameArgumenti(Path.Combine(AppContext.BaseDirectory, "lame.exe"), frekvencija, kbps, izlazHz),
             EncodeFlags.NoHeader | EncodeFlags.ConvertFloatTo16BitInt, null, IntPtr.Zero);
 
     private static bool OtvoriVezu(int enkoder, string server, string korisnik, string lozinka, string naziv, int kbps)
@@ -135,11 +144,12 @@ public sealed class StreamEmisija : IDisposable
     }
 
     /// <summary>Turns sending on and keeps it on: a dropped connection is repaired without the user.</summary>
-    public bool Povezi(string host, int port, string mount, string korisnik, string lozinka, int kbps, string naziv)
+    public bool Povezi(string host, int port, string mount, string korisnik, string lozinka, int kbps, string naziv, int izlazHz = 0)
     {
         lock (_katanac)
         {
             PrekiniEnkoder();
+            _izlazHz = izlazHz;
             _parametri = (host, port, mount, korisnik, lozinka, kbps);
             _naziv = naziv;
             Zeljeno = true;
@@ -172,12 +182,36 @@ public sealed class StreamEmisija : IDisposable
             // request to the server's /admin/metadata on every refresh.
             if (tekst.Length == 0 || tekst == _poslednjiNaslov) return;
 
+            bool prviNaVezi = _poslednjiNaslov == null;
             bool poslao = BassEnc.CastSetTitle(_enkoder, tekst, null);
             Dnevnik.Upisi($"Emitovanje: naslov „{tekst}“ — BASSenc {(poslao ? "poslao" : "NIJE poslao")} ({Bass.LastError})");
             _poslednjiNaslov = tekst;
 
             // Some servers (Zeno) do not take BASSenc's request; send it ourselves and write down the answer.
             if (!poslao) _ = PosaljiNaslovSam(tekst);
+
+            // Zeno ignores the first title of a new connection (the mount goes live ~15 s after connecting), so it is sent again.
+            if (prviNaVezi) _ = PonoviNaslov(tekst, _enkoder);
+        }
+    }
+
+    /// <summary>
+    /// Sends the same title again 20 and 45 s after connecting, as long as it is still the song on air and the same
+    /// connection stands. Zeno drops a title that arrives in the same second as the connection (test of 11. 12. 2026:
+    /// the title sent at connect never showed, the one sent at the next song did, after ~15 s).
+    /// </summary>
+    private async Task PonoviNaslov(string tekst, int enkoder)
+    {
+        foreach (int pauza in new[] { 20, 25 })
+        {
+            await Task.Delay(TimeSpan.FromSeconds(pauza)).ConfigureAwait(false);
+            lock (_katanac)
+            {
+                if (_enkoder == 0 || _enkoder != enkoder || Stanje != StreamStanje.NaEtru || _poslednjiNaslov != tekst) return;
+                bool poslao = BassEnc.CastSetTitle(_enkoder, tekst, null);
+                Dnevnik.Upisi($"Emitovanje: naslov ponovo „{tekst}“ — BASSenc {(poslao ? "poslao" : "NIJE poslao")}");
+                if (!poslao) _ = PosaljiNaslovSam(tekst);
+            }
         }
     }
 
@@ -266,7 +300,7 @@ public sealed class StreamEmisija : IDisposable
         // The mixer runs at the sound card's rate (48 kHz on most Windows machines). Telling lame a fixed
         // 44100 made the stream ~9 % slow and deep (user, 7. 11. 2026: „pesma usporena“).
         int frekvencija = _zvuk.Frekvencija > 0 ? _zvuk.Frekvencija : 44100;
-        _enkoder = PokreniEnkoder(_zvuk.Mikser, frekvencija, kbps);
+        _enkoder = PokreniEnkoder(_zvuk.Mikser, frekvencija, kbps, _izlazHz);
         if (_enkoder == 0) return Otkazi($"Enkoder: {Bass.LastError}");
 
         BassEnc.EncodeSetNotify(_enkoder, _obavestenje, IntPtr.Zero);
@@ -281,7 +315,8 @@ public sealed class StreamEmisija : IDisposable
         _korak = 0;
         _puklo = false;
         _poslednjiNaslov = null;   // a fresh connection must send the title again, or the server shows none
-        Dnevnik.Upisi($"Emitovanje: povezan na {Adresa}, mikser {frekvencija} Hz, {kbps} kbps");
+        var izlaz = _izlazHz > 0 && _izlazHz != frekvencija ? $", izlaz {_izlazHz} Hz" : "";
+        Dnevnik.Upisi($"Emitovanje: povezan na {Adresa}, mikser {frekvencija} Hz, {kbps} kbps{izlaz}");
         if (PrekidOd is { } pocetak)
         {
             var trajanje = DateTimeOffset.UtcNow - pocetak;

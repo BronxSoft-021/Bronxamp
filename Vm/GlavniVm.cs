@@ -135,9 +135,10 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
 
         _prikaz = Enum.TryParse<PrikazBiblioteke>(Podesavanja.Prikaz, out var prikaz) ? prikaz : PrikazBiblioteke.Omoti;
 
-        NavProgram.Add(new NavStavka("U etru", "", () => OtvoriDan(TabDana.Dan)));
+        // In the order of the work: build the day, check the jingles, then go on air.
         NavProgram.Add(new NavStavka("Sastavi dan", "", OtvoriSastaviDan));
         NavProgram.Add(new NavStavka("Jinglovi", "", () => OtvoriDan(TabDana.Jinglovi)));
+        NavProgram.Add(new NavStavka("U etru", "", () => OtvoriDan(TabDana.Dan)));
         NavMuzika.Add(new NavStavka("Biblioteka", "\uE8F1", OtvoriAlbume));
         NavMuzika.Add(new NavStavka("Folderi", "\uE8B7", OtvoriFoldere));
         NavIzvestaj.Add(new NavStavka("Emitovano", "\uE8FD", OtvoriEmitovano));
@@ -201,8 +202,8 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
 
     private static int MestoUMeniju(TabDana tab) => tab switch
     {
-        TabDana.Dan => 0,
-        TabDana.Priprema => 1,
+        TabDana.Priprema => 0,
+        TabDana.Jinglovi => 1,
         _ => 2,
     };
 

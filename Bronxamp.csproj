@@ -14,7 +14,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
-    <Version>0.109.98</Version>
+    <Version>0.114.103</Version>
     <Product>BronxSoft Bronxamp</Product>
     <AssemblyTitle>BronxSoft Bronxamp</AssemblyTitle>
     <Company>BronxSoft</Company>

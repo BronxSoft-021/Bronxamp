@@ -33,6 +33,43 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("beta", "11. 12. 2026.",
+        [
+            new("Semafor nabraja svaku stvar u svom redu. Napomena (hit ide posle emisije, emisija kreće malo kasnije) ima svoje OK; kod „Fali pesama“ OK je sivo, a red nestaje sam kad se dopuni.",
+                "The status light lists every item on its own line. A note (the hit goes after a show, a show starts a little late) has its own OK; for \"Not enough songs\" the OK is grey and the line goes away once the gap is filled."),
+            new("Jinglovi otvoreni iz Sastavi dan imaju dugme „← Nazad na Sastavi dan“.",
+                "Jingles opened from Build the day have a \"← Back to Build the day\" button."),
+            new("Dodaj sa diska: jinglovi i pesme se prevlače u programsku šemu, a narandžasta linija pokazuje gde padaju. Jinglovi se sada mogu i ubaciti, ne samo označiti.",
+                "Add from disk: jingles and songs are dragged into the schedule, with an orange line showing where they land. Jingles can now be inserted, not only labelled."),
+            new("Rupa u šemi ima svoj žuti red „— fali … do … —“ (za kratku i koji jinglovi staju), a jinglovi i pesme koji su već u danu su bledi, sa vremenom u koloni „U šemi“.",
+                "A gap in the schedule has its own yellow row \"— … missing until … —\" (for a short one, also which jingles fit), and jingles and songs already in the day are faded, with their time in the \"In schedule\" column."),
+        ],
+        [
+            new("Dodaj sa diska sređen: gore „← Nazad“, datum i tiha dugmad; tamno polje za vrstu jinglova i „Sakrij iskorišćene“; ▶ postaje ■ i zaustavlja; dole jedno glavno dugme.",
+                "Add from disk tidied: \"← Back\", the date and quiet buttons on top; a dark box for the jingle kind and \"Hide used\"; ▶ turns into ■ and stops; one main button at the bottom."),
+            new("Meni ide redom kako se radi: Sastavi dan, Jinglovi, pa U etru. U etru više nema žutog upozorenja, ono je u Sastavi dan.",
+                "The menu follows the work: Build the day, Jingles, then On air. On air no longer shows the yellow warning; it lives in Build the day."),
+            new("Uvoz iz Google kalendara ima samo iCal adresu: dugmad „Poveži Google kalendar“ i „Učitaj probni raspored“ su izbačena.",
+                "Google Calendar import uses only the iCal address: the \"Connect Google Calendar\" and \"Load test schedule\" buttons are gone."),
+        ]),
+        new("beta", "11. 12. 2026.",
+        [],
+        [
+            new("Emitovanje ponovo šalje naslov pesme 20 i 45 sekundi posle povezivanja, jer Zeno ne prihvati naslov koji stigne uz samo povezivanje.",
+                "Broadcasting sends the song title again 20 and 45 seconds after connecting, because Zeno ignores a title that arrives with the connection itself."),
+        ]),
+        new("beta", "11. 12. 2026.",
+        [],
+        [
+            new("Podešavanja emitovanja: izbor učestanosti ima svoj red ispod kvaliteta, pa se spisak kbps opet vidi.",
+                "Broadcast settings: the sample rate choice has its own row below quality, so the kbps list is visible again."),
+        ]),
+        new("beta", "11. 12. 2026.",
+        [
+            new("Emitovanje ima izbor učestanosti: 44.1 kHz (podrazumevano), 48, 32 ili 22.05 kHz, ili Auto, kao zvučna kartica. Strim ne mora više da ide na 48 kHz kad kartica radi na 48 kHz.",
+                "Broadcasting has a sample rate choice: 44.1 kHz (default), 48, 32 or 22.05 kHz, or Auto, matching the sound card. The stream no longer has to go out at 48 kHz when the sound card runs at 48 kHz."),
+        ],
+        []),
         new("beta", "10. 12. 2026.",
         [
             new("Izvori i raspored su na istom ekranu. Pesme mogu da se preslušaju i ubace pre ili posle izabranog reda.",

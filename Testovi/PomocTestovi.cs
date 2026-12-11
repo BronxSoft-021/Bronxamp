@@ -43,7 +43,7 @@ public static class PomocTestovi
             Rec.Jezik = "sr";
             foreach (var upit in new[] { "ne cujem slusalice", "не чујем слушалице" })
                 Tvrdi(PomocProzor.Pronadji(upit).Any(r => r.Odlomak.StartsWith("Ne čujem slušalice")), upit);
-            Tvrdi(PomocProzor.Pronadji("ubaci pre reda").Any(r => r.Odlomak.Contains("Ubaci pre reda")), "ručno ubacivanje");
+            Tvrdi(PomocProzor.Pronadji("ubaci pre izabranog").Any(r => r.Odlomak.Contains("Ubaci pre izabranog")), "ručno ubacivanje");
             Rec.Jezik = "en";
             Tvrdi(PomocProzor.Pronadji("Google Calendar will not load").Any(r => r.Odlomak.StartsWith("Google Calendar will not load")), "engleski upit");
             Tvrdi(PomocProzor.Pronadji("zzxxzz").Count == 0, "upit bez rezultata");

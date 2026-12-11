@@ -173,9 +173,32 @@ public sealed partial class JinglRed(string putanja, VrstaJingla vrsta, Action<J
     partial void OnVrstaChanged(VrstaJingla value) => izmenjeno(this);
 }
 
+/// <summary>One line of the light: a note can be confirmed with OK, a shortage goes away only when it is filled.</summary>
+public sealed record StavkaSemafora(string Tekst, bool JeNapomena, string Kljuc);
+
+/// <summary>A hole in the working schedule, shown as its own row so a jingle or a song can be dropped on it.</summary>
+public sealed class RupaRed(DanRed? sledeci, DateTime od, double sekundi, DateTime doKad, string staje)
+{
+    /// <summary>The row after the hole; null when the hole runs to the end of the day.</summary>
+    public DanRed? Sledeci { get; } = sledeci;
+    public double Sekundi { get; } = sekundi;
+    public bool JeRupa => true;
+    public string RedniBroj => "";
+    public string Pocetak { get; } = od.ToString("HH:mm:ss");
+    public string Ceo { get; } = Rec.T("— fali {0} do {1} —", Vreme.Kratko(sekundi), doKad.ToString("HH:mm"))
+        + (staje.Length > 0 ? "   " + Rec.T("staje: {0}", staje) : "");
+    public string VrstaNaziv => Rec.T("fali");
+    public string Trajanje { get; } = Vreme.Kratko(sekundi);
+    public bool Gotova => false;
+    public bool Istaknuta => false;
+    public bool JeJingl => false;
+    public bool Tekuca => false;
+}
+
 public sealed partial class DanRed(StavkaDana stavka) : ObservableObject
 {
     public StavkaDana Stavka { get; } = stavka;
+    public bool JeRupa => false;
 
     public string Izvodjac => Stavka.Fajl.Izvodjac;
     public string Naslov => Stavka.Fajl.Naslov;
@@ -252,6 +275,15 @@ public sealed partial class DanStrana : Strana
     public ObservableCollection<JinglRed> Jinglovi { get; } = [];
     public ObservableCollection<DanRed> Stavke { get; } = [];
     public ObservableCollection<string> Problemi { get; } = [];
+
+    /// <summary>What the light lists: the problems not yet confirmed, each with its own OK.</summary>
+    public ObservableCollection<StavkaSemafora> SemaforStavke { get; } = [];
+
+    /// <summary>The working schedule next to the sources: the rows of the day with the holes between them.</summary>
+    public ObservableCollection<object> RadneStavke { get; } = [];
+
+    /// <summary>The cue on the headphones stopped (ended or was stopped), so a ■ goes back to ▶.</summary>
+    public event Action? PreslusavanjeStalo;
     public ObservableCollection<ProblemFajlaDana> ProblemiFajlova { get; } = [];
     public ObservableCollection<OstatakRed> Ostatak { get; } = [];
     public ObservableCollection<BlokDana> Blokovi { get; } = [];
@@ -321,6 +353,30 @@ public sealed partial class DanStrana : Strana
     public bool NaPripremi => Tab == TabDana.Priprema;
     public bool NaDanu => Tab == TabDana.Dan;
     public bool NaJinglovima => Tab == TabDana.Jinglovi;
+
+    /// <summary>The jingles were opened from Build the day, so a button leads back there.</summary>
+    [ObservableProperty] private bool _jingloviIzPripreme;
+
+    /// <summary>Notes confirmed with OK, by day and text; a note whose text changes comes back on its own.</summary>
+    private readonly HashSet<string> _potvrdjeno = [];
+    private readonly HashSet<string> _napomene = [];
+
+    [RelayCommand]
+    private void NazadNaPripremu()
+    {
+        JingloviIzPripreme = false;
+        Tab = TabDana.Priprema;
+    }
+
+    [RelayCommand]
+    private void PotvrdiStavku(StavkaSemafora? stavka)
+    {
+        if (stavka is not { JeNapomena: true }) return;
+        _potvrdjeno.Add(stavka.Kljuc);
+        OsveziSemafor();
+    }
+
+    private string KljucProblema(string tekst) => (_dan?.Pocetak.Date ?? IzabranDan?.Datum)?.ToString("yyyy-MM-dd") + "|" + tekst;
     public bool MozeIzmena => !Aktivan && !Ceka;
     public bool MozePokretanje => _dan != null && !Aktivan && !Ceka;
     public bool MozeZaustavljanje => Aktivan || Ceka;
@@ -357,6 +413,7 @@ public sealed partial class DanStrana : Strana
             _ => "Sastavi dan",
         };
         if (!NaPripremi) RadniRasporedOtvoren = false;
+        if (!NaJinglovima) JingloviIzPripreme = false;
         OnPropertyChanged(nameof(NaPripremi));
         OnPropertyChanged(nameof(NaDanu));
         OnPropertyChanged(nameof(NaJinglovima));
@@ -395,6 +452,10 @@ public sealed partial class DanStrana : Strana
         _plejer.Poruka += p =>
         {
             if (Aktivan) UpisiUDnevnik($"GREŠKA  {p}");
+        };
+        _plejer.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PlejerVm.PreslusaNaslov) && _plejer.PreslusaNaslov == null) PreslusavanjeStalo?.Invoke();
         };
 
         _sat = new DispatcherTimer(DispatcherPriority.Background, ui) { Interval = TimeSpan.FromMilliseconds(200) };
@@ -958,6 +1019,7 @@ public sealed partial class DanStrana : Strana
     {
         _dan = dan;
         Stavke.Clear();
+        RadneStavke.Clear();
         Problemi.Clear();
         ProblemiFajlova.Clear();
         RezultatProvereFajlova = null;
@@ -1080,7 +1142,8 @@ public sealed partial class DanStrana : Strana
         PosleIzmene();
     }
 
-    public bool UbaciOznacenePesme(DanRed? oslonac, bool pre, IReadOnlyList<FajlDana> pesme)
+    /// <summary>Puts songs or jingles from the sources into the day, before or after a row (or at the end).</summary>
+    public bool UbaciOznacenePesme(DanRed? oslonac, bool pre, IReadOnlyList<FajlDana> pesme, VrstaStavke vrsta = VrstaStavke.Pesma)
     {
         if (!MozeIzmena || Radi || IzabranDan is not { } dan || pesme.Count == 0
             || pesme.Any(f => !File.Exists(f.Putanja))) return false;
@@ -1097,7 +1160,7 @@ public sealed partial class DanStrana : Strana
             : mesto > 0 ? _dan.Stavke[mesto - 1].Blok : null;
         foreach (var pesma in pesme)
         {
-            var stavka = new StavkaDana { Vrsta = VrstaStavke.Pesma, Fajl = pesma, Blok = blok };
+            var stavka = new StavkaDana { Vrsta = vrsta, Fajl = pesma, Blok = blok };
             _dan.Stavke.Insert(mesto, stavka);
             Stavke.Insert(mesto++, new DanRed(stavka));
         }
@@ -1409,15 +1472,22 @@ public sealed partial class DanStrana : Strana
             NaslovSemafora = Radi ? Rec.T("Slažem dan...") : Rec.T("Dan još nije složen.");
             return;
         }
-        int n = Problemi.Count + ProblemiFajlova.Count;
+        // Notes that only tell what the program did can be confirmed; a shortage cannot, it goes away when filled.
+        SemaforStavke.Clear();
+        foreach (var p in Problemi)
+        {
+            var kljuc = KljucProblema(p);
+            if (!_potvrdjeno.Contains(kljuc)) SemaforStavke.Add(new StavkaSemafora(p, _napomene.Contains(p), kljuc));
+        }
+        int n = SemaforStavke.Count + ProblemiFajlova.Count;
         Semafor = ProblemiFajlova.Count > 0 ? "greska" : n == 0 ? "ok" : "paznja";
         if (Problemi.Any(p => p.Contains("Napredno"))) NaprednoOtvoreno = true;
-        NaslovSemafora = n switch
+        NaslovSemafora = n == 0 && Problemi.Count > 0 ? Rec.T("Sve je spremno (napomene su pročitane)") : n switch
         {
-            0 => "Sve je spremno",
-            1 => "Jedna stvar treba da se sredi",
+            0 => Rec.T("Sve je spremno"),
+            1 => Rec.T("Jedna stvar treba da se sredi"),
             < 5 => Rec.T("{0} stvari treba da se srede", n),
-            _ => $"{n} stvari treba da se sredi",
+            _ => Rec.T("{0} stvari treba da se sredi", n),
         };
     }
 
@@ -1427,20 +1497,91 @@ public sealed partial class DanStrana : Strana
         if (_dan == null) return;
         var s = _dan.Stavke;
         var novi = _dan.Problemi.Where(p => !p.StartsWith("Fali pesama") && !p.StartsWith("Not enough songs for ")).ToList();
+        var rupe = new List<(int Pre, double Sekundi, DateTime Do)>();
         for (int i = 1; i < s.Count; i++)
         {
             double rupa = (s[i].Pocetak - s[i - 1].Pocetak).TotalSeconds - s[i - 1].Fajl.Trajanje;
-            if (rupa > _dan.Tolerancija) novi.Add(Rec.T("Fali pesama za {0} do {1}.", Vreme.Dugo(rupa), s[i].Pocetak.ToString("HH:mm")));
+            if (rupa > _dan.Tolerancija)
+            {
+                novi.Add(Rec.T("Fali pesama za {0} do {1}.", Vreme.Dugo(rupa), s[i].Pocetak.ToString("HH:mm")));
+                rupe.Add((i, rupa, s[i].Pocetak));
+            }
         }
         if (s.Count > 0)
         {
             double doKraja = (_dan.Kraj - s[^1].Pocetak).TotalSeconds - s[^1].Fajl.Trajanje;
-            if (doKraja > _dan.Tolerancija) novi.Add(Rec.T("Fali pesama za {0} do {1}.", Vreme.Dugo(doKraja), _dan.Kraj.ToString("HH:mm")));
+            if (doKraja > _dan.Tolerancija)
+            {
+                novi.Add(Rec.T("Fali pesama za {0} do {1}.", Vreme.Dugo(doKraja), _dan.Kraj.ToString("HH:mm")));
+                rupe.Add((s.Count, doKraja, _dan.Kraj));
+            }
         }
         Problemi.Clear();
-        foreach (var p in novi) Problemi.Add(Rec.ProblemDana(p));
+        _napomene.Clear();
+        foreach (var p in novi)
+        {
+            var tekst = Rec.ProblemDana(p);
+            if (JeNapomena(p)) _napomene.Add(tekst);
+            Problemi.Add(tekst);
+        }
         OsveziSemafor();
+        OsveziRadneStavke(rupe);
     }
+
+    /// <summary>Keeps the working schedule in step with the day, with a row for every hole. Rows that stay are not
+    /// rebuilt, so the list keeps its place and what is selected.</summary>
+    private void OsveziRadneStavke(List<(int Pre, double Sekundi, DateTime Do)> rupe)
+    {
+        var zeljeno = new List<object>(Stavke.Count + rupe.Count);
+        int r = 0;
+        for (int i = 0; i <= Stavke.Count; i++)
+        {
+            while (r < rupe.Count && rupe[r].Pre == i)
+            {
+                var (pre, sekundi, doKad) = rupe[r++];
+                var prethodna = Stavke[pre - 1].Stavka;
+                var od = prethodna.Pocetak.AddSeconds(prethodna.Fajl.Trajanje);
+                var staro = RadneStavke.OfType<RupaRed>().FirstOrDefault(x =>
+                    x.Sledeci == (i < Stavke.Count ? Stavke[i] : null) && Math.Abs(x.Sekundi - sekundi) < 0.5);
+                zeljeno.Add(staro ?? new RupaRed(i < Stavke.Count ? Stavke[i] : null, od, sekundi, doKad, JingloviKojiStaju(sekundi)));
+            }
+            if (i < Stavke.Count) zeljeno.Add(Stavke[i]);
+        }
+        var ostaje = new HashSet<object>(zeljeno);
+        for (int i = RadneStavke.Count - 1; i >= 0; i--)
+            if (!ostaje.Contains(RadneStavke[i])) RadneStavke.RemoveAt(i);
+        for (int i = 0; i < zeljeno.Count; i++)
+        {
+            if (i < RadneStavke.Count && ReferenceEquals(RadneStavke[i], zeljeno[i])) continue;
+            int bilo = RadneStavke.IndexOf(zeljeno[i]);
+            if (bilo > i) RadneStavke.Move(bilo, i);
+            else RadneStavke.Insert(i, zeljeno[i]);
+        }
+    }
+
+    /// <summary>For a short hole: up to three random jingles not yet in the day that together fit in it.</summary>
+    private string JingloviKojiStaju(double sekundi)
+    {
+        if (_dan == null || sekundi > 150) return "";
+        var uDanu = new HashSet<string>(_dan.Stavke.Select(x => x.Fajl.Putanja), StringComparer.OrdinalIgnoreCase);
+        var slobodni = Jinglovi.Where(j => j.Vrsta == VrstaJingla.Opsti && !uDanu.Contains(j.Putanja))
+            .Select(j => _procitano.TryGetValue(j.Putanja, out var bio) ? bio.Fajl.Trajanje : 0)
+            .Where(t => t > 0).OrderByDescending(t => t).ToList();
+        var izabrano = new List<double>();
+        double ostalo = sekundi + (_dan.Tolerancija);
+        foreach (var t in slobodni)
+        {
+            if (t > ostalo) continue;
+            izabrano.Add(t);
+            ostalo -= t;
+            if (izabrano.Count == 3) break;
+        }
+        return string.Join(" + ", izabrano.Select(Vreme.Kratko));
+    }
+
+    /// <summary>A line that tells what the program did on its own, with nothing for the people to add.</summary>
+    public static bool JeNapomena(string problem) =>
+        problem.Contains(" pada u emisiju, pa ide posle nje") || problem.Contains(" kreće tek u ");
 
     [RelayCommand]
     private async Task ProveriFajlove()

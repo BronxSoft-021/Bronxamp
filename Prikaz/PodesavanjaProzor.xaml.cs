@@ -10,6 +10,9 @@ namespace Bronxamp.Prikaz;
 
 public partial class PodesavanjaProzor : Window
 {
+    /// <summary>Same order as the list "44.1 / 48 / 32 / 22.05 kHz / Auto" (0 = the sound card's rate). MP3 allows nothing above 48 kHz.</summary>
+    private static readonly int[] UcestanostiStrima = { 44100, 48000, 32000, 22050, 0 };
+
     private const string Podrazumevani = "Podrazumevani izlaz";
     private const string Automatski = "Automatski (prvi koji nije glavni)";
 
@@ -81,6 +84,8 @@ public partial class PodesavanjaProzor : Window
         StreamFormat.SelectedItem = p.StreamFormat;
         StreamKbps.ItemsSource = new[] { 96, 128, 160, 192, 256, 320 };
         StreamKbps.SelectedItem = p.StreamKbps;
+        StreamHz.ItemsSource = new[] { "44.1 kHz", "48 kHz", "32 kHz", "22.05 kHz", "Auto" };
+        StreamHz.SelectedIndex = Array.IndexOf(UcestanostiStrima, p.StreamHz) is var hz and >= 0 ? hz : 0;
         _cilj = _bioCilj = p.StreamCilj;
         _menjaCilj = true;
         (p.StreamCilj switch { CiljEmitovanja.Etar => CiljEtar, CiljEmitovanja.Lokalno => CiljLokalno, _ => CiljTest }).IsChecked = true;
@@ -439,6 +444,7 @@ public partial class PodesavanjaProzor : Window
         p.StreamTestKorisnik = _test.Korisnik; p.StreamTestLozinka = Sistem.Zastita.Sifruj(_test.Lozinka);
         p.StreamFormat = StreamFormat.SelectedItem as string ?? p.StreamFormat;
         p.StreamKbps = StreamKbps.SelectedItem as int? ?? p.StreamKbps;
+        p.StreamHz = StreamHz.SelectedIndex is >= 0 and < 5 ? UcestanostiStrima[StreamHz.SelectedIndex] : 44100;
         p.StreamCilj = _cilj;
         _vm.Plejer.PosleIzmenePodesavanja(_cilj != _bioCilj);
         _bioCilj = _cilj;

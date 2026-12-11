@@ -26,6 +26,10 @@ Kako dalje:
 
 Verzije:
 Cela istorija je u programu: klik na verziju levo dole (Verzije.cs).
+- 0.114.103 beta  semafor: OK uz svaku napomenu (kod manjka pesama sivo dok se ne dopuni); prevlačenje jinglova i pesama u šemu, red „fali“ u šemi, iskorišćeni jinglovi bledi; sređena dugmad u Dodaj sa diska; Nazad sa Jinglova; meni Sastavi dan, Jinglovi, U etru; bez upozorenja u U etru; Google uvoz samo preko iCal adrese
+- 0.110.100 beta  emitovanje ponovo šalje naslov pesme 20 i 45 s posle povezivanja (Zeno ne prima naslov uz samo povezivanje)
+- 0.110.99 beta  podešavanja emitovanja: izbor učestanosti ima svoj red ispod kvaliteta, pa se kbps opet vidi
+- 0.110.98 beta  emitovanje ima izbor učestanosti strima (44.1 kHz podrazumevano, 48, 32, 22.05 kHz ili Auto kao kartica); lame preuzorkuje, mikser i kartica ostaju na svojoj učestanosti
 - 0.98.81 beta  plejlista je segment do hita, posle emisije kreće sledeći segment, polja početak i kraj uz plejliste, vreme okvirno po hitu
 - 0.96.79 beta  blok ima kraj (2 h ili upisan), govorne emisije tačno i cele, X za vreme etra samo umanji, početak bloka na nekoliko sekundi
 - 0.93.77 beta  emitovanje: Zeno test stanica, lokalni probni server ili pravi etar (svaki sa svojim podacima), test ton, oznaka TEST/U ETRU u traci

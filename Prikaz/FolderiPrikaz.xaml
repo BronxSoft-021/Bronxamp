@@ -17,6 +17,8 @@
                     <Setter Property="Foreground" Value="{StaticResource Tekst}" />
                     <Setter Property="FontSize" Value="13" />
                     <Setter Property="Padding" Value="2,3" />
+                    <Setter Property="HorizontalContentAlignment" Value="Left" />
+                    <Setter Property="VerticalContentAlignment" Value="Center" />
                 </Style>
             </TreeView.ItemContainerStyle>
             <TreeView.ItemTemplate>

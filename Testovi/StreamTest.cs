@@ -275,6 +275,13 @@ public static class StreamTest
 
         string drugi = StreamEmisija.LameArgumenti(@"C:\Bronxamp\lame.exe", 44100, 128);
         Tvrdi(drugi.Contains("-s 44100") && drugi.Contains("-b 128"), $"pogrešni argumenti: {drugi}");
+        Tvrdi(!drugi.Contains("--resample"), $"isti ulaz i izlaz ne traži preuzorkovanje: {drugi}");
+
+        // Kartica na 48 kHz, strim na 44.1 kHz: lame dobija ulaz od 48000 i sam ga preuzorkuje (tačka, ne zarez).
+        string preuzorkovan = StreamEmisija.LameArgumenti(@"C:\Bronxamp\lame.exe", 48000, 320, 44100);
+        Tvrdi(preuzorkovan.Contains("-s 48000") && preuzorkovan.Contains("--resample 44.1") && preuzorkovan.Contains("-b 320"),
+            $"pogrešno preuzorkovanje: {preuzorkovan}");
+        Tvrdi(StreamEmisija.LameArgumenti(@"C:\Bronxamp\lame.exe", 48000, 320, 0) == argumenti, "izlaz 0 mora ostaviti učestanost miksera");
         return Task.CompletedTask;
     }
 

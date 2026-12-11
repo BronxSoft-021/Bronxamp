@@ -1,7 +1,11 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Input;
 using Bronxamp.Podaci;
 using Bronxamp.Vm;
 using Microsoft.Win32;
@@ -20,22 +24,60 @@ public partial class IzvoriDanaPrikaz : UserControl
         public string Izvodjac => Fajl.Izvodjac == "Nepoznat izvođač" ? Rec.T("Nepoznat izvođač") : Fajl.Izvodjac;
         public string Trajanje => Vreme.Kratko(Fajl.Trajanje);
         public bool Oznacen { get; private set; }
+
+        /// <summary>When it already plays in today's schedule ("" when it does not).</summary>
+        public string USemi { get; private set; } = "";
+        public bool Iskoriscen => USemi.Length > 0;
+        public bool Svira { get; private set; }
+        public string DugmePreslusaj => Svira ? "■" : "▶";
         public event PropertyChangedEventHandler? PropertyChanged;
 
         public void Oznaci(bool vrednost)
         {
             Oznacen = vrednost;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Oznacen)));
+            Javi(nameof(Oznacen));
         }
+
+        public void PostaviUSemi(string vreme)
+        {
+            if (vreme == USemi) return;
+            USemi = vreme;
+            Javi(nameof(USemi));
+            Javi(nameof(Iskoriscen));
+        }
+
+        public void PostaviSvira(bool svira)
+        {
+            if (svira == Svira) return;
+            Svira = svira;
+            Javi(nameof(Svira));
+            Javi(nameof(DugmePreslusaj));
+        }
+
+        private void Javi(string ime) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(ime));
+    }
+
+    /// <summary>What the jingle list shows: every jingle, or only one kind.</summary>
+    private sealed record FilterJinglova(VrstaJingla? Vrsta, string Naziv)
+    {
+        public override string ToString() => Naziv;
     }
 
     private readonly DanStrana _strana;
     private readonly DateTime _datum;
     private readonly ObservableCollection<Red> _redovi = [];
     private int _zahtev;
-    private bool _preslusava;
-    public IReadOnlyList<FajlDana> OznacenePesme => Folderi.SelectedItem is TreeViewItem { Tag: IzborIzvora { Vrsta: Vrsta.Muzika or Vrsta.Hit } }
+    private Red? _svira;
+    private Point _pocetakPrevlacenja;
+    private Red? _hvatanRed;
+
+    private Vrsta? TrenutnaVrsta => Folderi.SelectedItem is TreeViewItem { Tag: IzborIzvora izvor } ? izvor.Vrsta : null;
+
+    /// <summary>Checked songs or jingles that can go into the schedule.</summary>
+    public IReadOnlyList<FajlDana> OznacenePesme => TrenutnaVrsta is Vrsta.Muzika or Vrsta.Hit or Vrsta.Jingl
         ? _redovi.Where(r => r.Oznacen).Select(r => r.Fajl).ToList() : [];
+
+    public VrstaStavke VrstaOznacenih => TrenutnaVrsta == Vrsta.Jingl ? VrstaStavke.Jingl : VrstaStavke.Pesma;
     public event Action? IzborPromenjen;
 
     public IzvoriDanaPrikaz(DanStrana strana)
@@ -45,14 +87,52 @@ public partial class IzvoriDanaPrikaz : UserControl
         InitializeComponent();
         Datum.Text = _datum.ToString("dd.MM.yyyy");
         Pesme.ItemsSource = _redovi;
-        OznakaJingla.ItemsSource = DanPrikaz.Vrste;
-        OznakaJingla.SelectedIndex = 0;
-        Loaded += (_, _) => ObnoviStablo();
+        CollectionViewSource.GetDefaultView(_redovi).Filter = ProdjeFilter;
+        OznakaJingla.ItemsSource = new[] { new FilterJinglova(null, Rec.T("Svi jinglovi")) }
+            .Concat(DanStrana.VrsteJinglova.Where(v => v != VrstaJingla.NeKoristi)
+                .Select(v => new FilterJinglova(v, Rec.T(DanStrana.NazivVrste(v))))).ToList();
+        OznakaJingla.SelectedIndex = 1;
+        Loaded += (_, _) =>
+        {
+            if (Folderi.Items.Count == 0) ObnoviStablo();
+            _strana.Stavke.CollectionChanged += NaPromenuSeme;
+            _strana.PreslusavanjeStalo += NaKrajPreslusavanja;
+        };
         Unloaded += (_, _) =>
         {
             ++_zahtev;
             PrekiniPreslusavanje();
+            _strana.Stavke.CollectionChanged -= NaPromenuSeme;
+            _strana.PreslusavanjeStalo -= NaKrajPreslusavanja;
         };
+    }
+
+    private bool ProdjeFilter(object o)
+    {
+        if (o is not Red red) return true;
+        if (SakrijIskoriscene.IsChecked == true && red.Iskoriscen && !red.Oznacen) return false;
+        if (TrenutnaVrsta == Vrsta.Jingl && OznakaJingla.SelectedItem is FilterJinglova { Vrsta: { } vrsta })
+            return _strana.Jinglovi.FirstOrDefault(j => string.Equals(j.Putanja, red.Fajl.Putanja, StringComparison.OrdinalIgnoreCase))?.Vrsta == vrsta;
+        return true;
+    }
+
+    private void Filtriraj() => CollectionViewSource.GetDefaultView(_redovi).Refresh();
+    private void NaSakrivanje(object sender, RoutedEventArgs e) => Filtriraj();
+    private void NaVrstuJingla(object sender, SelectionChangedEventArgs e) => Filtriraj();
+
+    /// <summary>The times of the day are worked out right after the list changes, so the marks wait for them.</summary>
+    private void NaPromenuSeme(object? sender, NotifyCollectionChangedEventArgs e) =>
+        Dispatcher.BeginInvoke(OznaciIskoriscene, System.Windows.Threading.DispatcherPriority.Background);
+
+    /// <summary>Marks what is already in today's schedule, with the time it goes.</summary>
+    private void OznaciIskoriscene()
+    {
+        var uSemi = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var s in _strana.Stavke)
+            uSemi.TryAdd(s.Stavka.Fajl.Putanja, s.Stavka.Pocetak.ToString("HH:mm"));
+        foreach (var red in _redovi)
+            red.PostaviUSemi(uSemi.TryGetValue(red.Fajl.Putanja, out var vreme) ? vreme : "");
+        if (SakrijIskoriscene.IsChecked == true) Filtriraj();
     }
 
     private void ObnoviStablo(Vrsta otvori = Vrsta.Muzika)
@@ -66,7 +146,7 @@ public partial class IzvoriDanaPrikaz : UserControl
 
     private void DodajKoren(Vrsta vrsta, string naslov, string putanja, Vrsta otvori)
     {
-        var stavka = Cvor(vrsta, naslov, putanja);
+        var stavka = Cvor(vrsta, naslov, putanja, vrsta == otvori);
         Folderi.Items.Add(stavka);
         if (vrsta == otvori)
         {
@@ -75,10 +155,18 @@ public partial class IzvoriDanaPrikaz : UserControl
         }
     }
 
-    private TreeViewItem Cvor(Vrsta vrsta, string naslov, string putanja)
+    /// <summary>A node of the tree. An open one gets its subfolders right away; a closed one a placeholder that is
+    /// replaced when it opens (replacing it before the tree is drawn left a stray binding error).</summary>
+    private TreeViewItem Cvor(Vrsta vrsta, string naslov, string putanja, bool otvoren = false)
     {
         var cvor = new TreeViewItem { Header = naslov, Tag = new IzborIzvora(vrsta, putanja), Foreground = Foreground, HorizontalContentAlignment = HorizontalAlignment.Left, VerticalContentAlignment = VerticalAlignment.Center };
         if (vrsta is not (Vrsta.Muzika or Vrsta.Emisija) || !Directory.Exists(putanja)) return cvor;
+        if (otvoren)
+        {
+            foreach (var podfolder in Direktorijumi(putanja))
+                cvor.Items.Add(Cvor(vrsta, Path.GetFileName(podfolder), podfolder));
+            return cvor;
+        }
         cvor.Items.Add(new TreeViewItem { HorizontalContentAlignment = HorizontalAlignment.Left, VerticalContentAlignment = VerticalAlignment.Center });
         cvor.Expanded += (_, e) =>
         {
@@ -114,6 +202,7 @@ public partial class IzvoriDanaPrikaz : UserControl
         Podfolderi.Visibility = vrsta is Vrsta.Muzika or Vrsta.Emisija ? Visibility.Visible : Visibility.Collapsed;
         Termin.Visibility = vrsta is Vrsta.Muzika or Vrsta.Emisija ? Visibility.Visible : Visibility.Collapsed;
         OznakaJingla.Visibility = vrsta == Vrsta.Jingl ? Visibility.Visible : Visibility.Collapsed;
+        Dodaj.Visibility = vrsta == Vrsta.Jingl ? Visibility.Collapsed : Visibility.Visible;
         Kraj.Visibility = KrajOznaka.Visibility = vrsta == Vrsta.Muzika ? Visibility.Visible : Visibility.Collapsed;
         Cela.Visibility = vrsta == Vrsta.Emisija ? Visibility.Visible : Visibility.Collapsed;
         Cela.IsChecked = vrsta == Vrsta.Emisija;
@@ -122,7 +211,6 @@ public partial class IzvoriDanaPrikaz : UserControl
         Kraj.Text = "";
         Dodaj.Content = Rec.T(vrsta switch
         {
-            Vrsta.Jingl => "Označi jingl",
             Vrsta.Hit => "Postavi kao hit dana",
             Vrsta.Emisija => "Dodaj kao emisiju",
             _ => "Dodaj označene pesme",
@@ -157,7 +245,9 @@ public partial class IzvoriDanaPrikaz : UserControl
             });
             if (zahtev != _zahtev) return;
             for (int i = 0; i < fajlovi.Count; i++) _redovi.Add(new Red(fajlovi[i], i + 1));
-            Status.Text = fajlovi.Count > 0 ? "" : Rec.T("Nema audio fajlova u ovom izvoru.");
+            OznaciIskoriscene();
+            Status.Text = fajlovi.Count == 0 ? Rec.T("Nema audio fajlova u ovom izvoru.")
+                : vrsta is Vrsta.Jingl or Vrsta.Muzika ? Rec.T("Prevuci u šemu desno, ili označi pa klikni Ubaci.") : "";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -183,7 +273,7 @@ public partial class IzvoriDanaPrikaz : UserControl
     private void NaOznaku(object sender, RoutedEventArgs e)
     {
         if (sender is not CheckBox { DataContext: Red red } polje) return;
-        if (Folderi.SelectedItem is TreeViewItem { Tag: IzborIzvora { Vrsta: Vrsta.Hit or Vrsta.Jingl } } && polje.IsChecked == true)
+        if (Folderi.SelectedItem is TreeViewItem { Tag: IzborIzvora { Vrsta: Vrsta.Hit } } && polje.IsChecked == true)
             foreach (var drugi in _redovi.Where(r => r != red && r.Oznacen)) drugi.Oznaci(false);
         if (Folderi.SelectedItem is TreeViewItem { Tag: IzborIzvora { Vrsta: Vrsta.Emisija } }
             && Pocetak.Text.Length == 0 && IzvorDana.VremeIzImena(Path.GetFileNameWithoutExtension(red.Fajl.Putanja)) is { } izImena)
@@ -200,21 +290,63 @@ public partial class IzvoriDanaPrikaz : UserControl
         IzborPromenjen?.Invoke();
     }
 
+    /// <summary>▶ cues on the headphones, and the same button (now ■) stops it, as in any player.</summary>
     private void NaPreslusavanje(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: Red red }) return;
+        if (red.Svira)
+        {
+            PrekiniPreslusavanje();
+            return;
+        }
+        _svira?.PostaviSvira(false);
         _strana.PreslusajIzvor(red.Fajl);
-        _preslusava = true;
-        Stop.IsEnabled = true;
+        _svira = red;
+        red.PostaviSvira(true);
     }
 
-    private void NaStop(object sender, RoutedEventArgs e) => PrekiniPreslusavanje();
+    private void NaKrajPreslusavanja()
+    {
+        _svira?.PostaviSvira(false);
+        _svira = null;
+    }
 
     public void PrekiniPreslusavanje()
     {
-        if (!_preslusava) return;
+        if (_svira == null) return;
         _strana.ZaustaviPreslusavanjeIzvora();
-        _preslusava = Stop.IsEnabled = false;
+        NaKrajPreslusavanja();
+    }
+
+    private void NaPocetakPrevlacenja(object sender, MouseButtonEventArgs e)
+    {
+        _hvatanRed = null;
+        if (e.OriginalSource is DependencyObject izvor && !UDugmetu(izvor)
+            && ItemsControl.ContainerFromElement(Pesme, izvor) is ListViewItem { Content: Red red })
+        {
+            _hvatanRed = red;
+            _pocetakPrevlacenja = e.GetPosition(Pesme);
+        }
+    }
+
+    /// <summary>Dragging a row carries it, or all checked rows when it is one of them, onto the schedule.</summary>
+    private void NaPrevlacenje(object sender, MouseEventArgs e)
+    {
+        if (_hvatanRed is not { } red || e.LeftButton != MouseButtonState.Pressed
+            || TrenutnaVrsta is not (Vrsta.Muzika or Vrsta.Jingl)) return;
+        var pomak = e.GetPosition(Pesme) - _pocetakPrevlacenja;
+        if (Math.Abs(pomak.X) < SystemParameters.MinimumHorizontalDragDistance
+            && Math.Abs(pomak.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        _hvatanRed = null;
+        var fajlovi = red.Oznacen ? _redovi.Where(r => r.Oznacen).Select(r => r.Fajl).ToList() : [red.Fajl];
+        DragDrop.DoDragDrop(Pesme, new DataObject(typeof(PrevuceniFajlovi), new PrevuceniFajlovi(fajlovi, VrstaOznacenih)), DragDropEffects.Copy);
+    }
+
+    private static bool UDugmetu(DependencyObject element)
+    {
+        for (var d = element; d != null && d is not ListViewItem; d = System.Windows.Media.VisualTreeHelper.GetParent(d) ?? LogicalTreeHelper.GetParent(d))
+            if (d is ButtonBase) return true;
+        return false;
     }
 
     private void NaDodavanje(object sender, RoutedEventArgs e)
@@ -229,15 +361,7 @@ public partial class IzvoriDanaPrikaz : UserControl
             Status.Text = Rec.T("Hit dana je izabran.");
             return;
         }
-        if (izvor.Vrsta == Vrsta.Jingl)
-        {
-            if (OznakaJingla.SelectedItem is VrstaIzbor izbor && _strana.Jinglovi.FirstOrDefault(j => j.Putanja == izabrani[0].Putanja) is { } jingl)
-            {
-                jingl.Vrsta = izbor.Vrsta;
-                Status.Text = Rec.T("Oznaka jingla je sačuvana.");
-            }
-            return;
-        }
+        if (izvor.Vrsta == Vrsta.Jingl) return;
 
         string folder = Directory.Exists(izvor.Folder) ? izvor.Folder : Path.GetDirectoryName(izabrani[0].Putanja)!;
         string naziv = izabrani.Count == 1 ? izabrani[0].Naslov : Path.GetFileName(folder);

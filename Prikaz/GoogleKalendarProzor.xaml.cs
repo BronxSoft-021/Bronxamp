@@ -57,30 +57,9 @@ public partial class GoogleKalendarProzor : Window
         await Ucitaj(() => GoogleIcal.Ucitaj(adresa, _datum, _zatvoren.Token));
     }
 
-    private async void NaGoogle(object sender, RoutedEventArgs e)
-    {
-        var izbor = new OpenFileDialog { Title = Rec.T("Izaberi Google OAuth datoteku za Desktop app"),
-            Filter = "Google OAuth JSON (*.json)|*.json" };
-        if (izbor.ShowDialog(this) != true) return;
-        await Ucitaj(async () =>
-        {
-            using var rok = CancellationTokenSource.CreateLinkedTokenSource(_zatvoren.Token);
-            rok.CancelAfter(TimeSpan.FromMinutes(3));
-            Stanje.Text = Rec.T("Dovrši prijavu u pregledaču.");
-            return await GoogleKalendar.Ucitaj(izbor.FileName, _datum, rok.Token);
-        });
-    }
-
-    private async void NaDatoteku(object sender, RoutedEventArgs e)
-    {
-        var izbor = new OpenFileDialog { Title = Rec.T("Učitaj probni raspored"), Filter = "JSON (*.json)|*.json" };
-        if (izbor.ShowDialog(this) != true) return;
-        await Ucitaj(async () => GoogleKalendar.Termini(await File.ReadAllTextAsync(izbor.FileName, _zatvoren.Token), _datum));
-    }
-
     private async Task<bool> Ucitaj(Func<Task<List<GoogleTermin>>> ucitaj)
     {
-        Google.IsEnabled = Datoteka.IsEnabled = PodesiKalendar.IsEnabled = Ical.IsEnabled = Primeni.IsEnabled = false;
+        PodesiKalendar.IsEnabled = Ical.IsEnabled = Primeni.IsEnabled = false;
         Lista.ItemsSource = null;
         _redovi = [];
         try
@@ -119,7 +98,7 @@ public partial class GoogleKalendarProzor : Window
         }
         finally
         {
-            Google.IsEnabled = Datoteka.IsEnabled = PodesiKalendar.IsEnabled = Ical.IsEnabled = true;
+            PodesiKalendar.IsEnabled = Ical.IsEnabled = true;
             Primeni.IsEnabled = _redovi.Count > 0;
         }
     }

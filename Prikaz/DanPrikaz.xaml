@@ -27,6 +27,11 @@
                 <DataTrigger Binding="{Binding Tekuca}" Value="True">
                     <Setter Property="Background" Value="#3A2E1A" />
                 </DataTrigger>
+                <DataTrigger Binding="{Binding JeRupa}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource Upozorenje}" />
+                    <Setter Property="Background" Value="#2E2A1E" />
+                    <Setter Property="ToolTip" Value="{p:Prevod Prevuci jingl ili pesmu na ovaj red da popuniš rupu.}" />
+                </DataTrigger>
             </Style.Triggers>
         </Style>
 
@@ -290,10 +295,16 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <ItemsControl ItemsSource="{Binding Problemi}">
+                            <ItemsControl ItemsSource="{Binding SemaforStavke}" Margin="0,4,0,0">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding}" Foreground="{StaticResource Tekst}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        <DockPanel Margin="0,3,0,0">
+                                            <Button DockPanel.Dock="Right" Content="OK" Style="{StaticResource Dugme}" Padding="14,3" FontSize="12.5" Margin="12,0,0,0"
+                                                    VerticalAlignment="Center" IsEnabled="{Binding JeNapomena}" ToolTipService.ShowOnDisabled="True"
+                                                    Command="{Binding DataContext.PotvrdiStavkuCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}" ToolTip="{p:Prevod 'OK sklanja napomenu. Kad fali pesama, red nestaje sam čim se popuni.'}" />
+                                            <TextBlock Text="{Binding Tekst}" Foreground="{StaticResource Tekst}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                        </DockPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -548,13 +559,16 @@
         <!-- Dan -->
         <Grid Grid.Row="1" Visibility="{Binding NaPripremi, Converter={StaticResource BoolUVidljivost}}">
             <DockPanel x:Name="RadniRaspored" Visibility="Collapsed">
-                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-                    <Button x:Name="DugmePanelIzvora" Content="{p:Prevod Skupi izvore}" Style="{StaticResource Dugme}" Click="NaPanelIzvora" Margin="0,0,8,0" />
-                    <Button Content="{p:Prevod Nazad na pripremu}" Style="{StaticResource Dugme}" Click="NaZatvoriIzvore" Margin="0,0,8,0" />
-                    <TextBlock Text="{Binding IzabranDan.Naziv}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                    <Button Content="{p:Prevod Uvoz iz Google kalendara}" Style="{StaticResource Dugme}" Click="NaGoogleKalendar" Margin="0,0,8,0" />
-                    <Button Content="{p:Prevod Celodnevna šema}" Style="{StaticResource Dugme}" Click="NaCelodnevnuSemu" />
-                </WrapPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="True">
+                    <Button x:Name="DugmeNazadIzIzvora" DockPanel.Dock="Left" Content="{p:Prevod ← Nazad}" Style="{StaticResource Dugme}" Click="NaZatvoriIzvore" Padding="12,5"
+                            ToolTip="{p:Prevod Nazad na pripremu}" />
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="DugmePanelIzvora" Content="{p:Prevod Skupi izvore}" Style="{StaticResource DugmeVeze}" Click="NaPanelIzvora" />
+                        <Button Content="{p:Prevod Google kalendar}" Style="{StaticResource DugmeVeze}" Click="NaGoogleKalendar" ToolTip="{p:Prevod Uvoz iz Google kalendara}" />
+                        <Button Content="{p:Prevod Celodnevna šema}" Style="{StaticResource DugmeVeze}" Click="NaCelodnevnuSemu" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding IzabranDan.Naziv}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </DockPanel>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition x:Name="KolonaIzvora" Width="1.1*" MinWidth="205" />
@@ -568,14 +582,15 @@
                         <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                             <TextBlock x:Name="MestoUbacivanja" Foreground="{StaticResource Mutan}" TextWrapping="Wrap" />
                             <TextBlock x:Name="IshodUbacivanja" Foreground="{StaticResource Akcenat}" TextWrapping="Wrap" />
-                            <WrapPanel Margin="0,8,0,0">
-                                <Button x:Name="UbaciPre" Tag="pre" Content="{p:Prevod Ubaci pre reda}" Style="{StaticResource Dugme}" Click="NaUbaciIzIzvora" Margin="0,0,6,4" />
-                                <Button x:Name="UbaciPosle" Content="{p:Prevod Ubaci posle reda}" Style="{StaticResource DugmeGlavno}" Click="NaUbaciIzIzvora" Margin="0,0,6,4" />
-                                <Button x:Name="UbaciNaKraj" Tag="kraj" Content="{p:Prevod Dodaj na kraj}" Style="{StaticResource Dugme}" Click="NaUbaciIzIzvora" Margin="0,0,0,4" />
+                            <WrapPanel Margin="0,8,0,0" HorizontalAlignment="Right">
+                                <Button x:Name="UbaciNaKraj" Tag="kraj" Content="{p:Prevod Dodaj na kraj}" Style="{StaticResource DugmeVeze}" Click="NaUbaciIzIzvora" Margin="0,0,6,4" />
+                                <Button x:Name="UbaciPre" Tag="pre" Content="{p:Prevod Ubaci pre izabranog}" Style="{StaticResource Dugme}" Click="NaUbaciIzIzvora" Margin="0,0,6,4" />
+                                <Button x:Name="UbaciPosle" Content="{p:Prevod Ubaci posle izabranog}" Style="{StaticResource DugmeGlavno}" Click="NaUbaciIzIzvora" Margin="0,0,0,4" />
                             </WrapPanel>
                         </StackPanel>
-                        <ListView x:Name="RadnaLista" ItemsSource="{Binding Stavke}" Style="{StaticResource ListaKolona}" ItemContainerStyle="{StaticResource RedDana}"
-                                  SelectionMode="Single" SelectionChanged="NaRadniRed">
+                        <ListView x:Name="RadnaLista" ItemsSource="{Binding RadneStavke}" Style="{StaticResource ListaKolona}" ItemContainerStyle="{StaticResource RedDana}"
+                                  SelectionMode="Single" SelectionChanged="NaRadniRed" AllowDrop="True"
+                                  DragOver="NaPrevlacenjeUSemu" DragLeave="NaNapustanjeSeme" Drop="NaSpustanjeUSemu">
                             <ListView.View>
                                 <GridView AllowsColumnReorder="False" ColumnHeaderContainerStyle="{StaticResource ZaglavljeKolone}">
                                     <GridViewColumn Header="#" Width="35" DisplayMemberBinding="{Binding RedniBroj}" />
@@ -607,16 +622,6 @@
                                Visibility="{Binding OpisDana, Converter={StaticResource Ima}}" />
                 </StackPanel>
             </DockPanel>
-            <Border Grid.Row="1" Background="#2E2A22" BorderBrush="{StaticResource Upozorenje}" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,8,10"
-                    Visibility="{Binding Problemi.Count, Converter={StaticResource Ima}}">
-                <ItemsControl ItemsSource="{Binding Problemi}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding}" Foreground="{StaticResource Tekst}" FontSize="13" TextWrapping="Wrap" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </Border>
             <ListView x:Name="ListaDana" Grid.Row="2" Style="{StaticResource ListaKolona}" ItemsSource="{Binding Stavke}" ItemContainerStyle="{StaticResource RedDana}" SelectionMode="Extended"
                       AllowDrop="True" PreviewMouseLeftButtonDown="NaPocetakPrevlacenja" PreviewMouseMove="NaPrevlacenje" Drop="NaSpustanje"
                       PreviewMouseRightButtonUp="NaDesniKlik" PreviewKeyDown="NaTasterDana">
@@ -645,6 +650,9 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
             <StackPanel Margin="0,0,8,10">
+                <Button Content="← Nazad na Sastavi dan" Command="{Binding NazadNaPripremuCommand}" Style="{StaticResource Dugme}"
+                        HorizontalAlignment="Left" Margin="0,0,0,10" Padding="12,5"
+                        Visibility="{Binding JingloviIzPripreme, Converter={StaticResource BoolUVidljivost}}" />
                 <DockPanel Margin="0,0,0,8">
                     <Button DockPanel.Dock="Right" Content="Izaberi folder sa jinglovima" Style="{StaticResource Dugme}"
                             Click="NaFolderJinglovi" Margin="8,0,0,0" />

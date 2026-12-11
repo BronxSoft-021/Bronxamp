@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using Bronxamp.Podaci;
@@ -12,6 +13,32 @@ namespace Bronxamp.Prikaz;
 public sealed record VrstaIzbor(VrstaJingla Vrsta, string Naziv)
 {
     public override string ToString() => Naziv;
+}
+
+/// <summary>What is dragged from the sources onto the schedule.</summary>
+public sealed record PrevuceniFajlovi(IReadOnlyList<FajlDana> Fajlovi, VrstaStavke Vrsta);
+
+/// <summary>The orange line that shows where a dragged jingle or song will land.</summary>
+public sealed class LinijaUbacivanja(UIElement lista) : System.Windows.Documents.Adorner(lista)
+{
+    private static readonly System.Windows.Media.Brush Boja = Zamrznuta(new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF0, 0x77, 0x2F)));
+    private double _y;
+
+    public void Pomeri(double y)
+    {
+        if (Math.Abs(y - _y) < 0.5) return;
+        _y = y;
+        InvalidateVisual();
+    }
+
+    protected override void OnRender(System.Windows.Media.DrawingContext dc) =>
+        dc.DrawRoundedRectangle(Boja, null, new Rect(4, _y - 1.5, Math.Max(0, AdornedElement.RenderSize.Width - 8), 3), 1.5, 1.5);
+
+    private static System.Windows.Media.Brush Zamrznuta(System.Windows.Media.SolidColorBrush cetka)
+    {
+        cetka.Freeze();
+        return cetka;
+    }
 }
 
 public partial class DanPrikaz : UserControl
@@ -220,7 +247,9 @@ public partial class DanPrikaz : UserControl
 
     private void NaOznakeJinglova(object sender, RoutedEventArgs e)
     {
-        if (Strana is { } strana) strana.Tab = TabDana.Jinglovi;
+        if (Strana is not { } strana) return;
+        strana.Tab = TabDana.Jinglovi;
+        strana.JingloviIzPripreme = true;
     }
 
     /// <summary>A folder or a file dragged in from Explorer joins the day, as "+ Dodaj" would add it.</summary>
@@ -309,23 +338,93 @@ public partial class DanPrikaz : UserControl
     {
         if (UbaciPre == null || IzvoriRadnogRasporeda?.Content is not IzvoriDanaPrikaz izvori) return;
         bool imaPesama = izvori.OznacenePesme.Count > 0;
-        var red = RadnaLista.SelectedItem as DanRed;
-        UbaciPre.IsEnabled = UbaciPosle.IsEnabled = imaPesama && red != null;
+        var izabran = RadnaLista.SelectedItem;
+        UbaciPre.IsEnabled = UbaciPosle.IsEnabled = imaPesama && izabran != null;
         UbaciNaKraj.IsEnabled = imaPesama;
-        MestoUbacivanja.Text = red == null ? Rec.T("Označi red u šemi ili dodaj pesme na kraj.")
-            : Rec.T("Red {0} · {1}", red.RedniBroj, red.Ceo);
+        MestoUbacivanja.Text = izabran switch
+        {
+            DanRed red => Rec.T("Red {0} · {1}", red.RedniBroj, red.Ceo),
+            RupaRed rupa => rupa.Ceo.Trim(),
+            _ => Rec.T("Prevuci jingl ili pesmu na mesto u šemi, ili označi red pa klikni Ubaci."),
+        };
     }
 
     private void NaUbaciIzIzvora(object sender, RoutedEventArgs e)
     {
-        if (Strana is not { } strana || IzvoriRadnogRasporeda.Content is not IzvoriDanaPrikaz izvori
-            || sender is not Button dugme) return;
-        var red = (string?)dugme.Tag == "kraj" ? null : RadnaLista.SelectedItem as DanRed;
-        var pesme = izvori.OznacenePesme;
-        bool uspelo = strana.UbaciOznacenePesme(red, (string?)dugme.Tag == "pre", pesme);
-        IshodUbacivanja.Text = uspelo ? Rec.T("Dodato pesama: {0}", pesme.Count)
-            : Rec.T("Ubacivanje nije moguće. Proveri fajlove i izaberi mesto između celih stavki.");
+        if (IzvoriRadnogRasporeda.Content is not IzvoriDanaPrikaz izvori || sender is not Button dugme) return;
+        var izabran = (string?)dugme.Tag == "kraj" ? null : RadnaLista.SelectedItem;
+        Ubaci(izabran, (string?)dugme.Tag == "pre", izvori.OznacenePesme, izvori.VrstaOznacenih);
+    }
+
+    /// <summary>Puts files before or after a row of the schedule; a hole row means "into the hole".</summary>
+    private void Ubaci(object? gde, bool pre, IReadOnlyList<FajlDana> fajlovi, VrstaStavke vrsta)
+    {
+        if (Strana is not { } strana || fajlovi.Count == 0) return;
+        var (oslonac, ispred) = gde switch
+        {
+            RupaRed rupa => (rupa.Sledeci, rupa.Sledeci != null),
+            DanRed red => (red, pre),
+            _ => ((DanRed?)null, false),
+        };
+        bool uspelo = strana.UbaciOznacenePesme(oslonac, ispred, fajlovi, vrsta);
+        IshodUbacivanja.Text = !uspelo ? Rec.T("Ubacivanje nije moguće. Proveri fajlove i izaberi mesto između celih stavki.")
+            : vrsta == VrstaStavke.Pesma ? Rec.T("Dodato pesama: {0}", fajlovi.Count) : Rec.T("Dodato jinglova: {0}", fajlovi.Count);
         OsveziUbacivanje();
+    }
+
+    private LinijaUbacivanja? _linija;
+
+    /// <summary>Where a drop lands: the row under the mouse, before it in its upper half, after it in the lower.</summary>
+    private (object? Gde, bool Pre, double Y) MestoSpustanja(DragEventArgs e)
+    {
+        var tacka = e.GetPosition(RadnaLista);
+        if (RadnaLista.InputHitTest(tacka) is DependencyObject pogodak
+            && ItemsControl.ContainerFromElement(RadnaLista, pogodak) is ListViewItem red)
+        {
+            var gornji = red.TranslatePoint(new Point(0, 0), RadnaLista).Y;
+            bool pre = red.Content is RupaRed || tacka.Y < gornji + red.ActualHeight / 2;
+            return (red.Content, pre, pre ? gornji : gornji + red.ActualHeight);
+        }
+        var poslednji = RadnaLista.Items.Count > 0 ? RadnaLista.ItemContainerGenerator.ContainerFromIndex(RadnaLista.Items.Count - 1) as ListViewItem : null;
+        double y = poslednji != null ? poslednji.TranslatePoint(new Point(0, poslednji.ActualHeight), RadnaLista).Y : 30;
+        return (null, false, y);
+    }
+
+    private void NaPrevlacenjeUSemu(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(typeof(PrevuceniFajlovi)) || Strana is not { MozeIzmena: true })
+        {
+            e.Effects = DragDropEffects.None;
+            e.Handled = true;
+            return;
+        }
+        e.Effects = DragDropEffects.Copy;
+        e.Handled = true;
+        var (_, _, y) = MestoSpustanja(e);
+        if (_linija == null && AdornerLayer.GetAdornerLayer(RadnaLista) is { } sloj)
+        {
+            _linija = new LinijaUbacivanja(RadnaLista);
+            sloj.Add(_linija);
+        }
+        _linija?.Pomeri(y);
+    }
+
+    private void NaNapustanjeSeme(object sender, DragEventArgs e) => SkloniLiniju();
+
+    private void SkloniLiniju()
+    {
+        if (_linija == null) return;
+        AdornerLayer.GetAdornerLayer(RadnaLista)?.Remove(_linija);
+        _linija = null;
+    }
+
+    private void NaSpustanjeUSemu(object sender, DragEventArgs e)
+    {
+        SkloniLiniju();
+        if (e.Data.GetData(typeof(PrevuceniFajlovi)) is not PrevuceniFajlovi prevuceno) return;
+        var (gde, pre, _) = MestoSpustanja(e);
+        Ubaci(gde, pre, prevuceno.Fajlovi, prevuceno.Vrsta);
+        e.Handled = true;
     }
 
     private void NaDodajEmisiju(object sender, RoutedEventArgs e)

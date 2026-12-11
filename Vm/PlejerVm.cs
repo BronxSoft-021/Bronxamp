@@ -832,7 +832,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     private bool PoveziStream()
     {
         var (host, port, mount, korisnik, lozinka) = ParametriEmitovanja();
-        bool ok = _stream.Povezi(host, port, mount, korisnik, lozinka, _podesavanja.StreamKbps, ImePrograma);
+        bool ok = _stream.Povezi(host, port, mount, korisnik, lozinka, _podesavanja.StreamKbps, ImePrograma, _podesavanja.StreamHz);
         if (ok && Tekuca is { } pesma) _stream.NaslovPesme(pesma.Izvodjac, pesma.Naslov);
         OsveziEmitovanje();
         return ok;
@@ -915,7 +915,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
 
     private (bool Uspelo, string Poruka) TestirajStanicu(string host, int port, string mount, string korisnik, string lozinka)
     {
-        var greska = _stream.TestirajVezu(host, port, mount, korisnik, lozinka, _podesavanja.StreamKbps, ImePrograma);
+        var greska = _stream.TestirajVezu(host, port, mount, korisnik, lozinka, _podesavanja.StreamKbps, ImePrograma, _podesavanja.StreamHz);
         return greska == ManagedBass.Errors.OK
             ? (true, Rec.T("Veza sa serverom je uspostavljena."))
             : (false, Rec.T("Veza nije uspela: {0}", greska));

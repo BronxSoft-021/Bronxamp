@@ -937,6 +937,93 @@ public static class EkranTest
         Spisak.Tvrdi(!vm.Plejer.Svira && vm.Plejer.StatusEmitovanja is "Nije povezan" or "Not connected", "posle tona veza se zatvori");
     }
 
+    /// <summary>The light with an OK per line, the holes as rows of the schedule, and the jingle sources next to it.</summary>
+    private static async Task ProveriSemaforIIzvore(Window prozor, string folder, DanStrana dan)
+    {
+        // Every line of the light has its own OK: a note goes away with it, a shortage only when filled.
+        Spisak.Tvrdi(dan.SemaforStavke.Count == dan.Problemi.Count, "semafor ne nabraja sve probleme");
+        Spisak.Tvrdi(dan.SemaforStavke.All(s => s.JeNapomena == DanStrana.JeNapomena(s.Tekst)), "OK samo uz napomene");
+        // A day without a hole gets one for the check: a song before a hit goes out, and comes back at the end.
+        DanRed? izbacena = null, posleIzbacene = null;
+        if (!dan.RadneStavke.OfType<RupaRed>().Any())
+        {
+            int i = Enumerable.Range(1, dan.Stavke.Count - 2).FirstOrDefault(k => dan.Stavke[k].Vrsta == VrstaStavke.Pesma
+                && dan.Stavke[k + 1].Stavka.Zadato != null && dan.Stavke[k + 1].Vrsta != VrstaStavke.Pesma);
+            if (i > 0)
+            {
+                izbacena = dan.Stavke[i];
+                posleIzbacene = dan.Stavke[i + 1];
+                dan.UkloniVise([izbacena]);
+            }
+        }
+        var rupe = dan.RadneStavke.OfType<RupaRed>().ToList();
+
+        var danPrikaz = Nadji<DanPrikaz>(prozor)!;
+        if (Nadji<Expander>((Border)danPrikaz.FindName("Semafor")) is { } semafor) semafor.IsExpanded = true;
+        ((ScrollViewer)danPrikaz.FindName("Priprema")).ScrollToVerticalOffset(0);
+        await Task.Delay(400);
+        Slikaj((FrameworkElement)prozor.Content, Path.Combine(folder, "71a_semafor.png"));
+        if (dan.SemaforStavke.FirstOrDefault(s => s.JeNapomena) is { } napomena)
+        {
+            int pre = dan.SemaforStavke.Count;
+            dan.PotvrdiStavkuCommand.Execute(napomena);
+            Spisak.Tvrdi(dan.SemaforStavke.Count == pre - 1 && !dan.SemaforStavke.Contains(napomena), "OK ne sklanja napomenu");
+        }
+        Console.WriteLine($"rupa u šemi: {rupe.Count}, fali u semaforu: {dan.SemaforStavke.Count(s => s.Tekst.StartsWith("Fali pesama"))}");
+        Spisak.Tvrdi(rupe.Count == dan.Problemi.Count(p => p.StartsWith("Fali pesama")), "svaka rupa ima svoj red u šemi");
+        Spisak.Tvrdi(dan.RadneStavke.OfType<DanRed>().SequenceEqual(dan.Stavke), "šema i dan nisu isti");
+
+        // Sources next to the schedule, on the jingles: the ones already in the day are marked.
+        Klikni((Button)danPrikaz.FindName("DugmeIzvoriDana"));
+        prozor.UpdateLayout();
+        var izvoriDana = (IzvoriDanaPrikaz)((ContentControl)danPrikaz.FindName("IzvoriRadnogRasporeda")).Content;
+        var stabloIzvora = (TreeView)izvoriDana.FindName("Folderi");
+        await Cekaj(() => stabloIzvora.Items.Count > 1);
+        ((TreeViewItem)stabloIzvora.Items[1]).IsSelected = true;
+        var spisakIzvora = (ListView)izvoriDana.FindName("Pesme");
+        await Cekaj(() => spisakIzvora.Items.Count > 0, 20000);
+        await Task.Delay(400);
+        Console.WriteLine($"jinglova u izvorima: {spisakIzvora.Items.Count}");
+        if (rupe.Count > 0) ((ListView)danPrikaz.FindName("RadnaLista")).ScrollIntoView(rupe[0]);
+        await Task.Delay(300);
+        Slikaj((FrameworkElement)prozor.Content, Path.Combine(folder, "71e_izvori_jinglovi.png"));
+
+        // A jingle dragged with the mouse onto the hole row: it lands in front of the row after the hole, the hole
+        // shrinks, and taking it out brings it back.
+        if (rupe.Count > 0)
+        {
+            var radna = (ListView)danPrikaz.FindName("RadnaLista");
+            radna.ScrollIntoView(rupe[0]);
+            await Task.Delay(400);
+            var redRupe = (ListViewItem)radna.ItemContainerGenerator.ContainerFromItem(rupe[0]);
+            var uDanu = dan.Stavke.Select(r => r.Stavka.Fajl.Putanja).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var redJingla = Svi<ListViewItem>(spisakIzvora).Where(r => r.IsVisible)
+                .OrderBy(r => r.TransformToAncestor(prozor).Transform(new Point()).Y)
+                .First(r => r.Content.GetType().GetProperty("Fajl")?.GetValue(r.Content) is FajlDana f && !uDanu.Contains(f.Putanja));
+            var slobodan = (FajlDana)redJingla.Content.GetType().GetProperty("Fajl")!.GetValue(redJingla.Content)!;
+            int bilo = dan.Stavke.Count;
+            var odJ = redJingla.TransformToAncestor(prozor).Transform(new Point(90, redJingla.ActualHeight / 2));
+            var doJ = redRupe.TransformToAncestor(prozor).Transform(new Point(160, redRupe.ActualHeight / 2));
+            await PrevuciUPozadini(prozor, odJ, doJ);
+            await Task.Delay(500);
+            var ubacen = dan.Stavke.SingleOrDefault(r => r.Stavka.Fajl.Putanja == slobodan.Putanja);
+            Spisak.Tvrdi(ubacen != null, "prevučen jingl nije u šemi");
+            Spisak.Tvrdi(rupe[0].Sledeci == null || dan.Stavke.IndexOf(ubacen!) == dan.Stavke.IndexOf(rupe[0].Sledeci) - 1,
+                "prevučen jingl nije pao u rupu");
+            Spisak.Tvrdi(dan.Stavke.Count == bilo + 1 && ubacen.JeJingl, "ubačen jingl nije jingl");
+            Spisak.Tvrdi(!dan.RadneStavke.Contains(rupe[0]), "rupa se nije promenila posle jingla");
+            await Task.Delay(300);
+            Slikaj((FrameworkElement)prozor.Content, Path.Combine(folder, "71f_jingl_u_rupi.png"));
+            dan.UkloniVise([ubacen]);
+            Spisak.Tvrdi(dan.Stavke.Count == bilo, "jingl nije izbačen");
+        }
+        if (izbacena != null)
+            Spisak.Tvrdi(dan.UbaciOznacenePesme(posleIzbacene, true, [izbacena.Stavka.Fajl]) && !dan.RadneStavke.OfType<RupaRed>().Any(),
+                "vraćena pesma ne zatvara rupu");
+        Klikni((Button)danPrikaz.FindName("DugmeNazadIzIzvora"));
+        await Task.Delay(300);
+    }
+
     private static async Task ProveriDan(GlavniVm vm, Window prozor, string folder)
     {
         vm.OtvoriSastaviDan();
@@ -944,6 +1031,28 @@ public static class EkranTest
         await Task.Delay(1200);
         Console.WriteLine($"plejlista {dan.Plejliste.Count}, jinglova {dan.Jinglovi.Count}: {dan.OpisJinglova}");
         Slikaj((FrameworkElement)prozor.Content, Path.Combine(folder, "70_priprema.png"));
+
+        // The menu follows the work, and the jingles opened from the preparation lead back to it.
+        Spisak.Tvrdi(vm.NavProgram.Select(n => n.Kljuc).SequenceEqual(["Sastavi dan", "Jinglovi", "U etru"]), "redosled menija");
+        dan.Tab = TabDana.Jinglovi;
+        dan.JingloviIzPripreme = true;
+        await Task.Delay(300);
+        Slikaj((FrameworkElement)prozor.Content, Path.Combine(folder, "70c_jinglovi_nazad.png"));
+        dan.NazadNaPripremuCommand.Execute(null);
+        Spisak.Tvrdi(dan.NaPripremi && !dan.JingloviIzPripreme, "Nazad sa Jinglova ne vraća na Sastavi dan");
+        Spisak.Tvrdi(DanStrana.JeNapomena("Hit dana u 11:00 pada u emisiju, pa ide posle nje, u 11:02.")
+            && !DanStrana.JeNapomena("Fali pesama za 3 min do 11:00."), "napomena ili manjak");
+        await Task.Delay(300);
+
+        // A day that is already in the schedule (every block with its time): the light, the holes and the sources.
+        if (dan.Plejliste.Count < 5 && dan.Emisije.Count >= 3)
+        {
+            await dan.Slozi();
+            await Task.Delay(700);
+            Console.WriteLine($"složen raspored: {dan.Stavke.Count} stavki, {dan.Semafor} - {dan.NaslovSemafora}");
+            foreach (var p in dan.Problemi) Console.WriteLine("  problem: " + p);
+            await ProveriSemaforIIzvore(prozor, folder, dan);
+        }
 
         // The user's own folder comes and goes with the days, so this part runs only when a day is prepared there.
         if (dan.Plejliste.Count >= 5)
@@ -1030,6 +1139,8 @@ public static class EkranTest
             await Task.Delay(400);
             Slikaj((FrameworkElement)prozor.Content, Path.Combine(folder, "71d_pokreni.png"));
             priprema.ScrollToVerticalOffset(0);
+
+            await ProveriSemaforIIzvore(prozor, folder, dan);
             dan.Tab = TabDana.Dan;
             await Task.Delay(500);
             var pustenih = dan.Stavke.Where(r => r.Stavka.Vrsta is VrstaStavke.Jingl or VrstaStavke.JinglHit).Select(r => r.Stavka.Fajl.Putanja).ToList();
