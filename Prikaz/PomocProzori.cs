@@ -3,6 +3,9 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Input;
+using System.Text.RegularExpressions;
+using Bronxamp.Podaci;
 
 namespace Bronxamp.Prikaz;
 
@@ -119,7 +122,16 @@ public sealed class PomocProzor : TamniDijalog
     [
         ("Sastavi dan",
         [
+            "U istom prozoru otvori Sastavi dan → Dodaj sa diska. Levo biraš folder, jinglove, hit dana ili emisije. Desno je programska šema. Bez Google naloga sve možeš da sastaviš ručno.",
+            "Označi pesme levo i proveri zbir trajanja. Klik na trougao preslušava pesmu na slušalicama. Desno izaberi red i klikni Ubaci pre reda ili Ubaci posle reda. Dodaj na kraj radi i kad je šema prazna.",
+            "Pregradu između izvora i šeme možeš da pomeraš. Skupi izvore daje šemi više prostora. Nazad na pripremu vraća pregled dana. Bočni meni se sklapa zasebnim dugmetom na vrhu i pamti svoj položaj.",
+            "Folder emisija biraš u panelu Izvori. Snimljenu emisiju zakaži tako što označiš njene fajlove, uneseš početak i potvrdiš Dodaj kao emisiju. Pusti celo čuva album ili koncert u komadu.",
             "Tri koraka, odozgo nadole: 1. hit dana, 2. šta ide danas, 3. Pokreni dan. Dan se slaže sam čim nešto promeniš, nema dugmeta „Složi“.",
+            "Izaberi datum, hit dana i gotovu govornu emisiju. Pri prvom povezivanju unesi privatnu iCal adresu u Podešavanja → Opšte i sačuvaj. Klikni Uvoz iz Google kalendara pored datuma da odmah učitaš termine za taj dan.",
+            "Proveri predložene foldere, ručno izaberi izvor kad nema jasnog poklapanja i potvrdi označene termine. Ručni izbor pripada tom datumu. Uvoz preskače početke koji su već zauzeti.",
+            "Za album ili koncert iz foldera uključi Pusti celo. Vesti i hit koji dospeju tokom tog sadržaja čekaju kraj. Kad čekaju oba, idu prvo vesti pa hit.",
+            "U delu Podesi vesti izaberi snimak za taj dan. Upiši pojedinačne sate zarezima ili raspon, na primer 10:00–16:00. Za vesti neposredno pre hita označi Pre hita dana i navedi sate hitova koje želiš.",
+            "Celodnevna šema prikazuje planirani početak, početak po šemi i kraj termina. Kad fali muzike izaberi kandidate za dopunu, proveri predlog i potvrdi dodavanje.",
             "Semafor na vrhu: zeleno znači da je sve spremno, a žuto nabraja šta treba srediti.",
             "Vreme može da stoji u imenu foldera ili fajla: „20.00 Koncertacija“, „9:05 Alternative“ ili „23h Laku noć“. Program ga upiše sam. Folder sa datumom („14-11-2026 20.00 Koncertacija“) ide samo tog dana.",
             "Ako je u korenu foldera sa šemom jedan mp3 bez vremena u imenu, on je hit dana. Folder ili fajl se dodaje i prevlačenjem iz Explorer-a na Sastavi dan.",
@@ -157,6 +169,16 @@ public sealed class PomocProzor : TamniDijalog
             "Dok dan traje ili je emitovanje uključeno, X ne gasi program nego ga spusti na traku zadataka, da se etar ne prekine slučajnim klikom. Za izlaz prvo zaustavi dan i prekini emitovanje.",
             "U ponoć program sam prekine emitovanje: poslednja pesma dana sme da se završi, a onda na serveru nastavlja njegov Auto DJ. U traci tada piše „Prekinuto u ponoć“, a ujutru uključi emitovanje pre početka dana.",
             "Lozinka za Zeno je šifrovana za tvoj Windows nalog i ne vidi se u fajlovima programa.",
+        ]),
+        ("Rešavanje problema",
+        [
+            "Google kalendar se ne učitava. U Podešavanja → Opšte proveri privatnu iCal adresu, klikni Test veze i sačuvaj. Zatim proveri datum pored dugmeta Uvoz iz Google kalendara. Ako se naziv ne poklapa sa folderom, ručno izaberi izvor u pregledu uvoza.",
+            "Ne čujem slušalice ili preslušavanje ide na zvučnike. U Podešavanja → Zvuk izaberi zaseban izlaz za preslušavanje, pa proveri na koju su fizičku utičnicu povezane slušalice. Dugme za preslušavanje u Izvorima ostavlja glavni izlaz da svira.",
+            "Nema zvuka na zvučnicima. Proveri glavni izlaz u Podešavanja → Zvuk, jačinu plejera i da li je pesma pauzirana. Ako čuješ samo na slušalicama, proveri koji je uređaj izabran za glavni izlaz.",
+            "Fali muzike u šemi. U Celodnevna šema izaberi blok sa upozorenjem i predloži dopunu, ili kroz Dodaj sa diska ručno ubaci pesme pre ili posle reda. Proveri početak sledećeg termina nakon izmene.",
+            "Vesti ili hit kasne. Ako album, koncert ili emisija ide u celosti, čekaju kraj. Kad čekaju oba, prvo idu vesti. Zakazane sate vesti proveri pod Podesi vesti za izabrani datum.",
+            "Strim nema zvuk. U Podešavanja → Emitovanje upotrebi Test veze, pa proveri javnu adresu strima opcijom za proveru zvuka kod slušaoca. Veza sa serverom i zvuk na adresi slušaoca proveravaju se odvojeno.",
+            "Nestali su folderi ili su podešavanja prazna. Proveri da li si otvorio Bronxamp Proba ili redovnu betu. Oni koriste odvojene profile. Ako je folder na spoljašnjem disku, proveri da li je disk povezan.",
         ]),
         ("Prvi koraci",
         [
@@ -266,6 +288,8 @@ public sealed class PomocProzor : TamniDijalog
     public static (string Naslov, string[] Stavke)[] Teme => Rec.EngleskiJezik ? PomocEngleski.Teme : TemeSr;
 
     private readonly List<Button> _dugmad = [];
+    private readonly TextBox _pretraga = new() { Name = "PretragaPomoci", Margin = new Thickness(10, 0, 8, 12), Padding = new Thickness(8, 6, 8, 6) };
+    private int _aktivnaTema;
     private readonly StackPanel _tekst = new() { Margin = new Thickness(24, 20, 24, 20) };
     private readonly ScrollViewer _klizac = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
@@ -275,6 +299,14 @@ public sealed class PomocProzor : TamniDijalog
         var naslov = Tekst("Pomoć", 19, bold: true);
         naslov.Margin = new Thickness(10, 0, 0, 12);
         meni.Children.Add(naslov);
+        var oznakaPretrage = Tekst(Rec.T("Pretraži pomoć"), 13);
+        oznakaPretrage.Margin = new Thickness(10, 0, 8, 5);
+        meni.Children.Add(oznakaPretrage);
+        _pretraga.Style = (Style)Application.Current.FindResource("PoljeZaUnos");
+        System.Windows.Automation.AutomationProperties.SetName(_pretraga, Rec.T("Pretraži pomoć"));
+        _pretraga.TextChanged += (_, _) => PrikaziRezultate();
+        meni.Children.Add(_pretraga);
+        PreviewKeyDown += NaPrecicuPomoci;
         for (int i = 0; i < Teme.Length; i++)
         {
             int tema = i;
@@ -287,7 +319,7 @@ public sealed class PomocProzor : TamniDijalog
         var levo = new Border
         {
             Background = (Brush)Application.Current.FindResource("Pozadina"),
-            Child = meni,
+            Child = new ScrollViewer { Content = meni, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
         };
 
         _klizac.Content = _tekst;
@@ -295,7 +327,7 @@ public sealed class PomocProzor : TamniDijalog
         var zatvori = DugmeZatvori();
         Grid.SetColumn(zatvori, 1);
 
-        var sve = new Grid { Height = 560 };
+        var sve = new Grid { Height = Math.Clamp(SystemParameters.WorkArea.Height - 40, 300, 560) };
         sve.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(240) });
         sve.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         sve.Children.Add(levo);
@@ -306,8 +338,88 @@ public sealed class PomocProzor : TamniDijalog
         Prikazi(0);
     }
 
+    private static readonly HashSet<string> CesteReci = new(StringComparer.Ordinal)
+    {
+        "a", "da", "i", "je", "kako", "mi", "ne", "se", "sta", "u", "za", "zasto",
+        "can", "do", "does", "how", "in", "is", "my", "not", "the", "to", "why",
+    };
+
+    private static string[] ReciUpita(string tekst) => Regex.Matches(Pretraga.Skini(tekst), "[a-z0-9]+")
+        .Select(m => m.Value).Distinct().ToArray();
+
+    public static IReadOnlyList<(int Tema, string Odlomak)> Pronadji(string upit)
+    {
+        var reci = ReciUpita(upit).Where(r => !CesteReci.Contains(r)).ToList();
+        if (reci.Count == 0) return [];
+        var pogodci = new List<(int Tema, string Odlomak, int Ocena)>();
+
+        for (int i = 0; i < Teme.Length; i++)
+        {
+            var (naslov, stavke) = Teme[i];
+            int naslovOcena = Oceni(ReciUpita(naslov), reci) * 2;
+            var najbolji = stavke.Select(tekst => (Tekst: tekst, Ocena: Oceni(ReciUpita(tekst), reci)))
+                .OrderByDescending(r => r.Ocena).First();
+            int ukupno = naslovOcena + najbolji.Ocena;
+            if (ukupno > 0) pogodci.Add((i, najbolji.Tekst, ukupno));
+        }
+        return pogodci.OrderByDescending(p => p.Ocena).Take(8).Select(p => (p.Tema, p.Odlomak)).ToList();
+    }
+
+    private static int Oceni(string[] tekst, IReadOnlyList<string> upit) => upit.Sum(trazeno =>
+        tekst.Contains(trazeno, StringComparer.Ordinal) ? 4
+            : trazeno.Length >= 4 && tekst.Any(rec => rec.StartsWith(trazeno, StringComparison.Ordinal)) ? 2 : 0);
+
+    private void NaPrecicuPomoci(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            _pretraga.Focus();
+            _pretraga.SelectAll();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && _pretraga.Text.Length > 0)
+        {
+            _pretraga.Clear();
+            e.Handled = true;
+        }
+    }
+
+    private void PrikaziRezultate()
+    {
+        if (string.IsNullOrWhiteSpace(_pretraga.Text))
+        {
+            Prikazi(_aktivnaTema);
+            return;
+        }
+
+        _tekst.Children.Clear();
+        var naslov = Tekst(Rec.T("Rezultati pretrage pomoći"), 19, bold: true);
+        naslov.Margin = new Thickness(0, 0, 32, 12);
+        _tekst.Children.Add(naslov);
+        var pogodci = Pronadji(_pretraga.Text);
+        if (pogodci.Count == 0)
+            _tekst.Children.Add(Tekst(Rec.T("Nema rezultata. Probaj kraći upit ili izaberi temu levo."), 14));
+        foreach (var (tema, odlomak) in pogodci)
+        {
+            var dugme = new Button
+            {
+                Content = Teme[tema].Naslov,
+                Style = (Style)Application.Current.FindResource("Dugme"),
+                HorizontalAlignment = HorizontalAlignment.Left,
+            };
+            dugme.Click += (_, _) => Prikazi(tema);
+            _tekst.Children.Add(dugme);
+            var opis = Tekst(odlomak, 14);
+            opis.Margin = new Thickness(0, 5, 0, 13);
+            _tekst.Children.Add(opis);
+        }
+        _klizac.ScrollToTop();
+    }
+
     public void Prikazi(int tema)
     {
+        _aktivnaTema = tema;
+        if (_pretraga.Text.Length > 0) _pretraga.Clear();
         for (int i = 0; i < _dugmad.Count; i++)
         {
             if (i == tema) _dugmad[i].Background = (Brush)Application.Current.FindResource("Povrsina");

@@ -3,7 +3,11 @@ using System.Text.Json.Serialization;
 
 namespace Bronxamp.Podaci;
 
-public sealed record ZapamcenaEmisija(string Vreme, string? Jingl, string? Kraj = null);
+public sealed record VestiZaDan(string Putanja, string Sati, bool PreHita);
+
+public sealed record TerminKalendaraZaDan(string Naziv, string Izvor, string Vreme, string Kraj, bool Cela, List<string>? Fajlovi = null);
+
+public sealed record ZapamcenaEmisija(string Vreme, string? Jingl, string? Kraj = null, bool Cela = false);
 public sealed record OporavakEmitovanja(DateTime Datum, CiljEmitovanja Cilj, string Host, int Port, string Mount, string Korisnik);
 
 /// <summary>
@@ -99,6 +103,8 @@ public sealed class Podesavanja
 
     /// <summary>By file name, so a jingle keeps its label if the folder moves.</summary>
     public Dictionary<string, VrstaJingla> OznakeJinglova { get; set; } = [];
+    public Dictionary<string, VestiZaDan> VestiPoDanu { get; set; } = [];
+    public Dictionary<string, List<TerminKalendaraZaDan>> KalendarPoDanu { get; set; } = [];
     public Dictionary<string, ZapamcenaEmisija> Emisije { get; set; } = [];
 
     public static IReadOnlyList<string> PodrazumevaneKolone { get; } = ["Izvodjac", "Naslov", "Trajanje"];
@@ -111,6 +117,8 @@ public sealed class Podesavanja
     public double? Gore { get; set; }
     public double Sirina { get; set; } = 1440;
     public double Visina { get; set; } = 860;
+    public string FolderEmisija { get; set; } = "";
+    public bool UzakMeni { get; set; }
     public bool Uvecan { get; set; }
 
     public static Podesavanja Ucitaj()

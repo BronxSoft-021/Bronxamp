@@ -51,9 +51,28 @@ zamena za RadioBOSS. Pouzdanost ide ispred izgleda: program ne sme da utihne.
 - Preslušavanje na slušalicama dok glavni izlaz svira.
 - Spektar po hercima (20 Hz - 20 kHz), merač nivoa, medijski tasteri i kontrole Windowsa.
 
+### Pomoć u programu
+
+Pritisni **F1** ili klikni **?** pri dnu bočnog menija. U polje **Pretraži pomoć** upiši, na primer, „ne čujem slušalice“, „Google kalendar“ ili „fali muzike“. Klik na rezultat otvara celu temu.
+
+### Ručna priprema dana
+
+1. U **Sastavi dan** izaberi datum i klikni **Dodaj sa diska**. Izvori i šema su na istom ekranu.
+2. U folderu označi pesme i proveri zbir trajanja. Dugme **▶** služi za preslušavanje na izlazu za slušalice.
+3. U šemi izaberi red i klikni **Ubaci pre reda** ili **Ubaci posle reda**. Za praznu šemu ili kraj liste koristi **Dodaj na kraj**.
+4. Iz panela **Izvori** možeš da postaviš hit dana, označiš vrstu jingla ili zakažeš snimljenu emisiju. Za album ili koncert označi **Pusti celo**.
+
+### Priprema dana iz Google kalendara
+
+1. U **Sastavi dan** izaberi datum i hit dana, pa dodaj gotovu govornu emisiju ako je ima.
+2. Pri prvom povezivanju nalepi privatnu iCal adresu u **Podešavanja → Opšte**. Po želji proveri vezu, pa klikni **Sačuvaj**. Zatim klikni **Uvoz iz Google kalendara** pored datuma. U Google kalendaru adresa je pod **Settings → Integrate calendar → Secret address in iCal format**. Bronxamp je šifrovano sačuva na računaru kad sačuvaš podešavanja.
+3. Proveri predloge foldera i potvrdi označene termine. Ako nema jasnog poklapanja, izaberi folder ručno za taj datum. Za album ili koncert označi **Pusti celo**.
+4. Po potrebi otvori **Podesi vesti**. Izaberi snimak i termine za taj datum. Možeš uneti listu sati ili raspon u koracima od dva sata. Uz **Pre hita dana** unosiš sate odabranih hitova. Ako album, koncert ili emisija još traje, zakazane vesti i hit čekaju kraj. Kad čekaju oba, prvo idu vesti.
+5. Otvori **Celodnevna šema**, proveri upozorenja i dopuni termine izabranim pesmama. Kad je sve spremno, klikni **Pokreni dan**.
+
 ### Preuzimanje
 
-- **Instalacija.** Pokreni `Bronxamp-0.103.93-Setup-win-x64.exe`. Instalira se za trenutni Windows nalog i dodaje Bronxamp u meni Start. Prečica na radnoj površini je izborna.
+- **Instalacija.** Pokreni `Bronxamp-<verzija>-Setup-win-x64.exe`. Instalira se za trenutni Windows nalog i dodaje Bronxamp u meni Start. Prečica na radnoj površini je izborna.
 - **Prenosiva verzija.** Raspakuj ceo ZIP i pokreni `Bronxamp.exe` iz raspakovanog foldera.
 - Oba paketa uključuju .NET. Instaliranu verziju možeš ukloniti kroz Windows podešavanja. Biblioteka i podešavanja ostaju sačuvani.
 
@@ -133,9 +152,28 @@ never go silent.
 - Pre-listening on headphones while the main output plays.
 - Spectrum by frequency (20 Hz - 20 kHz), level meter, media keys and Windows media controls.
 
+### In-app help
+
+Press **F1** or click **?** at the bottom of the sidebar. In **Search help**, type a problem such as “no sound”, “Google Calendar” or “not enough music”. Select a result to open its full topic.
+
+### Building a day manually
+
+1. In **Build the day**, choose a date and click **Add from disk**. Sources and the schedule share the same screen.
+2. Select songs and check their combined duration. Use **▶** to cue a song on the headphones output.
+3. Select a schedule row and click **Insert before row** or **Insert after row**. Use **Add at end** for an empty schedule or the end of the list.
+4. In **Sources**, set the hit, label a jingle or schedule a recording. Select **Play in full** for an album or concert.
+
+### Building a day from Google Calendar
+
+1. In **Build the day**, select a date and hit of the day. Add any recorded talk show.
+2. On first use, paste the private iCal address in **Settings → General**. You can test the connection before pressing **Save**. Click **Import from Google Calendar** next to the date. In Google Calendar, see **Settings → Integrate calendar → Secret address in iCal format**. Bronxamp stores it encrypted when you save Settings.
+3. Review suggested folders and add the selected slots. If a match is unclear, choose a folder for that date. Select **Play in full** for an album or concert.
+4. Open **Schedule news** if needed. Choose the recording and enter a list of times or a two-hour range for that date. In **Before the hit of the day** mode, enter the hit times. Pending news and the hit wait until a full-length show, album or concert ends. If both are due, news goes first.
+5. Review the **Full-day schedule** and add songs to fill any gaps. Use **Start the day** when ready.
+
 ### Download
 
-- **Installer.** Run `Bronxamp-0.103.93-Setup-win-x64.exe`. It installs for the current Windows account, adds a Start menu shortcut and offers an optional desktop shortcut.
+- **Installer.** Run `Bronxamp-<verzija>-Setup-win-x64.exe`. It installs for the current Windows account, adds a Start menu shortcut and offers an optional desktop shortcut.
 - **Portable build.** Extract the full ZIP and run `Bronxamp.exe` from the extracted folder.
 - Both packages include .NET. You can uninstall the installed build from Windows Settings. Your library and settings are retained.
 

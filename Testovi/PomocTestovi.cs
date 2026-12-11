@@ -35,6 +35,23 @@ public static class PomocTestovi
         return Task.CompletedTask;
     }
 
+    public static Task PretragaPomoci()
+    {
+        var pre = Rec.Jezik;
+        try
+        {
+            Rec.Jezik = "sr";
+            foreach (var upit in new[] { "ne cujem slusalice", "не чујем слушалице" })
+                Tvrdi(PomocProzor.Pronadji(upit).Any(r => r.Odlomak.StartsWith("Ne čujem slušalice")), upit);
+            Tvrdi(PomocProzor.Pronadji("ubaci pre reda").Any(r => r.Odlomak.Contains("Ubaci pre reda")), "ručno ubacivanje");
+            Rec.Jezik = "en";
+            Tvrdi(PomocProzor.Pronadji("Google Calendar will not load").Any(r => r.Odlomak.StartsWith("Google Calendar will not load")), "engleski upit");
+            Tvrdi(PomocProzor.Pronadji("zzxxzz").Count == 0, "upit bez rezultata");
+        }
+        finally { Rec.Jezik = pre; }
+        return Task.CompletedTask;
+    }
+
     /// <summary>„Pomoć“ is the title of the help window: it must become „Help“, not stay Serbian.</summary>
     public static Task NaslovPomoci()
     {

@@ -99,6 +99,201 @@ public static class EkranTest
         void Slika(string ime) => Slikaj(sadrzaj, Path.Combine(folder, ime + ".png"));
 
         var sat = Stopwatch.StartNew();
+        if (scenario == "pomoc-pretraga")
+        {
+            Rec.Jezik = "sr";
+            var prozorPomoci = new PomocProzor { Owner = prozor };
+            prozorPomoci.Show();
+            prozorPomoci.UpdateLayout();
+            var poljePomoci = Svi<TextBox>(prozorPomoci).Single(t => t.Name == "PretragaPomoci");
+            poljePomoci.Text = "ne cujem slusalice";
+            prozorPomoci.UpdateLayout();
+            Spisak.Tvrdi(Svi<TextBlock>(prozorPomoci).Any(t => t.Text.StartsWith("Ne čujem slušalice")), "pomoć nije prikazala rešenje");
+            poljePomoci.Text = "zzxxzz";
+            prozorPomoci.UpdateLayout();
+            Spisak.Tvrdi(Svi<TextBlock>(prozorPomoci).Any(t => t.Text.StartsWith("Nema rezultata")), "nedostaje stanje bez rezultata");
+            prozorPomoci.Close();
+            return;
+        }
+        if (scenario == "beta-raspored")
+        {
+            vm.OtvoriSastaviDan();
+            var dan = vm.Dan;
+            var prvi = dan.Datumi[0];
+            var drugi = dan.Datumi[1];
+            var sema = Path.Combine(folder, "sema");
+            var izvor = Directory.CreateDirectory(Path.Combine(sema, "Emisija A")).FullName;
+            dan.PostaviFolderSema(sema);
+            dan.IzabranDan = prvi;
+            var termin = new GoogleTermin("Emisija A", prvi.Datum.AddHours(14), prvi.Datum.AddHours(15));
+            Spisak.Tvrdi(dan.DodajTermineKalendara(prvi.Datum, [(termin, izvor)]) == 1, "uvoz ne dodaje termin");
+            Spisak.Tvrdi(dan.DodajTermineKalendara(prvi.Datum, [(termin, izvor)]) == 0, "uvoz duplira termin");
+            dan.IzabranDan = drugi;
+            Spisak.Tvrdi(dan.Emisije.All(e => !e.VezanaZaDatum), "termin ostaje na drugom datumu");
+            dan.IzabranDan = prvi;
+            Spisak.Tvrdi(dan.Emisije.Count(e => e.VezanaZaDatum && e.Izvor == izvor) == 1, "termin se ne vraća na svom datumu");
+
+            Rec.Jezik = "en";
+            var vesti = new VestiProzor(dan) { Owner = prozor };
+            var google = new GoogleKalendarProzor(dan) { Owner = prozor };
+            var podesavanjaKalendara = new PodesavanjaProzor { Owner = prozor };
+            Spisak.Tvrdi(vesti.Title == "Schedule news" && google.Title == "Import from Google Calendar"
+                && podesavanjaKalendara.FindName("IcalAdresa") is PasswordBox && google.FindName("IcalAdresa") == null, "dijalozi ili engleski prevod nisu dostupni");
+            Spisak.Tvrdi(Rec.ProblemDana("Hit dana u 15:00 pada u emisiju, pa ide posle nje, u 16:12.")
+                == "The hit scheduled for 15:00 follows the show at 16:12.", "upozorenje nije prevedeno");
+            podesavanjaKalendara.Close();
+            vesti.Close();
+            google.Close();
+            return;
+        }
+        if (scenario == "meni-google")
+        {
+            vm.OtvoriSastaviDan();
+            prozor.UpdateLayout();
+            var dugmeMenija = (Button)prozor.FindName("DugmeMenija");
+            var kolona = (ColumnDefinition)prozor.FindName("KolonaMenija");
+            var znakMenija = (FrameworkElement)prozor.FindName("IkonaMenija");
+            var natpisMenija = (TextBlock)prozor.FindName("NatpisMenija");
+            Spisak.Tvrdi(znakMenija.ActualWidth >= 18 && natpisMenija.IsVisible, "ikona ili natpis nisu vidljivi");
+            Rec.Jezik = "en";
+            Spisak.Tvrdi(kolona.Width.Value == 230 && Equals(dugmeMenija.ToolTip, "Collapse sidebar"), "široki meni nije preveden");
+            Klikni(dugmeMenija);
+            prozor.UpdateLayout();
+            Spisak.Tvrdi(znakMenija.ActualWidth >= 18 && !natpisMenija.IsVisible, "skupljeni meni ne prikazuje ikonu");
+            Spisak.Tvrdi(kolona.Width.Value == 56 && vm.Podesavanja.UzakMeni && Equals(dugmeMenija.ToolTip, "Expand sidebar"), "meni se nije sklopio");
+            Rec.Jezik = "sr";
+            Spisak.Tvrdi(Equals(dugmeMenija.ToolTip, "Proširi bočni meni"), "jezik dugmeta se nije osvežio");
+            Spisak.Tvrdi(Podesavanja.Ucitaj().UzakMeni, "širina menija nije upisana u profil");
+            Klikni(dugmeMenija);
+            Spisak.Tvrdi(kolona.Width.Value == 230 && !Podesavanja.Ucitaj().UzakMeni, "meni se nije proširio");
+
+            const string adresa = "https://calendar.google.com/calendar/ical/test/private-test/basic.ics";
+            GoogleIcal.SacuvajAdresu(adresa);
+            Spisak.Tvrdi(GoogleIcal.UcitajAdresu() == adresa
+                && !File.ReadAllText(Path.Combine(Putanje.Podaci, "google-ical.dat")).Contains(adresa), "iCal adresa nije sačuvana šifrovano");
+            var p = new PodesavanjaProzor { Owner = prozor };
+            Spisak.Tvrdi(((PasswordBox)p.FindName("IcalAdresa")).Password == adresa, "postojeća adresa nije vidljiva u podešavanjima");
+            p.Show();
+            var izborJezika = (ComboBox)p.FindName("Jezik");
+            foreach (var (jezik, prevod) in new[] { ("en", "Settings"), ("sr", "Podešavanja") })
+            {
+                var promena = Stopwatch.StartNew();
+                izborJezika.SelectedItem = izborJezika.Items.Cast<ComboBoxItem>().Single(i => Equals(i.Tag, jezik));
+                p.UpdateLayout();
+                Console.WriteLine($"promena jezika {jezik}: {promena.ElapsedMilliseconds} ms");
+                Spisak.Tvrdi(Rec.Jezik == jezik && p.Title == prevod, "jezik podešavanja se nije promenio");
+                Spisak.Tvrdi(promena.Elapsed < TimeSpan.FromSeconds(3), "promena jezika zadržava prozor");
+            }
+            p.Close();
+            GoogleIcal.SacuvajAdresu("");
+            Spisak.Tvrdi(GoogleIcal.UcitajAdresu() == "", "iCal adresa se ne uklanja");
+            Spisak.Tvrdi(Nadji<DanPrikaz>(prozor)?.FindName("UveziGoogleKalendar") is Button, "nije dostupno dugme za uvoz");
+            return;
+        }
+        if (scenario == "izvori-dana")
+        {
+            vm.OtvoriSastaviDan();
+            var dan = vm.Dan;
+            var prvi = dan.Datumi[0];
+            var drugi = dan.Datumi[1];
+            var sema = Directory.CreateDirectory(Path.Combine(folder, "sema")).FullName;
+            var muzika = Directory.CreateDirectory(Path.Combine(sema, "Post-Punk")).FullName;
+            var prviFajl = Path.Combine(muzika, "01 Prva.mp3");
+            var drugiFajl = Path.Combine(muzika, "02 Druga.mp3");
+            File.WriteAllBytes(prviFajl, []);
+            File.WriteAllBytes(drugiFajl, []);
+            dan.PostaviFolderSema(sema);
+            dan.IzabranDan = prvi;
+            Spisak.Tvrdi(dan.DodajIzvorSaDiska("Izabrani blok", muzika, TimeSpan.FromHours(15),
+                TimeSpan.FromHours(17), false, [drugiFajl]), "izabrane pesme nisu dodate");
+            var termin = new GoogleTermin("Emisija", prvi.Datum.AddHours(18), prvi.Datum.AddHours(19));
+            Spisak.Tvrdi(dan.DodajTermineKalendara(prvi.Datum, [(termin, prviFajl, true)]) == 1, "uvoz ne prihvata audio emisiju");
+            dan.IzabranDan = drugi;
+            Spisak.Tvrdi(dan.Emisije.All(e => !e.VezanaZaDatum), "izvori su se preneli na pogrešan datum");
+            dan.IzabranDan = prvi;
+            Spisak.Tvrdi(dan.Emisije.Single(e => e.Naziv == "Izabrani blok").IzabraniFajlovi!.SequenceEqual([drugiFajl]),
+                "izbor pojedinačnih pesama nije sačuvan");
+            Spisak.Tvrdi(dan.Emisije.Single(e => e.Naziv == "Emisija").Cela, "audio emisija se ne čuva kao celina");
+
+            Rec.Jezik = "en";
+            prozor.UpdateLayout();
+            await Cekaj(() => Nadji<DanPrikaz>(prozor)?.FindName("DugmeIzvoriDana") is Button);
+            var priprema = Nadji<DanPrikaz>(prozor)!;
+            Klikni((Button)priprema.FindName("DugmeIzvoriDana"));
+            prozor.UpdateLayout();
+            var izvori = (IzvoriDanaPrikaz)((ContentControl)priprema.FindName("IzvoriRadnogRasporeda")).Content;
+            Spisak.Tvrdi(Window.GetWindow(izvori) == prozor && priprema.FindName("RadnaLista") is ListView,
+                "izvori i šema nisu na istom prozoru");
+            var stablo = (TreeView)izvori.FindName("Folderi");
+            await Cekaj(() => stablo.Items.Count > 0);
+            var korenIzvora = (TreeViewItem)stablo.Items[0];
+            ((TreeViewItem)korenIzvora.Items[0]).IsSelected = true;
+            var listaIzvora = (ListView)izvori.FindName("Pesme");
+            for (int i = 0; i < 30 && listaIzvora.Items.Count < 2; i++) await Task.Delay(50);
+            Spisak.Tvrdi(listaIzvora.Items.Count == 2, "folder ne prikazuje dve pesme");
+            await dan.Slozi();
+            var sidro = new FajlDana(prviFajl, "", "Prva", 180);
+            dan.Prikazi(new SlozenDan
+            {
+                Pocetak = prvi.Datum.AddHours(9), Kraj = prvi.Datum.AddDays(1),
+                Stavke = [new StavkaDana { Fajl = sidro, Vrsta = VrstaStavke.Pesma, Pocetak = prvi.Datum.AddHours(9) }],
+            });
+            var oslonac = dan.Stavke.First();
+            listaIzvora.UpdateLayout();
+            var kontejnerIzvora = (ListViewItem)listaIzvora.ItemContainerGenerator.ContainerFromIndex(1);
+            var oznakaIzvora = Nadji<CheckBox>(kontejnerIzvora)!;
+            oznakaIzvora.IsChecked = true;
+            oznakaIzvora.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, oznakaIzvora));
+            ((ListView)priprema.FindName("RadnaLista")).SelectedItem = oslonac;
+            Klikni((Button)priprema.FindName("UbaciPosle"));
+            Spisak.Tvrdi(dan.Stavke.Count == 2 && dan.Stavke[1].Stavka.Fajl.Putanja == drugiFajl,
+                "označena pesma nije ubačena posle izabranog reda");
+            Slika("izvori-i-sema");
+            return;
+        }
+        if (scenario == "celodnevna-sema")
+        {
+            var dan = vm.Dan;
+            var datum = dan.IzabranDan?.Datum.Date ?? DateTime.Today;
+            var koncert = datum.AddHours(18);
+            var intervju = datum.AddHours(20);
+            var stavke = new List<StavkaDana>
+            {
+                new() { Vrsta = VrstaStavke.Emisija, Zadato = koncert, NazivZadatog = "Koncert",
+                    Fajl = new("koncert.mp3", "", "Koncert", 72 * 60) },
+                new() { Vrsta = VrstaStavke.Pesma, Zadato = datum.AddHours(19), NazivZadatog = "Post-Punk", Blok = "Post-Punk",
+                    Fajl = new("postpunk.mp3", "", "Post-Punk", 42 * 60) },
+                new() { Vrsta = VrstaStavke.Emisija, Zadato = intervju, NazivZadatog = "Intervju",
+                    Fajl = new("intervju.mp3", "", "Intervju", 60 * 60) },
+            };
+            TokDana.Preracunaj(stavke, 0, koncert, 0);
+            dan.Prikazi(new SlozenDan { Pocetak = koncert, Kraj = intervju.AddHours(1), Stavke = stavke });
+
+            var termini = dan.CelodnevniPregled();
+            var blok = termini.Single(t => t.Naziv == "Post-Punk");
+            Spisak.Tvrdi(termini[0].Pocetak == datum && termini[^1].Kraj == datum.AddDays(1), "pregled ne obuhvata ceo dan");
+            Spisak.Tvrdi(blok.Pocetak == datum.AddHours(19).AddMinutes(12) && blok.Granica == intervju && blok.Rupa == 360,
+                "produženi koncert je poremetio kraj narednog termina ili procenu rupe");
+
+            var pregled = new CelodnevnaSemaProzor(dan) { Owner = prozor };
+            pregled.Show();
+            ((ListBox)pregled.FindName("Termini")).SelectedIndex = termini.IndexOf(blok);
+            Slikaj((FrameworkElement)pregled.Content, Path.Combine(folder, "celodnevna-sema.png"));
+
+            var predlog = dan.PredloziDopunu(blok, [
+                new("a.mp3", "", "A", 330), new("b.mp3", "", "B", 190),
+                new("c.mp3", "", "C", 170), new("b.mp3", "", "B", 190)
+            ]);
+            Spisak.Tvrdi(predlog.Count == 2 && predlog.Sum(p => p.Trajanje) == 360, "dopuna nije izabrala dve pesme koje staju");
+            var tekuci = dan.CelodnevniPregled().FirstOrDefault(t => t.Poslednji == blok.Poslednji);
+            Spisak.Tvrdi(tekuci == blok, $"blok se promenio tokom pregleda: {tekuci}, očekivano {blok}");
+            Spisak.Tvrdi(dan.PrimeniDopunu(blok, predlog), "primena dopune je odbijena");
+            Spisak.Tvrdi(dan.Stavke.Last().Stavka.Pocetak == intervju,
+                $"primena dopune je pomerila intervju na {dan.Stavke.Last().Stavka.Pocetak:HH:mm:ss.fff}");
+            Spisak.Tvrdi(!dan.PrimeniDopunu(blok, predlog), "stari predlog može da se primeni više puta");
+            pregled.Close();
+            return;
+        }
         if (scenario == "estetika")
         {
             await SnimiEstetiku(vm, prozor, folder);

@@ -32,6 +32,15 @@ LAME (lame.exe)
   Program je zaseban fajl uz Bronxamp (lame.exe) i može se zameniti drugom
   verzijom. Izvorni kod: https://lame.sourceforge.io
 
+iCal.NET
+  Copyright © Douglas Day, Rian Stockbower, ical-org Project. Licenca: MIT.
+  Čita iCal događaje i ponavljanja.
+
+Noda Time
+  Licenca: Apache 2.0. Koristi se za vremenske zone u iCal.NET.
+  Includes ports of software developed by Joda.org (http://www.joda.org/).
+  Portions of Noda Time derive from Joda Time 1.6.0, copyright 2001-2009 Stephen Colebourne.
+
 TagLib# (TagLibSharp)
   Copyright (c) 2006-2007 Brian Nickel. Copyright (c) 2009-2020 Other
   contributors. Licenca: LGPL 2.1. Biblioteka je zaseban fajl uz program

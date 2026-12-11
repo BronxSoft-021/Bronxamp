@@ -45,6 +45,16 @@
                                 <TextBox x:Name="Nedelja" Style="{StaticResource PoljeZaUnos}" Width="52" Margin="8,0" TextAlignment="Center" FontSize="13" Padding="4,5" />
                                 <TextBlock Text="nedelja" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
                             </StackPanel>
+                            <TextBlock Text="{p:Prevod GOOGLE KALENDAR}" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
+                            <TextBlock Text="{p:Prevod Privatna iCal adresa}" Margin="0,0,0,5" />
+                            <DockPanel>
+                                <Button x:Name="TestKalendara" DockPanel.Dock="Right" Content="{p:Prevod Test veze}"
+                                        Style="{StaticResource Dugme}" Click="NaTestKalendara" Margin="8,0,0,0" />
+                                <PasswordBox x:Name="IcalAdresa" Padding="8,4" VerticalContentAlignment="Center"
+                                             Background="{StaticResource Panel}" Foreground="{StaticResource Tekst}"
+                                             PasswordChanged="NaPromenuIcalAdrese" AutomationProperties.Name="{p:Prevod Privatna iCal adresa}" />
+                            </DockPanel>
+                            <TextBlock x:Name="StatusKalendara" TextWrapping="Wrap" Foreground="{StaticResource Mutan}" Margin="0,6,0,0" />
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>

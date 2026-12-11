@@ -40,6 +40,27 @@ public sealed class Rec : INotifyPropertyChanged
 
     public static string T(string? kljuc) => string.IsNullOrEmpty(kljuc) ? "" : EngleskiJezik ? Prevedi(kljuc) : Nazad(kljuc);
 
+    public static string ProblemDana(string tekst)
+    {
+        if (!EngleskiJezik) return T(tekst);
+        foreach (var (obrazac, prevod) in PrevodProblemaDana)
+        {
+            var prevedeno = System.Text.RegularExpressions.Regex.Replace(tekst, obrazac, prevod);
+            if (prevedeno != tekst) return prevedeno;
+        }
+        return T(tekst);
+    }
+
+    private static readonly (string Obrazac, string Prevod)[] PrevodProblemaDana =
+    [
+        ("^Hit dana u (.+) pada u emisiju, pa ide posle nje, u (.+)[.]$", "The hit scheduled for $1 follows the show at $2."),
+        ("^„(.+)“ kreće tek u (.+), a ne oko (.+): preklapa se sa onim što ide pre[.]$", "“$1” starts at $2 instead of around $3 because the previous item runs over."),
+        ("^Emisija „(.+)“ nema nijedan fajl[.]$", "There are no files for “$1”."),
+        ("^Ponestalo je jinglova posle (.+): isti jingl ne sme dva puta u danu[.]$", "Ran out of jingles after $1. Each jingle may air once per day."),
+        ("^Nema dovoljno jinglova za hit dana, onaj u (.+) ide bez njega[.]$", "There are no hit jingles left for $1."),
+        ("^Upiši vreme za emisiju „(.+)“ [(]na primer 20:00[)][.]$", "Enter a start time for “$1”, for example 20:00."),
+    ];
+
     public static string T(string format, params object?[] args) => string.Format(T(format), args);
 
     /// <summary>"1 pesma / 2 pesme / 5 pesama" — or the same in English.</summary>
@@ -91,6 +112,93 @@ public sealed class Rec : INotifyPropertyChanged
     /// <summary>Serbian → English. Add a line here for every new text.</summary>
     private static readonly Dictionary<string, string> Engleski = new(StringComparer.Ordinal)
     {
+        ["Za vesti pre hita izaberi hit dana."] = "Choose the hit of the day to schedule news before it.",
+        ["Podesi vesti"] = "Schedule news",
+        ["Pusti celo"] = "Play in full",
+        ["Izaberi audio fajl"] = "Choose audio file",
+        ["Pre hita dana"] = "Before the hit of the day",
+        ["Termini vesti"] = "News times",
+        ["Navedi sate zarezima ili unesi raspon za razmak od dva sata. Uz opciju Pre hita dana unesi sate postojećih hitova."] = "Separate times with commas, or enter a range for two-hour intervals. With Before the hit of the day selected, enter existing hit times.",
+        ["Ukloni vesti"] = "Remove news",
+        ["Proveri audio fajl i upisane termine vesti."] = "Check the audio file and news times.",
+        ["Zadati sati"] = "Scheduled times",
+        ["Vesti nisu zakazane."] = "No news scheduled.",
+        ["Datoteka za vesti nije dostupna."] = "The news audio file is unavailable.",
+        ["Vesti"] = "News",
+        ["{0} ne staje"] = "{0} do not fit",
+        ["Blok: muzički folder. Pusti celo: album ili emisija ide bez prekida."] = "Block: music folder. Play in full: the album or show plays without interruption.",
+        ["GOOGLE KALENDAR"] = "GOOGLE CALENDAR",
+        ["Podešavanja kalendara"] = "Calendar settings",
+        ["Dodaj privatnu iCal adresu u Podešavanja → Opšte."] = "Add the private iCal address in Settings → General.",
+        ["Proveravam kalendar..."] = "Checking the calendar…",
+        ["Kalendar je dostupan."] = "Calendar is reachable.",
+        ["Provera nije uspela. Proveri privatnu iCal adresu."] = "The check failed. Verify the private iCal address.",
+        ["Skupi bočni meni"] = "Collapse sidebar",
+        ["Proširi bočni meni"] = "Expand sidebar",
+        ["Naslov pesme"] = "Song title",
+        ["Kraj bloka"] = "End of block",
+        ["Nepoznat izvođač"] = "Unknown artist",
+        ["Izvori"] = "Sources",
+        ["Nazad na pripremu"] = "Back to preparation",
+        ["Programska šema"] = "Programme schedule",
+        ["Ubaci pre reda"] = "Insert before row",
+        ["Ubaci posle reda"] = "Insert after row",
+        ["Dodaj na kraj"] = "Add at end",
+        ["Označi red u šemi ili dodaj pesme na kraj."] = "Select a row or add the songs at the end.",
+        ["Red {0} · {1}"] = "Row {0} · {1}",
+        ["Dodato pesama: {0}"] = "Songs added: {0}",
+        ["Ubacivanje nije moguće. Proveri fajlove i izaberi mesto između celih stavki."] = "Unable to insert songs. Check the files and choose a position between complete items.",
+        ["Hit dana je izabran."] = "Hit of the day selected.",
+        ["Termin je dodat u šemu."] = "Slot added to the schedule.",
+        ["Skupi izvore"] = "Collapse sources",
+        ["Prikaži izvore"] = "Show sources",
+        ["Pretraži pomoć"] = "Search help",
+        ["Rezultati pretrage pomoći"] = "Help search results",
+        ["Nema rezultata. Probaj kraći upit ili izaberi temu levo."] = "No results. Try a shorter query or select a topic on the left.",
+        ["Dodaj sa diska"] = "Add from disk",
+        ["Folder emisija"] = "Shows folder",
+        ["Folderi šeme"] = "Schedule folders",
+        ["Uključi podfoldere"] = "Include subfolders",
+        ["Označi jingl"] = "Set jingle type",
+        ["Dodaj kao emisiju"] = "Add as a show",
+        ["Postavi kao hit dana"] = "Set as hit of the day",
+        ["Dodaj označene pesme"] = "Add selected songs",
+        ["Učitavam izvore..."] = "Loading sources…",
+        ["Nema audio fajlova u ovom izvoru."] = "No audio files in this source.",
+        ["Izvor nije dostupan."] = "The source is unavailable.",
+        ["Označeno {0} · ukupno {1}"] = "Selected {0} · total {1}",
+        ["Oznaka jingla je sačuvana."] = "Jingle type saved.",
+        ["Upiši vreme u formatu HH:mm."] = "Enter a time in HH:mm format.",
+        ["Termin je zauzet ili izvor nije dostupan."] = "The slot is occupied or the source is unavailable.",
+        ["Preslušaj"] = "Cue",
+        ["Privatna iCal adresa"] = "Private iCal address",
+        ["Učitaj sa iCal adrese"] = "Load from iCal address",
+        ["iCal adresa nije sačuvana."] = "The iCal address could not be saved.",
+        ["Učitavanje nije uspelo. Proveri izvor i pristup Google kalendaru."] = "Could not load the schedule. Check the source and Google Calendar access.",
+        ["Uvoz iz Google kalendara"] = "Import from Google Calendar",
+        ["Poveži Google kalendar"] = "Connect Google Calendar",
+        ["Učitaj probni raspored"] = "Load test schedule",
+        ["Dodaj označene termine"] = "Add selected slots",
+        ["Izaberi folder sa muzikom za ovaj termin."] = "Choose a music folder for this slot.",
+        ["Izaberi Google OAuth datoteku za Desktop app"] = "Choose the Google OAuth desktop client file",
+        ["Dovrši prijavu u pregledaču."] = "Finish signing in in your browser.",
+        ["Za ovaj datum nema termina za uvoz."] = "There are no slots to import for this date.",
+        ["Proveri ponuđene foldere i označi termine koje želiš u šemi."] = "Review suggested folders and select slots to import.",
+        ["Učitavanje je prekinuto."] = "Loading was cancelled.",
+        ["Učitavanje nije uspelo. Proveri datoteku i pristup Google kalendaru."] = "Could not load the schedule. Check the file and Google Calendar access.",
+        ["Dodato: {0} od {1} označenih termina. Zauzeti počeci se preskaču."] = "Added {0} of {1} selected slots. Occupied start times are skipped.",
+        ["Veze sa folderima nisu sačuvane."] = "Folder mappings could not be saved.",
+        ["Celodnevna šema"] = "Full-day schedule",
+        ["Prazan termin"] = "Unscheduled time",
+        ["Izaberi pesme za dopunu"] = "Choose songs to fill the gap",
+        ["Dodaj predložene pesme"] = "Add suggested songs",
+        ["Fali {0}"] = "{0} to fill",
+        ["Planirani početak  {0}\nPočetak po šemi  {1}\nKraj sadržaja  {2}\nGranica termina  {3}"] =
+            "Scheduled start  {0}\nStart in preview  {1}\nContent ends  {2}\nSlot boundary  {3}",
+        ["Nijedna izabrana pesma ne staje u ovaj termin."] = "None of the selected songs fit this slot.",
+        ["{0} · ukupno {1} · preostaje približno {2}"] = "{0} · {1} total · approximately {2} left",
+        ["Pesme su dodate u šemu."] = "The songs were added to the schedule.",
+        ["Šema se promenila. Ponovo izaberi pesme."] = "The schedule changed. Choose the songs again.",
         ["Opšte"] = "General",
         ["FOLDERI SA MUZIKOM"] = "MUSIC FOLDERS",
         ["Folder sa jinglovima"] = "Jingle folder",

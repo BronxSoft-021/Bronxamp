@@ -31,6 +31,82 @@ public static class DanTestovi
         Prelaz = prelaz,
     };
 
+    public static Task OdlozeneVesti()
+    {
+        var koncert = new EmisijaDana("Koncert", TimeSpan.FromHours(14),
+            [new(@"X:/koncert.mp3", "", "Koncert", 132 * 60)], null);
+        var vesti = new FajlDana(@"X:/vesti.mp3", "", "Vesti", 90);
+        var hit = new FajlDana(@"X:/hit.mp3", "", "Hit", 180);
+        var plan = SlaganjeDana.Slozi(new UlazDana
+        {
+            Pocetak = Dan.AddHours(9), Kraj = Dan.AddDays(1),
+            Emisije = [koncert], HitDana = hit, TerminiHita = [Dan.AddHours(15), Dan.AddHours(17)],
+            Vesti = [new(vesti, Dan.AddHours(16), false), new(vesti, Dan.AddHours(17), true)],
+            Prelaz = 3,
+        }, 7);
+        var s = plan.Stavke;
+        int i = s.FindIndex(x => x.Vrsta == VrstaStavke.Emisija);
+        Tvrdi(s[i + 1].Vrsta == VrstaStavke.Vesti && s[i + 1].Pocetak == Dan.AddHours(16).AddMinutes(12),
+            "vesti čekaju kraj koncerta bez preklopa");
+        Tvrdi(s[i + 2].Vrsta == VrstaStavke.HitDana && s[i + 2].Pocetak == s[i + 1].Pocetak.AddSeconds(90),
+            "odloženi hit sledi posle vesti");
+        var predHit = s.Last(x => x.Vrsta == VrstaStavke.Vesti);
+        Tvrdi(predHit.Pocetak == Dan.AddHours(17).AddSeconds(-105), "vesti pred hit završavaju kad počinje blok hita");
+        Tvrdi(Vm.DanStrana.TerminiVesti("10:00–16:00").Select(t => t.Hours).SequenceEqual(new[] { 10, 12, 14, 16 }),
+            "raspon određuje sve termine na dva sata, uključujući poslednji");
+        return Task.CompletedTask;
+    }
+
+    public static Task UvozIcalKalendara()
+    {
+        string pocetak = Dan.AddHours(15).ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'");
+        string kraj = Dan.AddHours(17).ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'");
+        string izuzetak = Dan.AddDays(7).AddHours(15).ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'");
+        string ics = string.Join("\r\n", new[]
+        {
+            "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Bronxamp//Test//EN",
+            "BEGIN:VEVENT", "UID:postpunk-test",
+            "DTSTART:" + pocetak, "DTEND:" + kraj,
+            "RRULE:FREQ=WEEKLY;COUNT=3", "EXDATE:" + izuzetak,
+            "SUMMARY:Post-Punk", "END:VEVENT",
+            "BEGIN:VEVENT", "UID:ceo-dan",
+            "DTSTART;VALUE=DATE:20261105", "DTEND;VALUE=DATE:20261106",
+            "SUMMARY:Ceo dan", "END:VEVENT", "END:VCALENDAR",
+        });
+        var prvi = GoogleIcal.Termini(ics, Dan);
+        Tvrdi(prvi.Count == 1 && prvi[0].Pocetak.Hour == 15 && prvi[0].Kraj.Hour == 17, $"iCal uvažava lokalno vreme i preskače celodnevne događaje: {pocetak} do {kraj}; {string.Join(", ", prvi)}");
+        Tvrdi(GoogleIcal.Termini(ics, Dan.AddDays(7)).Count == 0, "iCal uvažava izuzetak iz ponavljanja");
+        Tvrdi(GoogleIcal.Termini(ics, Dan.AddDays(14)).Single().Naziv == "Post-Punk", "iCal uvažava ponavljanje emisije");
+        return Task.CompletedTask;
+    }
+
+    public static Task UvozGoogleKalendara()
+    {
+        string stamp = new DateTimeOffset(Dan).ToString("zzz");
+        var json = """
+        {"items":[
+          {"summary":"AUTO DJ: Alternative Times","start":{"dateTime":"2026-11-05T00:00:00OFFSET"},"end":{"dateTime":"2026-11-05T09:00:00OFFSET"}},
+          {"summary":"Post-Punk, Darkwave, Coldwave","start":{"dateTime":"2026-11-05T15:00:00OFFSET"},"end":{"dateTime":"2026-11-05T17:00:00OFFSET"}},
+          {"summary":"Fokus by Liman Crew: Domaćice","start":{"dateTime":"2026-11-05T22:00:00OFFSET"},"end":{"dateTime":"2026-11-06T00:00:00OFFSET"}},
+          {"summary":"Ceo dan","start":{"date":"2026-11-05"},"end":{"date":"2026-11-06"}},
+          {"summary":"Otkazano","status":"cancelled","start":{"dateTime":"2026-11-05T19:00:00OFFSET"},"end":{"dateTime":"2026-11-05T20:00:00OFFSET"}}
+        ]}
+        """.Replace("OFFSET", stamp);
+        var termini = GoogleKalendar.Termini(json, Dan);
+        Tvrdi(termini.Count == 2 && termini[0].Pocetak.Hour == 15 && termini[1].Kraj == Dan.AddDays(1),
+            "uvaženi su samo aktivni programski termini i kraj u ponoć");
+        Tvrdi(GoogleKalendar.Termini(json, Dan.AddDays(1)).Count == 0, "termini pripadaju izabranom danu");
+        const string postPunk = "Post-Punk, Darkwave, Coldwave Playlist";
+        Tvrdi(GoogleKalendar.PredloziFolder(termini[0].Naziv, [postPunk, "#059"]) == postPunk,
+            "folder sa dodatkom Playlist treba da odgovara terminu");
+        Tvrdi(GoogleKalendar.PredloziFolder(termini[0].Naziv, [postPunk, postPunk + " 2"]) == null,
+            "među jednako dobrim folderima odlučuje operater");
+        Tvrdi(GoogleKalendar.PredloziFolder(termini[1].Naziv, [postPunk, "#059"]) == null
+            && GoogleKalendar.Veza(termini[1].Naziv) == GoogleKalendar.Veza("Fokus by Liman Crew: Komšinice"),
+            "Fokus dobija isti ključ kad se promeni naslov epizode");
+        return Task.CompletedTask;
+    }
+
     public static Task CeoDan()
     {
         foreach (double prelaz in new[] { 0.0, 3.0 })

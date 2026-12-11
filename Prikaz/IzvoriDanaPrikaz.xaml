@@ -1,0 +1,90 @@
+<UserControl x:Class="Bronxamp.Prikaz.IzvoriDanaPrikaz"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:p="clr-namespace:Bronxamp.Prikaz"
+        Background="{StaticResource Panel}" Foreground="{StaticResource Tekst}">
+    <UserControl.Resources>
+        <Style x:Key="RedIzvora" TargetType="ListViewItem" BasedOn="{StaticResource RedKolona}">
+            <Setter Property="Height" Value="32" />
+        </Style>
+    </UserControl.Resources>
+    <Border Background="{StaticResource Panel}" Padding="10">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <TextBlock Text="{p:Prevod Izvori}" FontSize="18" FontWeight="SemiBold" />
+            <TextBlock x:Name="Datum" Foreground="{StaticResource Mutan}" />
+        </StackPanel>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="135" />
+                <ColumnDefinition Width="9" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <DockPanel>
+                <Button DockPanel.Dock="Bottom" Content="{p:Prevod Folder emisija}" Style="{StaticResource Dugme}"
+                        Click="NaFolderEmisija" Margin="0,8,0,0" />
+                <TreeView x:Name="Folderi" SelectedItemChanged="NaIzvor" Background="{StaticResource Panel}"
+                          Foreground="{StaticResource Tekst}" BorderBrush="{StaticResource Linija}">
+                    <TreeView.Resources>
+                        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#3A2C26" />
+                        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#FFB589" />
+                        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#3A2C26" />
+                        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FFB589" />
+                    </TreeView.Resources>
+                </TreeView>
+            </DockPanel>
+            <DockPanel Grid.Column="2">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <CheckBox x:Name="Podfolderi" DockPanel.Dock="Right" Content="{p:Prevod Uključi podfoldere}"
+                              Checked="NaPodfoldere" Unchecked="NaPodfoldere" />
+                    <TextBlock x:Name="Izvor" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,9,0,0">
+                    <TextBlock x:Name="Status" Foreground="{StaticResource Mutan}" TextWrapping="Wrap" />
+                    <WrapPanel x:Name="Termin" VerticalAlignment="Center" Margin="0,8,0,0">
+                        <TextBlock Text="{p:Prevod Početak}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                        <TextBox x:Name="Pocetak" Width="64" Style="{StaticResource PoljeZaUnos}" Padding="4" />
+                        <TextBlock x:Name="KrajOznaka" Text="{p:Prevod Kraj bloka}" VerticalAlignment="Center" Margin="12,0,5,0" />
+                        <TextBox x:Name="Kraj" Width="64" Style="{StaticResource PoljeZaUnos}" Padding="4" />
+                        <CheckBox x:Name="Cela" Content="{p:Prevod Pusti celo}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </WrapPanel>
+                    <WrapPanel Margin="0,9,0,0">
+                        <ComboBox x:Name="OznakaJingla" Width="150" DisplayMemberPath="Naziv" Visibility="Collapsed" />
+                        <TextBlock x:Name="Zbir" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <Button x:Name="Dodaj" Click="NaDodavanje" Style="{StaticResource DugmeGlavno}" IsEnabled="False" />
+                        <Button x:Name="Stop" Content="{p:Prevod Zaustavi preslušavanje}" Click="NaStop" Style="{StaticResource Dugme}"
+                                IsEnabled="False" Margin="8,0,0,0" />
+                    </WrapPanel>
+                </StackPanel>
+                <ListView x:Name="Pesme" ItemContainerStyle="{StaticResource RedIzvora}" Background="{StaticResource Panel}" Foreground="{StaticResource Tekst}"
+                          BorderBrush="{StaticResource Linija}" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                    <ListView.View>
+                        <GridView ColumnHeaderContainerStyle="{StaticResource ZaglavljeKolone}">
+                            <GridViewColumn Width="36">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding Oznacen, Mode=OneWay}" Click="NaOznaku"
+                                                  AutomationProperties.Name="{Binding Fajl.Naslov}" />
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="#" Width="38" DisplayMemberBinding="{Binding Broj}" />
+                            <GridViewColumn x:Name="Izvodjac" Header="{p:Prevod Izvođač}" Width="105" DisplayMemberBinding="{Binding Izvodjac}" />
+                            <GridViewColumn x:Name="Naslov" Header="{p:Prevod Naslov pesme}" Width="145" DisplayMemberBinding="{Binding Fajl.Naslov}" />
+                            <GridViewColumn Header="{p:Prevod Trajanje}" Width="80" DisplayMemberBinding="{Binding Trajanje}" />
+                            <GridViewColumn Header="{p:Prevod Preslušaj}" Width="67">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="▶" Padding="8,3" Style="{StaticResource Dugme}" Click="NaPreslusavanje"
+                                                ToolTip="{p:Prevod Preslušaj na slušalicama}" AutomationProperties.Name="{p:Prevod Preslušaj na slušalicama}" />
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+    </Border>
+</UserControl>

@@ -1,0 +1,51 @@
+<Window x:Class="Bronxamp.Prikaz.GoogleKalendarProzor"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:p="clr-namespace:Bronxamp.Prikaz"
+        Title="{p:Prevod Uvoz iz Google kalendara}" Width="940" Height="590" MinWidth="660" MinHeight="370"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource Panel}" Foreground="{StaticResource Tekst}">
+    <DockPanel Margin="24">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <TextBlock x:Name="Datum" FontSize="21" FontWeight="SemiBold" />
+            <WrapPanel Margin="0,8,0,0">
+                <Button x:Name="Ical" Content="{p:Prevod Učitaj sa iCal adrese}" Style="{StaticResource DugmeGlavno}"
+                        Click="NaIcal" Margin="0,0,8,0" />
+                <Button x:Name="PodesiKalendar" Content="{p:Prevod Podešavanja kalendara}" Style="{StaticResource Dugme}"
+                        Click="NaPodesavanja" />
+            </WrapPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                <Button x:Name="Google" Content="{p:Prevod Poveži Google kalendar}" Style="{StaticResource Dugme}" Click="NaGoogle" />
+                <Button x:Name="Datoteka" Content="{p:Prevod Učitaj probni raspored}" Style="{StaticResource Dugme}"
+                        Click="NaDatoteku" Margin="8,0,0,0" />
+            </StackPanel>
+            <TextBlock x:Name="Stanje" Foreground="{StaticResource Mutan}" TextWrapping="Wrap" Margin="0,8,0,0" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="{p:Prevod Zatvori}" Style="{StaticResource Dugme}" IsCancel="True" Margin="0,0,8,0" />
+            <Button x:Name="Primeni" Content="{p:Prevod Dodaj označene termine}" Style="{StaticResource DugmeGlavno}"
+                    Click="NaPrimenu" IsEnabled="False" />
+        </StackPanel>
+        <ListBox x:Name="Lista" Background="{StaticResource Panel}" Foreground="{StaticResource Tekst}"
+                 HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <DockPanel Margin="8,5">
+                        <CheckBox DockPanel.Dock="Left" VerticalAlignment="Center" IsChecked="{Binding Ukljucen}"
+                                  IsEnabled="{Binding ImaFolder}" Margin="0,0,10,0" />
+                        <Button DockPanel.Dock="Right" VerticalAlignment="Center" Click="NaFolder" Style="{StaticResource Dugme}"
+                                Content="{p:Prevod Izaberi folder}" Margin="12,0,0,0" />
+                        <Button DockPanel.Dock="Right" VerticalAlignment="Center" Click="NaFajl" Style="{StaticResource Dugme}"
+                                Content="{p:Prevod Izaberi audio fajl}" Margin="8,0,0,0" />
+                        <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" IsChecked="{Binding Cela}" IsEnabled="{Binding ImaFolder}"
+                                  Content="{p:Prevod Pusti celo}" Margin="10,0,0,0" />
+                        <StackPanel>
+                            <TextBlock Text="{Binding Red}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Izvor}" Foreground="{StaticResource Mutan}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

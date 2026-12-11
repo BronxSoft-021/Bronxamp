@@ -14,6 +14,15 @@ namespace Bronxamp.Prikaz;
 
 public partial class GlavniProzor : Window
 {
+    public static readonly DependencyProperty UzakMeniProperty = DependencyProperty.Register(
+        nameof(UzakMeni), typeof(bool), typeof(GlavniProzor));
+
+    public bool UzakMeni
+    {
+        get => (bool)GetValue(UzakMeniProperty);
+        private set => SetValue(UzakMeniProperty, value);
+    }
+
     private const int WmAppCommand = 0x0319;
     private const int AppCommandNext = 11, AppCommandPrevious = 12, AppCommandStop = 13, AppCommandPlayPause = 14;
     private const int AppCommandPlay = 46, AppCommandPause = 47;
@@ -31,6 +40,8 @@ public partial class GlavniProzor : Window
         _akcenat = (Brush)FindResource("Akcenat");
 
         var p = vm.Podesavanja;
+        UzakMeni = p.UzakMeni;
+        OsveziMeni();
         Width = p.Sirina;
         Height = p.Visina;
         if (p.Levo is double levo && p.Gore is double gore && NaEkranu(levo, gore))
@@ -58,6 +69,32 @@ public partial class GlavniProzor : Window
         Closing += NaZatvaranje;
         vm.Dan.PitajPrekid = () => Potvrda.Pitaj(this, "Dan je u toku. Prekinuti ga?", "Program dana prestaje, a pušta se ono što si izabrao.", "Prekini");
         PreviewKeyDown += NaTaster;
+    }
+
+    private void NaPromenuMenija(object sender, RoutedEventArgs e)
+    {
+        UzakMeni = !UzakMeni;
+        OsveziMeni();
+        _vm.Podesavanja.UzakMeni = UzakMeni;
+        _vm.Podesavanja.Sacuvaj();
+    }
+
+    private void OsveziMeni()
+    {
+        KolonaMenija.Width = new GridLength(UzakMeni ? 56 : 230);
+        BocniMeni.Margin = UzakMeni ? new Thickness(4, 12, 4, 12) : new Thickness(18, 12, 18, 12);
+        PomocMeni.Margin = UzakMeni ? new Thickness(0, 4, 0, 0) : new Thickness(6, 4, 0, 0);
+        StatusSkeniranjaMenija.MaxHeight = UzakMeni ? 0 : double.PositiveInfinity;
+        IkonaMenija.RenderTransform = new ScaleTransform(UzakMeni ? -1 : 1, 1);
+        NatpisMenija.Visibility = UzakMeni ? Visibility.Collapsed : Visibility.Visible;
+        var naziv = new System.Windows.Data.Binding(nameof(Rec.Vrednost))
+        {
+            Source = Rec.Vece,
+            Converter = PrevodKonvertor.Jedan,
+            ConverterParameter = UzakMeni ? "Proširi bočni meni" : "Skupi bočni meni",
+        };
+        DugmeMenija.SetBinding(ToolTipProperty, naziv);
+        DugmeMenija.SetBinding(System.Windows.Automation.AutomationProperties.NameProperty, naziv);
     }
 
     private static bool NaEkranu(double levo, double gore) =>

@@ -25,6 +25,9 @@ public static class Spisak
         ("kraj emisije: račun sa prelazima, padeži, vreme", RedTestovi.Kraj),
         ("pretraga: ekv 1983, metal 90-e, kvačice, ćirilica", BibliotekaTestovi.PretragaUpiti),
         ("biblioteka: skeniranje, premeštanje, brisanje, skinut disk", BibliotekaTestovi.Skeniranje),
+        ("dan: vesti čekaju koncert i prethode odloženom hitu", DanTestovi.OdlozeneVesti),
+        ("dan: iCal termini, ponavljanje i izuzeci", DanTestovi.UvozIcalKalendara),
+        ("dan: uvoz Google termina i uparivanje foldera", DanTestovi.UvozGoogleKalendara),
         ("dan: ceo dan, hit dana i jinglovi", DanTestovi.CeoDan),
         ("dan: plejliste sa vremenom kao blokovi", DanTestovi.Blokovi),
         ("dan: jinglovi se ne ponavljaju", DanTestovi.JingloviSeNePonavljaju),
@@ -64,6 +67,7 @@ public static class Spisak
         ("glasnoća: obrada uživo menja signal glavnog miksera", GlasnocaTestovi.ObradaUzivo),
         ("glasnoća: merenje se pamti uz pesmu, skeniranje ga ne briše", GlasnocaTestovi.Biblioteka),
         ("glasnoća: nadogradnja stare baze", GlasnocaTestovi.NadogradnjaGlasnoce),
+        ("pomoć: pretraga problema na oba jezika", PomocTestovi.PretragaPomoci),
         ("pomoć: svaka tema postoji na srpskom i na engleskom", PomocTestovi.ObaJezika),
         ("pomoć: naslov prozora i stavke menija prevedeni", PomocTestovi.NaslovPomoci),
     ];

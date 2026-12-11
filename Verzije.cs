@@ -33,6 +33,43 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("beta", "10. 12. 2026.",
+        [
+            new("Izvori i raspored su na istom ekranu. Pesme mogu da se preslušaju i ubace pre ili posle izabranog reda.",
+                "Sources and the schedule share a screen. Cue songs and insert them before or after a selected row."),
+            new("Pomoć ima pretragu tema i odlomaka na srpskom i engleskom.",
+                "Help searches topics and excerpts in Serbian and English."),
+        ],
+        [
+            new("Promena jezika više puta ne prevodi iste elemente i ne učitava ponovo audio uređaje.",
+                "Changing language visits each UI element once and reuses the list of audio devices."),
+            new("Uputstvo obuhvata ručnu pripremu dana, Google uvoz i rešavanje čestih problema.",
+                "Help covers manual day preparation, Google import and common problems."),
+        ]),
+        new("beta", "10. 12. 2026.",
+        [
+            new("Bočni meni može da se sklopi u traku sa ikonama i pamti izabranu širinu.",
+                "Collapse the sidebar to an icon rail and keep your chosen width."),
+        ],
+        [
+            new("Privatna iCal adresa se podešava u Opšte, a Google uvoz je odmah pored datuma.",
+                "Configure the private iCal address in General and import from Google next to the date."),
+        ]),
+        new("beta", "9. 12. 2026.",
+        [
+            new("Uvoz termina iz Google kalendara preko privatne iCal adrese, sa predlogom muzičkih foldera.",
+                "Import Google Calendar slots from a private iCal address, with music folder suggestions."),
+            new("Celodnevni pregled sa upozorenjem o manjku muzike i predlogom pesama za dopunu.",
+                "Full-day preview with gap warnings and suggested songs to fill them."),
+            new("Vesti u zadate sate ili pre hita, uz opciju da album ili koncert ide u celosti.",
+                "News at selected times or before the hit, with an option to play an album or concert in full."),
+        ],
+        [
+            new("Uvezeni termini i ručni izbori foldera vezani su za datum šeme.",
+                "Imported slots and manually chosen folders belong to the selected schedule date."),
+            new("Dopunjeni prevodi i uputstvo za pripremu dana.",
+                "Updated translations and instructions for building the day."),
+        ]),
         new("beta", "9. 12. 2026.",
         [
             new("Glavni izlaz i preslušavanje imaju zasebne ekvilajzere.",

@@ -16,6 +16,10 @@ public partial class PodesavanjaProzor : Window
     private readonly GlavniVm _vm = App.Vm;
 
     private bool _jezikSpreman;
+    private List<string> _naziviUredjaja = [];
+    private int _brojUklonjenih;
+    private string _sacuvanaIcalAdresa = "";
+    private CancellationTokenSource? _testKalendara;
     private ObradaZvuka? _pregledZvuka;
     private bool _probaPreslusavanja;
 
@@ -37,6 +41,9 @@ public partial class PodesavanjaProzor : Window
         SourceInitialized += (_, _) => Sistem.ProzorStil.ZaobljeneIvice(this);
 
         var p = _vm.Podesavanja;
+        IcalAdresa.Password = _sacuvanaIcalAdresa = GoogleIcal.UcitajAdresu();
+        TestKalendara.IsEnabled = _sacuvanaIcalAdresa.Length > 0;
+        Closed += (_, _) => _testKalendara?.Cancel();
         Jezik.SelectedItem = Jezik.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string?)i.Tag == p.Jezik) ?? Jezik.Items[0];
         _jezikSpreman = true;
         OsveziFoldere();
@@ -85,24 +92,29 @@ public partial class PodesavanjaProzor : Window
 
     private void NaJezik(object sender, SelectionChangedEventArgs e)
     {
-        if (!_jezikSpreman || Jezik.SelectedItem is not ComboBoxItem { Tag: string jezik }) return;
+        if (!_jezikSpreman || Jezik.SelectedItem is not ComboBoxItem { Tag: string jezik } || Rec.Jezik == jezik) return;
         var izlaz = Izlaz.SelectedIndex > 0 ? Izlaz.SelectedItem as string : null;
         var slusalice = Slusalice.SelectedIndex > 0 ? Slusalice.SelectedItem as string : null;
         _vm.Podesavanja.Jezik = jezik;
         _vm.Podesavanja.Sacuvaj();
         Rec.Jezik = jezik;
-        PodesiUredjaje(izlaz, slusalice);
+        PrikaziUredjaje(izlaz, slusalice);
         OsveziStatusIzlaza();
-        OsveziFoldere();
+        OsveziDugmeVrati();
     }
 
     private void PodesiUredjaje(string? izlaz, string? slusalice)
     {
-        var uredjaji = PlejerVm.StvarniUredjaji().Select(u => u.Naziv).ToList();
-        Izlaz.ItemsSource = uredjaji.Prepend(Rec.T(Podrazumevani)).ToList();
-        Slusalice.ItemsSource = uredjaji.Prepend(Rec.T(Automatski)).ToList();
-        Izlaz.SelectedIndex = izlaz == null ? 0 : uredjaji.IndexOf(izlaz) + 1;
-        Slusalice.SelectedIndex = slusalice == null ? 0 : uredjaji.IndexOf(slusalice) + 1;
+        _naziviUredjaja = PlejerVm.StvarniUredjaji().Select(u => u.Naziv).ToList();
+        PrikaziUredjaje(izlaz, slusalice);
+    }
+
+    private void PrikaziUredjaje(string? izlaz, string? slusalice)
+    {
+        Izlaz.ItemsSource = _naziviUredjaja.Prepend(Rec.T(Podrazumevani)).ToList();
+        Slusalice.ItemsSource = _naziviUredjaja.Prepend(Rec.T(Automatski)).ToList();
+        Izlaz.SelectedIndex = izlaz == null ? 0 : _naziviUredjaja.IndexOf(izlaz) + 1;
+        Slusalice.SelectedIndex = slusalice == null ? 0 : _naziviUredjaja.IndexOf(slusalice) + 1;
     }
 
     private void OsveziStatusIzlaza()
@@ -176,9 +188,14 @@ public partial class PodesavanjaProzor : Window
     private void OsveziFoldere()
     {
         Folderi.ItemsSource = _vm.Baza.Folderi();
-        int uklonjenih = _vm.Baza.BrojIskljucenihPesama();
-        DugmeVrati.Content = Rec.T("Vrati uklonjeno ({0})", Rec.Pesama(uklonjenih));
-        DugmeVrati.Visibility = uklonjenih > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _brojUklonjenih = _vm.Baza.BrojIskljucenihPesama();
+        OsveziDugmeVrati();
+    }
+
+    private void OsveziDugmeVrati()
+    {
+        DugmeVrati.Content = Rec.T("Vrati uklonjeno ({0})", Rec.Pesama(_brojUklonjenih));
+        DugmeVrati.Visibility = _brojUklonjenih > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void NaVratiAlbume(object sender, RoutedEventArgs e)
@@ -329,9 +346,45 @@ public partial class PodesavanjaProzor : Window
         if (SacuvajPodesavanja()) Close();
     }
 
+    private void NaPromenuIcalAdrese(object sender, RoutedEventArgs e)
+    {
+        _testKalendara?.Cancel();
+        if (StatusKalendara == null) return;
+        StatusKalendara.Text = "";
+        TestKalendara.IsEnabled = !string.IsNullOrWhiteSpace(IcalAdresa.Password);
+    }
+
+    private async void NaTestKalendara(object sender, RoutedEventArgs e)
+    {
+        using var test = new CancellationTokenSource();
+        _testKalendara = test;
+        TestKalendara.IsEnabled = false;
+        StatusKalendara.Text = Rec.T("Proveravam kalendar...");
+        try
+        {
+            await GoogleIcal.Proveri(IcalAdresa.Password, test.Token);
+            if (!test.IsCancellationRequested) StatusKalendara.Text = Rec.T("Kalendar je dostupan.");
+        }
+        catch (OperationCanceledException) when (test.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException
+            or FormatException or ArgumentException or InvalidOperationException)
+        {
+            if (!test.IsCancellationRequested) StatusKalendara.Text = Rec.T("Provera nije uspela. Proveri privatnu iCal adresu.");
+        }
+        finally
+        {
+            if (_testKalendara == test)
+            {
+                _testKalendara = null;
+                TestKalendara.IsEnabled = !string.IsNullOrWhiteSpace(IcalAdresa.Password);
+            }
+        }
+    }
+
     private bool SacuvajPodesavanja()
     {
         var p = _vm.Podesavanja;
+        string adresa = IcalAdresa.Password.Trim();
         var noviIzlaz = Izlaz.SelectedIndex > 0 ? Izlaz.SelectedItem as string : null;
         var aktivniIzlaz = _vm.Plejer.AktivniIzlaz;
         bool menjaIzlaz = noviIzlaz != p.Izlaz || (aktivniIzlaz != null && aktivniIzlaz != (noviIzlaz ?? "Default"));
@@ -342,6 +395,19 @@ public partial class PodesavanjaProzor : Window
                 noviIzlaz ?? Rec.T(Podrazumevani), _vm.Plejer.AktivniIzlaz ?? "—");
             StatusCuvanja.Text = "";
             return false;
+        }
+
+        if (adresa != _sacuvanaIcalAdresa)
+        {
+            try { GoogleIcal.SacuvajAdresu(adresa); }
+            catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException
+                or System.Security.Cryptography.CryptographicException)
+            {
+                Kartice.SelectedIndex = 0;
+                StatusKalendara.Text = Rec.T("iCal adresa nije sačuvana.");
+                return false;
+            }
+            _sacuvanaIcalAdresa = adresa;
         }
 
         p.Izlaz = noviIzlaz;

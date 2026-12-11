@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Bronxamp.Podaci;
 
-public enum VrstaStavke { Pesma, Jingl, JinglHit, HitDana, Spica, JinglEmisije, Emisija }
+public enum VrstaStavke { Pesma, Jingl, JinglHit, HitDana, Spica, JinglEmisije, Emisija, Vesti }
 
 public enum VrstaJingla { Opsti, HitDana, Spica, Emisija, Retko, NeKoristi }
 
@@ -44,12 +44,16 @@ public sealed class StavkaDana
 public sealed record EmisijaDana(string Naziv, TimeSpan Vreme, IReadOnlyList<FajlDana> Fajlovi, FajlDana? Jingl, bool Blok = false,
     TimeSpan? Kraj = null);
 
+public sealed record VestiDana(FajlDana Fajl, DateTime Termin, bool PreHita);
+
 public sealed class UlazDana
 {
     public DateTime Pocetak { get; init; }
     public DateTime Kraj { get; init; }
 
     /// <summary>When the hit of the day repeats. The opening block has its own place at <see cref="Pocetak"/>.</summary>
+    public IReadOnlyList<VestiDana> Vesti { get; init; } = [];
+
     public IReadOnlyList<DateTime> TerminiHita { get; init; } = [];
 
     /// <summary>The block starts this much before the slot, so the hit itself lands about on the hour.</summary>
@@ -185,6 +189,7 @@ public sealed class SlaganjeDana
     private DateTime _kraj;
     private int _odJingla;
     private bool _prijavljenManjak;
+    private readonly HashSet<string> _emitovaniJinglovi = new(StringComparer.OrdinalIgnoreCase);
 
     private SlaganjeDana(UlazDana u, int seme)
     {
@@ -221,7 +226,7 @@ public sealed class SlaganjeDana
     }
 
     /// <param name="KrajBloka">The end of <paramref name="Emisija"/>, not its start.</param>
-    private sealed record Dogadjaj(DateTime Vreme, EmisijaDana? Emisija, bool KrajBloka = false);
+    private sealed record Dogadjaj(DateTime Vreme, EmisijaDana? Emisija, bool KrajBloka = false, VestiDana? Vesti = null);
 
     private void Radi()
     {
@@ -242,14 +247,65 @@ public sealed class SlaganjeDana
         var dogadjaji = _u.TerminiHita.Select(t => new Dogadjaj(t.AddSeconds(-_u.PreHita), null))
             .Concat(_u.Emisije.Select(e => new Dogadjaj(_u.Pocetak.Date + e.Vreme, e)))
             .Concat(_u.Emisije.Where(e => e.Blok && e.Kraj != null).Select(e => new Dogadjaj(KrajPoHitu(_u.Pocetak.Date + e.Kraj!.Value), e, true)))
+            .Concat(_u.Vesti.Where(v => !v.PreHita || _u.HitDana != null && _u.TerminiHita.Contains(v.Termin))
+                .Select(v => new Dogadjaj(v.PreHita ? v.Termin.AddSeconds(-_u.PreHita - v.Fajl.Trajanje) : v.Termin, null, Vesti: v)))
             // An end and a start at the same moment: the old block closes first.
-            .OrderBy(d => d.Vreme).ThenBy(d => d.KrajBloka ? 0 : 1)
+            .OrderBy(d => d.Vreme).ThenBy(d => d.KrajBloka ? 0 : d.Vesti != null ? 1 : 2)
             .ToList();
 
         DateTime? hitPosleEmisije = null;
+        DateTime? zasticenoDo = null;
+        DateTime? odlozeniHit = null;
+        var odlozeneVesti = new List<Dogadjaj>();
+
+        void EmitujVesti(Dogadjaj d)
+        {
+            Dodaj(VrstaStavke.Vesti, d.Vesti!.Fajl, d.Vreme);
+            _stavke[^1].NazivZadatog = "Vesti";
+        }
+
+        void EmitujOdlozeno()
+        {
+            foreach (var vest in odlozeneVesti) EmitujVesti(vest);
+            odlozeneVesti.Clear();
+            if (odlozeniHit is { } termin)
+            {
+                _problemi.Add($"Hit dana u {termin.AddSeconds(_u.PreHita):HH:mm} pada u emisiju, pa ide posle nje, u {_kraj:HH:mm}.");
+                DodajHitBlok(termin);
+                hitPosleEmisije = _kraj;
+                odlozeniHit = null;
+            }
+        }
         foreach (var d in dogadjaji)
         {
+            if (d.Vesti != null && zasticenoDo is { } krajSaVest && d.Vreme <= krajSaVest)
+            {
+                odlozeneVesti.Add(d);
+                continue;
+            }
+            if (zasticenoDo is { } krajEmisije && d.Vreme >= krajEmisije)
+            {
+                EmitujOdlozeno();
+                zasticenoDo = null;
+            }
+
+            if (d.Vesti != null)
+            {
+                if (zasticenoDo != null) odlozeneVesti.Add(d);
+                else
+                {
+                    Popuni(d.Vreme, _u.Tolerancija);
+                    EmitujVesti(d);
+                }
+                continue;
+            }
+
             if (d.Emisija == null && _u.HitDana == null) continue;
+            if (d.Emisija == null && zasticenoDo != null)
+            {
+                odlozeniHit ??= d.Vreme;
+                continue;
+            }
 
             if (d.KrajBloka)
             {
@@ -278,7 +334,11 @@ public sealed class SlaganjeDana
                     _tekuciBlok = null;
                 }
                 if (d.Emisija.Blok) PocniBlok(d.Emisija, d.Vreme);
-                else DodajEmisiju(d.Emisija, d.Vreme);
+                else
+                {
+                    DodajEmisiju(d.Emisija, d.Vreme);
+                    if (d.Emisija.Fajlovi.Count > 0) zasticenoDo = _kraj;
+                }
                 continue;
             }
 
@@ -297,6 +357,7 @@ public sealed class SlaganjeDana
             DodajHitBlok(d.Vreme);
         }
 
+        EmitujOdlozeno();
         ZavrsiDan();
         foreach (var e in _u.Emisije.Where(e => e.Fajlovi.Count == 0))
             _problemi.Add($"Emisija „{e.Naziv}“ nema nijedan fajl.");
@@ -304,7 +365,9 @@ public sealed class SlaganjeDana
 
     private void Dodaj(VrstaStavke vrsta, FajlDana fajl, DateTime? zadato = null)
     {
-        if (_stavke.Count > 0)
+        if (vrsta is VrstaStavke.Jingl or VrstaStavke.JinglHit or VrstaStavke.JinglEmisije or VrstaStavke.Spica
+            && !_emitovaniJinglovi.Add(fajl.Putanja)) return;
+        if (_stavke.Count > 0 && !TokDana.BezPreklopa(_stavke[^1].Vrsta, vrsta))
             _kraj = _kraj.AddSeconds(-TokDana.Preklop(_stavke[^1].Fajl.Trajanje, fajl.Trajanje, _u.Prelaz));
         string? blok = null;
         if (vrsta == VrstaStavke.Pesma)
@@ -622,6 +685,9 @@ public static class TokDana
     public const double PragRupeOkvirno = 180;
 
     /// <summary>The same overlap the sound engine uses; see <see cref="KrajEmisije"/>.</summary>
+    public static bool BezPreklopa(VrstaStavke prethodna, VrstaStavke sledeca) =>
+        prethodna is VrstaStavke.Emisija or VrstaStavke.Vesti || sledeca is VrstaStavke.Emisija or VrstaStavke.Vesti;
+
     public static double Preklop(double prethodna, double sledeca, double prelaz) => Math.Min(prelaz, Math.Min(prethodna, sledeca) / 2);
 
     /// <summary>Start times from one item on, given when that item really started.</summary>
@@ -630,7 +696,7 @@ public static class TokDana
         var t = pocetak;
         for (int i = od; i < stavke.Count; i++)
         {
-            if (i > od) t = t.AddSeconds(-Preklop(stavke[i - 1].Fajl.Trajanje, stavke[i].Fajl.Trajanje, prelaz));
+            if (i > od && !BezPreklopa(stavke[i - 1].Vrsta, stavke[i].Vrsta)) t = t.AddSeconds(-Preklop(stavke[i - 1].Fajl.Trajanje, stavke[i].Fajl.Trajanje, prelaz));
 
             // Songs ran out before this time: the plan keeps the hole, so it can be seen and filled.
             if (i > od && stavke[i].Zadato is { } z && (z - t).TotalSeconds > (stavke[i].Okvirno ? PragRupeOkvirno : tolerancija)) t = z;
@@ -677,7 +743,8 @@ public static class TokDana
         var krajZadrzanih = krajTekuce;
         for (int i = tekuca + 1; i < cilj; i++)
         {
-            kraj = kraj.AddSeconds(stavke[i].Fajl.Trajanje - Preklop(stavke[i - 1].Fajl.Trajanje, stavke[i].Fajl.Trajanje, prelaz));
+            kraj = kraj.AddSeconds(stavke[i].Fajl.Trajanje - (BezPreklopa(stavke[i - 1].Vrsta, stavke[i].Vrsta) ? 0
+                : Preklop(stavke[i - 1].Fajl.Trajanje, stavke[i].Fajl.Trajanje, prelaz)));
             double greska = Math.Abs((kraj - zadato).TotalSeconds);
             if (greska < najmanje)
             {
@@ -835,10 +902,11 @@ public static class PodelaDana
         for (int i = 0; i < s.Count; i++)
         {
             var x = s[i];
-            bool hit = x.Zadato != null && x.NazivZadatog == "Hit dana";
+            bool hit = x.NazivZadatog == "Hit dana";
             if (i == 0) Pocni(0, x.Vrsta == VrstaStavke.Spica ? "Početak dana" : x.NazivZadatog ?? imeBloka,
                 x.Vrsta == VrstaStavke.Spica ? VrstaDela.Pocetak : x.Zadato != null ? VrstaDela.Blok : VrstaDela.Pesme);
             else if (hit) Pocni(i, "Hit dana", VrstaDela.Hit);
+            else if (x.Vrsta == VrstaStavke.Vesti) { Pocni(i, "Vesti", VrstaDela.Emisija); imaEmisiju = true; }
             else if (x.Zadato != null) Pocni(i, x.NazivZadatog ?? "Emisija", VrstaDela.Blok);
             else if (vrsta is VrstaDela.Hit or VrstaDela.Pocetak)
             {

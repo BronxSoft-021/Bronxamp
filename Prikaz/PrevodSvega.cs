@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
 
 namespace Bronxamp.Prikaz;
 
@@ -15,17 +17,19 @@ public static class PrevodSvega
     {
         if (koren == null) return;
 
-        // The LCD shows digits it draws itself; nothing there is a text to translate.
-        if (koren.GetType().Name == "LcdTekst") return;
-
-        try
+        var poseceni = new HashSet<DependencyObject>(ReferenceEqualityComparer.Instance);
+        var naRedu = new Stack<DependencyObject>();
+        naRedu.Push(koren);
+        while (naRedu.TryPop(out var element))
         {
-            PrevediJedan(koren);
-            foreach (var dete in Deca(koren)) Primeni(dete);
-        }
-        catch (Exception)
-        {
-            // A node that cannot be walked (a Run, a column) is simply skipped.
+            // Logical children often appear in the visual tree as well.
+            if (!poseceni.Add(element) || element.GetType().Name == "LcdTekst") continue;
+            PrevediJedan(element);
+            foreach (var dete in LogicalTreeHelper.GetChildren(element).OfType<DependencyObject>())
+                naRedu.Push(dete);
+            if (element is Visual or Visual3D)
+                for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
+                    naRedu.Push(VisualTreeHelper.GetChild(element, i));
         }
     }
 
@@ -48,7 +52,7 @@ public static class PrevodSvega
             if (nov != tekst) cc.Content = nov;
         }
 
-        if (koren is FrameworkElement { ToolTip: string savet } fe)
+        if (koren is FrameworkElement { ToolTip: string savet } fe && !BindingOperations.IsDataBound(fe, FrameworkElement.ToolTipProperty))
         {
             var nov = Rec.T(savet);
             if (nov != savet) fe.ToolTip = nov;
@@ -61,10 +65,4 @@ public static class PrevodSvega
         foreach (Window prozor in Application.Current.Windows) Primeni(prozor);
     }
 
-    private static IEnumerable<DependencyObject> Deca(DependencyObject koren)
-    {
-        foreach (var dete in LogicalTreeHelper.GetChildren(koren).OfType<DependencyObject>()) yield return dete;
-        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(koren); i++)
-            yield return System.Windows.Media.VisualTreeHelper.GetChild(koren, i);
-    }
 }
