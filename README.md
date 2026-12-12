@@ -4,9 +4,9 @@ Music player and internet radio automation for Windows.
 
 Muzički plejer i automatizacija internet radija za Windows.
 
-**[Download setup](https://github.com/BronxSoft-021/Bronxamp/releases/latest/download/Bronxamp-1.1112.115.104-Setup-win-x64.exe)** · [Portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/latest/download/Bronxamp-1.1112.115.104-win-x64.zip) · [All releases](https://github.com/BronxSoft-021/Bronxamp/releases)
+**[Download setup](https://github.com/BronxSoft-021/Bronxamp/releases/download/v1.0.115.105.12.12.2026/Bronxamp-1.0.115.105.12.12.2026-Setup-win-x64.exe)** · [Portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/download/v1.0.115.105.12.12.2026/Bronxamp-1.0.115.105.12.12.2026-win-x64.zip) · [All releases](https://github.com/BronxSoft-021/Bronxamp/releases)
 
-Current version: **1.1112.115.104** · [What's new](https://github.com/BronxSoft-021/Bronxamp/releases/tag/v1.1112.115.104)
+Current version: **1.0.115.105.12.12.2026** · [What's new](https://github.com/BronxSoft-021/Bronxamp/releases/tag/v1.0.115.105.12.12.2026)
 
 **[English](#english) · [Srpski](#srpski)**
 
@@ -103,7 +103,7 @@ music" into **Search help**.
 
 ### Version numbers
 
-From 1.1112.115.104 the number is **1.DDMM.Y.Z**: DDMM is the release date (1112 = 11 December), Y counts
+Stable releases use **1.0.Y.Z.DD.MM.YYYY**. The last three fields are the release date. Y counts
 every new feature since the start and Z every fix or polish. Earlier betas were 0.Y.Z.
 
 ### Building from source
@@ -232,7 +232,7 @@ Pritisni **F1** ili klikni **?** pri dnu bočnog menija i u polje **Pretraži po
 
 ### Brojevi verzija
 
-Od 1.1112.115.104 broj je **1.DDMM.Y.Z**: DDMM je datum izdanja (1112 = 11. 12.), Y broj svih novih stvari od
+Stabilna izdanja koriste **1.0.Y.Z.DD.MM.GGGG**. Poslednja tri polja čine datum izdanja, Y je broj novih stvari od
 početka, a Z broj svih dorada i ispravki. Ranije beta verzije su bile 0.Y.Z.
 
 ### Pravljenje iz koda

@@ -14,7 +14,10 @@
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
-    <Version>1.1112.115.104</Version>
+    <Izdanje>1.0.115.105.12.12.2026</Izdanje>
+    <Version>1.0.115.105</Version>
+    <InformationalVersion>$(Izdanje)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>BronxSoft Bronxamp</Product>
     <AssemblyTitle>BronxSoft Bronxamp</AssemblyTitle>
     <Company>BronxSoft</Company>

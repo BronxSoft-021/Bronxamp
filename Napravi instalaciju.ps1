@@ -1,11 +1,13 @@
-param([string]$Compiler, [switch]$Probna)
+param([string]$Compiler, [switch]$Probna, [string]$PublishDir, [switch]$NoRestore)
 
 $ErrorActionPreference = 'Stop'
 $project = Join-Path $PSScriptRoot 'Bronxamp.csproj'
-$version = ([xml](Get-Content -LiteralPath $project -Raw)).Project.PropertyGroup.Version
+$metadata = ([xml](Get-Content -LiteralPath $project -Raw)).Project.PropertyGroup
+$version = $metadata.Izdanje
+$versionInfo = $metadata.Version
 $dist = Join-Path $PSScriptRoot 'dist'
 $oznaka = if ($Probna) { "$version-Proba" } else { $version }
-$publish = Join-Path $dist ("publish-$oznaka-" + [Guid]::NewGuid().ToString('N'))
+$publish = if ($PublishDir) { $PublishDir } else { Join-Path $dist ("publish-$oznaka-" + [Guid]::NewGuid().ToString('N')) }
 
 if (!$Compiler) {
     $Compiler = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
@@ -22,6 +24,7 @@ if (!$Compiler -or !(Test-Path -LiteralPath $Compiler -PathType Leaf)) {
 
 $dotnetOpcije = @()
 $innoOpcije = @()
+if ($NoRestore) { $dotnetOpcije += '--no-restore' }
 if ($Probna) {
     $dotnetOpcije += '-p:BronxampProba=true'
     $innoOpcije += '/DProbna'
@@ -30,7 +33,7 @@ dotnet publish $project -c Release -r win-x64 --self-contained -nologo -o $publi
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)." }
 
 $script = Join-Path $PSScriptRoot 'instalacija\Bronxamp.iss'
-& $Compiler "/DAppVersion=$version" "/DPublishDir=$publish" "/O$dist" @innoOpcije $script
+& $Compiler "/DAppVersion=$version" "/DAppVersionInfo=$versionInfo" "/DPublishDir=$publish" "/O$dist" @innoOpcije $script
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed ($LASTEXITCODE)." }
 
 Write-Host "Setup: $dist\Bronxamp-$oznaka-Setup-win-x64.exe"
