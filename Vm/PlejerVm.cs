@@ -26,6 +26,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     private readonly ZvukPlejer _zvuk;
     private readonly Preslusavanje _preslusavanje = new();
     private readonly Baza _baza;
+    private readonly Katalog? _katalog;
     private readonly Omoti _omoti;
     private readonly Podesavanja _podesavanja;
     private readonly Dispatcher _ui;
@@ -98,12 +99,13 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         IvicaMira.Freeze();
     }
 
-    public PlejerVm(Baza baza, Omoti omoti, Podesavanja podesavanja, Dispatcher ui, bool bezZvuka)
+    public PlejerVm(Baza baza, Omoti omoti, Podesavanja podesavanja, Dispatcher ui, bool bezZvuka, Katalog? katalog = null)
     {
         _baza = baza;
         _omoti = omoti;
         _podesavanja = podesavanja;
         _ui = ui;
+        _katalog = katalog;
 
         _obrada = ObradaZvuka.Iz(podesavanja);
         _zvuk = new ZvukPlejer { PojacanjeZaStavku = PojacanjeZaStavku };
@@ -208,9 +210,9 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     private double PojacanjeZaStavku(ZvukStavka stavka)
     {
         var obrada = Volatile.Read(ref _obrada);
-        return stavka.Oznaka is Pesma pesma
-            ? Glasnoca.PojacanjeDb(pesma.JacinaDb, pesma.VrhDb, obrada.Normalizuj, obrada.CiljLufs, obrada.PragDb)
-            : stavka.PojacanjeDb;
+        if (stavka.Oznaka is not Pesma pesma) return stavka.PojacanjeDb;
+        if (pesma.Id <= 0) pesma = _katalog?.NadjiPesmu(pesma.Putanja) ?? pesma;
+        return Glasnoca.PojacanjeDb(pesma.JacinaDb, pesma.VrhDb, obrada.Normalizuj, obrada.CiljLufs, obrada.PragDb);
     }
 
     private void OznaciTekucu(Pesma pesma)
@@ -282,7 +284,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     private void NaNijeOtvoreno(ZvukStavka stavka)
     {
         if (stavka.Oznaka is not Pesma pesma) return;
-        Poruka?.Invoke($"Ne mogu da otvorim „{pesma.Naslov}“. Fajl možda više ne postoji.");
+        Poruka?.Invoke(Rec.T("Ne mogu da otvorim „{0}“. Fajl možda više ne postoji.", pesma.Naslov));
 
         if (++_gresakaZaredom >= NajviseGresakaZaredom)
         {
@@ -559,12 +561,11 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         _zabelezeno = true;
         var pesma = Tekuca;
 
-        // Items of a day are not in the library; the day keeps its own log of what went on air.
-        if (pesma.Id <= 0) return;
+        if (pesma.Id <= 0) pesma = _katalog?.NadjiPesmu(pesma.Putanja) ?? pesma;
         var sada = DateTime.Now;
         try
         {
-            _baza.ZabeleziPustanje(pesma.Id, Red.Emisija?.Id, sada);
+            _baza.ZabeleziPustanje(pesma, Red.Emisija?.Id, sada);
             pesma.Album.PoslednjePustanje = sada;
             pesma.PoslednjePustanje = sada;
             pesma.Pustano++;
@@ -701,24 +702,29 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     [ObservableProperty] private Brush _pozadinaEmitovanja = PovrsinaEmitovanja;
     [ObservableProperty] private Brush _ivicaEmitovanja = IvicaMira;
     [ObservableProperty] private bool _emitovanjeUToku;
+    [ObservableProperty] private bool _povezanNaServer;
 
     /// <summary>„Uključi emitovanje“ until the user turns it on, then „Prekini emitovanje“.</summary>
     public string NaslovEmitovanja => _stream.Zeljeno ? Rec.T("Prekini emitovanje") : Rec.T("Uključi emitovanje");
 
     /// <summary>Always visible next to the connection: where the stream would go.</summary>
-    public string OznakaCilja => _podesavanja.StreamCilj switch
-    {
-        CiljEmitovanja.Etar => Rec.T("U ETRU"),
-        CiljEmitovanja.Lokalno => Rec.T("LOKALNO"),
-        _ => Rec.T("TEST"),
-    };
+    private ProfilEmitovanja? _profilProbe;
+    public ProfilEmitovanja? ProfilZaSlusanje => _stream.Zeljeno && _profilProbe != null ? _profilProbe : _podesavanja.AktivniProfil;
 
-    public Brush BojaCilja => _podesavanja.StreamCilj switch
+    public string OznakaCilja => ProfilZaSlusanje is { } profil
+        ? profil.Id == ProfilEmitovanja.LokalniId ? Rec.T(profil.Naziv) : profil.Naziv
+        : Rec.T("Izaberi kanal");
+
+    internal void OsveziJezik()
     {
-        CiljEmitovanja.Etar => CrvenaEmitovanja,
-        CiljEmitovanja.Lokalno => SivaEmitovanja,
-        _ => ZutaEmitovanja,
-    };
+        OnPropertyChanged(nameof(OznakaCilja));
+        OnPropertyChanged(nameof(NaslovEmitovanja));
+        OnPropertyChanged(nameof(OpisEmitovanja));
+        StatusEmitovanja = Rec.T(StatusEmitovanja);
+        OsveziSledi();
+    }
+
+    public Brush BojaCilja => ProfilZaSlusanje?.Id == ProfilEmitovanja.LokalniId ? SivaEmitovanja : ZutaEmitovanja;
 
     /// <summary>Settings were saved: the target may have changed. A connection to the old one is closed.</summary>
     public void PosleIzmenePodesavanja(bool ciljPromenjen)
@@ -735,19 +741,12 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         OsveziEmitovanje();
     }
 
-    private string OpisCilja => _podesavanja.StreamCilj switch
-    {
-        CiljEmitovanja.Etar => Rec.T(" (pravi etar)"),
-        CiljEmitovanja.Lokalno => Rec.T(" (lokalni probni server)"),
-        _ => Rec.T(" (Zeno test stanica)"),
-    };
-
     /// <summary>Tooltip: the server it goes to, and why it is not there when something is wrong.</summary>
     public string OpisEmitovanja
     {
         get
         {
-            var probno = OpisCilja;
+            var probno = $" ({OznakaCilja})";
             if (_stream.Stanje == StreamStanje.Iskljucen)
                 return _stream.Poruka ?? (_stream.Adresa.Length > 0
                     ? $"Emitovanje je isključeno ({_stream.Adresa}{probno})"
@@ -761,46 +760,38 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     partial void OnEmitovanjeUTokuChanged(bool value) => OnPropertyChanged(nameof(NaslovEmitovanja));
 
     /// <summary>The local test server: fixed, it never reaches the internet.</summary>
-    public static readonly (string Host, int Port, string Mount, string Korisnik, string Lozinka) LokalniServer =
-        ("127.0.0.1", 8000, "/test.mp3", "source", "bronxamp-test");
-
-    /// <summary>Where it goes: the local server, the Zeno test station or the real station, each with its own details.</summary>
-    public static (string Host, int Port, string Mount, string Korisnik, string Lozinka) ParametriZa(Podesavanja p) => p.StreamCilj switch
-    {
-        CiljEmitovanja.Lokalno => LokalniServer,
-        CiljEmitovanja.Etar => (p.StreamServer, p.StreamPort, p.StreamMount, p.StreamKorisnik, Sistem.Zastita.Desifruj(p.StreamLozinka)),
-        _ => (p.StreamTestServer, p.StreamTestPort, p.StreamTestMount, p.StreamTestKorisnik, Sistem.Zastita.Desifruj(p.StreamTestLozinka)),
-    };
-
-    private (string Host, int Port, string Mount, string Korisnik, string Lozinka) ParametriEmitovanja() => ParametriZa(_podesavanja);
 
     /// <summary>
     /// „Pošalji test ton": 30 seconds of a quiet 1 kHz tone as „Bronxamp - test ton", to hear and see on the server
     /// that sound and title arrive. Only while nothing plays, since it takes the player's place.
     /// </summary>
-    public async Task<(bool Uspelo, string Poruka)> PosaljiTestTon()
+    public async Task<(bool Uspelo, string Poruka)> PosaljiTestTon(ProfilEmitovanja profil)
     {
         if (!Stoji) return (false, Rec.T("Prvo zaustavi muziku: test ton se pušta umesto nje."));
+        if (_stream.Zeljeno) return (false, Rec.T("Test veze je dostupan kada je emitovanje isključeno."));
+        if (profil.GreskaVeze() is { } greska) return (false, Rec.T(greska));
 
         var putanja = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bronxamp-test-ton.wav");
         NapisiTon(putanja, 30, 1000, 0.125);
         var pesma = DanStrana.Privremena(new FajlDana(putanja, "Bronxamp", Rec.T("test ton"), 30), Rec.T("Test ton"));
         Red.Postavi([pesma], 0, Rec.T("Test ton"));
 
-        bool samoZaTon = !_stream.Zeljeno;
         await PustiTekucu();
-        if (samoZaTon && !PoveziStream())
+        _profilProbe = profil;
+        if (!PoveziStream(profil))
         {
+            string poruka = _stream.Poruka ?? Rec.T("Veza nije uspela.");
+            _stream.Prekini();
+            _profilProbe = null;
             _zvuk.Zaustavi();
             OsveziStanje();
-            return (false, _stream.Poruka ?? Rec.T("Veza nije uspela."));
+            return (false, poruka);
         }
 
         // A connection opened just for the tone is closed again once the tone is over.
-        if (samoZaTon)
-            _ = Task.Delay(TimeSpan.FromSeconds(33)).ContinueWith(_ => _ui.BeginInvoke(() =>
+        _ = Task.Delay(TimeSpan.FromSeconds(33)).ContinueWith(_ => _ui.BeginInvoke(() =>
             {
-                if (_stream.Zeljeno && (Stoji || Tekuca?.Putanja == putanja))
+                if (ReferenceEquals(_profilProbe, profil) && _stream.Zeljeno)
                 {
                     _stream.Prekini();
                     OsveziEmitovanje();
@@ -829,20 +820,17 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         }
     }
 
-    private bool PoveziStream()
+    private bool PoveziStream(ProfilEmitovanja profil)
     {
-        var (host, port, mount, korisnik, lozinka) = ParametriEmitovanja();
-        bool ok = _stream.Povezi(host, port, mount, korisnik, lozinka, _podesavanja.StreamKbps, ImePrograma, _podesavanja.StreamHz);
+        bool ok = _stream.Povezi(profil.Server, profil.Port, profil.Mount, profil.Korisnik,
+            Sistem.Zastita.Desifruj(profil.Lozinka), profil.Kbps, ImePrograma, profil.Hz, profil.Protokol, profil.StreamId);
         if (ok && Tekuca is { } pesma) _stream.NaslovPesme(pesma.Izvodjac, pesma.Naslov);
         OsveziEmitovanje();
         return ok;
     }
 
-    private OporavakEmitovanja TrenutniOporavakEmitovanja()
-    {
-        var (host, port, mount, korisnik, _) = ParametriEmitovanja();
-        return new(DateTime.Today, _podesavanja.StreamCilj, host, port, mount, korisnik);
-    }
+    private static OporavakEmitovanja TrenutniOporavakEmitovanja(ProfilEmitovanja profil) =>
+        new(DateTime.Today, profil.Id, profil.Server, profil.Port, profil.Mount, profil.Korisnik, profil.Protokol, profil.StreamId);
 
     private void SacuvajOporavakEmitovanja(OporavakEmitovanja? oporavak)
     {
@@ -854,8 +842,9 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     public void NastaviEmitovanje(bool danTraje)
     {
         if (_podesavanja.StreamOporavak is not { } oporavak || _stream.Zeljeno) return;
-        if (danTraje && oporavak == TrenutniOporavakEmitovanja())
-            PoveziStream();
+        if (danTraje && _podesavanja.AktivniProfil is { } profil && profil.GreskaVeze() == null
+            && oporavak == TrenutniOporavakEmitovanja(profil))
+            PoveziStream(profil);
         else
             SacuvajOporavakEmitovanja(null);
     }
@@ -871,20 +860,30 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
             OsveziEmitovanje();
             return;
         }
+        if (_podesavanja.AktivniProfil is not { } profil)
+        {
+            Poruka?.Invoke(Rec.T("Izaberi kanal"));
+            return;
+        }
+        if (profil.GreskaVeze() is { } greska)
+        {
+            Poruka?.Invoke(Rec.T(greska));
+            return;
+        }
         _bioNaEtru = false;   // a fresh turn-on: a drop is reported only once it has really been on air
-        SacuvajOporavakEmitovanja(TrenutniOporavakEmitovanja());
-        if (!PoveziStream())
+        SacuvajOporavakEmitovanja(TrenutniOporavakEmitovanja(profil));
+        if (!PoveziStream(profil))
             Poruka?.Invoke(_stream.Poruka ?? "Emitovanje nije uspelo.");
     }
 
     /// <summary>„Test veze" in Settings: connect, report, and disconnect straight away.</summary>
-    public (bool Uspelo, string Poruka) TestirajEmitovanje()
+    public (bool Uspelo, string Poruka) TestirajEmitovanje(ProfilEmitovanja profil)
     {
         if (_stream.Zeljeno)
             return (false, Rec.T("Test veze je dostupan kada je emitovanje isključeno."));
 
-        var (host, port, mount, korisnik, lozinka) = ParametriEmitovanja();
-        return TestirajStanicu(host, port, mount, korisnik, lozinka);
+        if (profil.GreskaVeze() is { } greska) return (false, Rec.T(greska));
+        return TestirajStanicu(profil);
     }
 
     public async Task<string> TestirajLokalnoEmitovanje()
@@ -892,12 +891,12 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         if (_stream.Zeljeno)
             return Rec.T("Test veze je dostupan kada je emitovanje isključeno.");
 
-        var (host, port, mount, korisnik, lozinka) = LokalniServer;
+        var profil = ProfilEmitovanja.Lokalni();
         using var klijent = new System.Net.Sockets.TcpClient();
         using var rok = new CancellationTokenSource(TimeSpan.FromSeconds(1));
         try
         {
-            await klijent.ConnectAsync(host, port, rok.Token);
+            await klijent.ConnectAsync(profil.Server, profil.Port, rok.Token);
         }
         catch (Exception ex) when (ex is System.Net.Sockets.SocketException or OperationCanceledException)
         {
@@ -907,15 +906,16 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         if (_stream.Zeljeno)
             return Rec.T("Test veze je dostupan kada je emitovanje isključeno.");
 
-        var (uspeo, poruka) = TestirajStanicu(host, port, mount, korisnik, lozinka);
+        var (uspeo, poruka) = TestirajStanicu(profil);
         if (uspeo) return poruka;
         Dnevnik.Upisi($"Proba lokalnog Icecasta: {poruka}");
         return Rec.T("Port je dostupan, ali proba emitovanja nije uspela. Proveri da li je na njemu Icecast i da li prihvata probnu vezu za /test.mp3.");
     }
 
-    private (bool Uspelo, string Poruka) TestirajStanicu(string host, int port, string mount, string korisnik, string lozinka)
+    private (bool Uspelo, string Poruka) TestirajStanicu(ProfilEmitovanja profil)
     {
-        var greska = _stream.TestirajVezu(host, port, mount, korisnik, lozinka, _podesavanja.StreamKbps, ImePrograma, _podesavanja.StreamHz);
+        var greska = _stream.TestirajVezu(profil.Server, profil.Port, profil.Mount, profil.Korisnik,
+            Sistem.Zastita.Desifruj(profil.Lozinka), profil.Kbps, ImePrograma, profil.Hz, profil.Protokol, profil.StreamId);
         return greska == ManagedBass.Errors.OK
             ? (true, Rec.T("Veza sa serverom je uspostavljena."))
             : (false, Rec.T("Veza nije uspela: {0}", greska));
@@ -935,7 +935,11 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     private void OsveziEmitovanje()
     {
         if (_stream.Ponoc) SacuvajOporavakEmitovanja(null);
+        if (!_stream.Zeljeno) _profilProbe = null;
+        OnPropertyChanged(nameof(OznakaCilja));
+        OnPropertyChanged(nameof(BojaCilja));
         EmitovanjeUToku = _stream.Zeljeno;
+        PovezanNaServer = _stream.Stanje == StreamStanje.NaEtru;
         if (_stream.Stanje == StreamStanje.NaEtru) _bioNaEtru = true;
         var prekidOd = _stream.PrekidOd;
 

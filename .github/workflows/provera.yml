@@ -1,0 +1,24 @@
+name: Bronxamp checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build
+        run: dotnet build Testovi/Testovi.csproj -c Release
+      - name: Check schedule, library history, settings and translations
+        shell: pwsh
+        run: |
+          foreach ($filter in 'dan:', 'baza:', 'podešavanja', 'jezik:', 'pomoć:') {
+            dotnet run --project Testovi/Testovi.csproj -c Release --no-build -- $filter
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

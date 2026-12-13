@@ -33,14 +33,19 @@ public static class StreamTest
         using var rok = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var adresa = new Uri($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/stream");
         var provera = ProveraStrima.Proveri(adresa, rok.Token);
-        using var klijent = await listener.AcceptTcpClientAsync(rok.Token);
-        using var strim = klijent.GetStream();
-        var zahtev = new byte[4096];
-        Tvrdi(await strim.ReadAsync(zahtev, rok.Token) > 0, "server nije primio zahtev");
-        await strim.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {telo.Length}\r\nConnection: close\r\n\r\n"), rok.Token);
-        await strim.WriteAsync(telo, rok.Token);
+        await PosluziUzorak(listener, telo, rok.Token);
         var rezultat = await provera;
         Tvrdi(rezultat == ocekivano, $"očekivano {ocekivano}, dobijeno {rezultat}");
+    }
+
+    internal static async Task PosluziUzorak(TcpListener listener, byte[] telo, CancellationToken otkazivanje)
+    {
+        using var klijent = await listener.AcceptTcpClientAsync(otkazivanje);
+        using var strim = klijent.GetStream();
+        var zahtev = new byte[4096];
+        Tvrdi(await strim.ReadAsync(zahtev, otkazivanje) > 0, "server nije primio zahtev");
+        await strim.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {telo.Length}\r\nConnection: close\r\n\r\n"), otkazivanje);
+        await strim.WriteAsync(telo, otkazivanje);
     }
 
     public static Task TestVezeDokMiruje()
@@ -62,6 +67,46 @@ public static class StreamTest
         rezultat = stream.TestirajVezu("127.0.0.1", port, "/test.mp3", "source", "lozinka", 128, "Bronxamp test");
         Tvrdi(rezultat != ManagedBass.Errors.OK, "test veze je uspeo bez servera");
         return Task.CompletedTask;
+    }
+
+    public static async Task ProtokoliEnkodera()
+    {
+        using var zvuk = new ZvukPlejer();
+        Tvrdi(zvuk.Pokreni(0), "BASS nije pokrenut");
+        using var stream = new StreamEmisija(zvuk);
+        foreach (var protokol in new[] { ProtokolEmitovanja.Icecast, ProtokolEmitovanja.IcecastPut, ProtokolEmitovanja.Shoutcast })
+        {
+            using var prijemnik = new TcpListener(IPAddress.Loopback, 0);
+            prijemnik.Start();
+            using var rok = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+            bool shout = protokol == ProtokolEmitovanja.Shoutcast;
+            int port = ((IPEndPoint)prijemnik.LocalEndpoint).Port - (shout ? 1 : 0);
+            var server = Task.Run(async () =>
+            {
+                using var klijent = await prijemnik.AcceptTcpClientAsync(rok.Token);
+                using var tok = klijent.GetStream();
+                using var citac = new StreamReader(tok, Encoding.ASCII);
+                var red = await citac.ReadLineAsync(rok.Token);
+                if (shout)
+                {
+                    await tok.WriteAsync("OK2\r\nicy-caps:11\r\n\r\n"u8.ToArray(), rok.Token);
+                }
+                else
+                {
+                    while (await citac.ReadLineAsync(rok.Token) is { Length: > 0 }) { }
+                    await tok.WriteAsync("HTTP/1.1 200 OK\r\n\r\n"u8.ToArray(), rok.Token);
+                }
+                while (await citac.ReadLineAsync(rok.Token) is { Length: > 0 }) { }
+                return red;
+            }, rok.Token);
+            var ishod = stream.TestirajVezu("127.0.0.1", port, "/uzivo", "dj", "lokalna-proba",
+                128, "Bronxamp", protokol: protokol);
+            Tvrdi(ishod == ManagedBass.Errors.OK, $"{protokol}: {ishod}");
+            var zahtev = await server;
+            var ocekivano = protokol == ProtokolEmitovanja.IcecastPut ? "PUT /uzivo" : "SOURCE /uzivo";
+            Tvrdi(shout ? zahtev == "lokalna-proba" : zahtev?.StartsWith(ocekivano, StringComparison.Ordinal) == true,
+                $"{protokol}: neočekivan zahtev {zahtev}");
+        }
     }
 
     public static Task OporavakUPraznini()
@@ -99,10 +144,10 @@ public static class StreamTest
         var danas = DateTime.Today;
         var podesavanja = new Podesavanja
         {
-            StreamTestServer = "127.0.0.1",
-            StreamTestPort = server.Port,
-            StreamTestMount = "/test.mp3",
-            StreamOporavak = new(danas, CiljEmitovanja.Test, "127.0.0.1", server.Port, "/test.mp3", "source")
+            ProfiliEmitovanja = [ProfilEmitovanja.Lokalni(), new("proba", "Proba", "127.0.0.1", server.Port,
+                "/test.mp3", Lozinka: Bronxamp.Sistem.Zastita.Sifruj("proba"))],
+            AktivniProfilId = "proba",
+            StreamOporavak = new(danas, "proba", "127.0.0.1", server.Port, "/test.mp3", "source")
         };
         podesavanja.Sacuvaj();
         podesavanja = Podesavanja.Ucitaj();
@@ -131,7 +176,7 @@ public static class StreamTest
         plejer.NastaviEmitovanje(dan.DanTraje);
         Tvrdi(dan.Ceka && !plejer.Svira && plejer.EmitovanjeUToku, "oporavak nije sačekao emisiju");
         Tvrdi(server.BrojIzvora == 0, "veza je otvorena pre emisije");
-        Tvrdi(!plejer.TestirajEmitovanje().Uspelo && plejer.EmitovanjeUToku, "test veze je promenio stanje emitovanja");
+        Tvrdi(!plejer.TestirajEmitovanje(podesavanja.AktivniProfil!).Uspelo && plejer.EmitovanjeUToku, "test veze je promenio stanje emitovanja");
 
         sada = emisija;
         var cekanje = Stopwatch.StartNew();

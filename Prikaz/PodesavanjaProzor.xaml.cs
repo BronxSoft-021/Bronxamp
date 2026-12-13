@@ -26,16 +26,9 @@ public partial class PodesavanjaProzor : Window
     private ObradaZvuka? _pregledZvuka;
     private bool _probaPreslusavanja;
 
-    /// <summary>One Zeno station as typed in the window; the password stays plain only while the window is open.</summary>
-    private sealed class Stanica
-    {
-        public string Server = "", Mount = "", Korisnik = "", Lozinka = "";
-        public int Port = 80;
-    }
-
-    private readonly Stanica _test = new(), _etar = new();
-    private CiljEmitovanja _cilj, _bioCilj;
-    private bool _menjaCilj;
+    private readonly List<ProfilEmitovanja> _kanali = [];
+    private int _indeksKanala = -1;
+    private bool _menjaKanal;
 
     public PodesavanjaProzor()
     {
@@ -76,21 +69,12 @@ public partial class PodesavanjaProzor : Window
         Closed += (_, _) => _vm.Plejer.PodesiObraduZvuka(ObradaZvuka.Iz(p));
         Closed += (_, _) => PrekiniProbuPreslusavanja();
 
-        _etar.Server = p.StreamServer; _etar.Port = p.StreamPort; _etar.Mount = p.StreamMount;
-        _etar.Korisnik = p.StreamKorisnik; _etar.Lozinka = Sistem.Zastita.Desifruj(p.StreamLozinka);
-        _test.Server = p.StreamTestServer; _test.Port = p.StreamTestPort; _test.Mount = p.StreamTestMount;
-        _test.Korisnik = p.StreamTestKorisnik; _test.Lozinka = Sistem.Zastita.Desifruj(p.StreamTestLozinka);
-        StreamFormat.ItemsSource = new[] { "MP3", "AAC" };
-        StreamFormat.SelectedItem = p.StreamFormat;
+        _kanali.AddRange(p.ProfiliEmitovanja);
+        if (_kanali.Count == 0) _kanali.Add(ProfilEmitovanja.Lokalni());
+        StreamProtokol.ItemsSource = new[] { "Icecast (SOURCE)", "Icecast (PUT)", "SHOUTcast" };
         StreamKbps.ItemsSource = new[] { 96, 128, 160, 192, 256, 320 };
-        StreamKbps.SelectedItem = p.StreamKbps;
         StreamHz.ItemsSource = new[] { "44.1 kHz", "48 kHz", "32 kHz", "22.05 kHz", "Auto" };
-        StreamHz.SelectedIndex = Array.IndexOf(UcestanostiStrima, p.StreamHz) is var hz and >= 0 ? hz : 0;
-        _cilj = _bioCilj = p.StreamCilj;
-        _menjaCilj = true;
-        (p.StreamCilj switch { CiljEmitovanja.Etar => CiljEtar, CiljEmitovanja.Lokalno => CiljLokalno, _ => CiljTest }).IsChecked = true;
-        _menjaCilj = false;
-        PrikaziStanicu();
+        IzaberiKanal(Math.Max(0, _kanali.FindIndex(k => k.Id == p.AktivniProfilId)));
 
         Verzija.Text = Verzije.Trenutna;
     }
@@ -106,6 +90,8 @@ public partial class PodesavanjaProzor : Window
         PrikaziUredjaje(izlaz, slusalice);
         OsveziStatusIzlaza();
         OsveziDugmeVrati();
+        OsveziSpisakKanala();
+        OsveziProtokol();
     }
 
     private void PodesiUredjaje(string? izlaz, string? slusalice)
@@ -130,55 +116,103 @@ public partial class PodesavanjaProzor : Window
 
     private string UpisanaLozinka => LozinkaVidljiva.Visibility == Visibility.Visible ? LozinkaVidljiva.Text : LozinkaSkrivena.Password;
 
-    private Stanica? Izabrana => _cilj switch { CiljEmitovanja.Etar => _etar, CiljEmitovanja.Test => _test, _ => null };
-
-    /// <summary>The fields hold the chosen station; the local server is fixed and only shown.</summary>
-    private void PrikaziStanicu()
+    private void OsveziSpisakKanala()
     {
-        var s = Izabrana;
-        var lokalno = PlejerVm.LokalniServer;
-        StreamServer.Text = s?.Server ?? lokalno.Host;
-        StreamPort.Text = (s?.Port ?? lokalno.Port).ToString();
-        StreamMount.Text = s?.Mount ?? lokalno.Mount;
-        StreamKorisnik.Text = s?.Korisnik ?? lokalno.Korisnik;
-        LozinkaSkrivena.Password = LozinkaVidljiva.Text = s?.Lozinka ?? lokalno.Lozinka;
-        PoljaStanice.IsEnabled = s != null;
-        OpisCilja.Text = Rec.T(_cilj switch
-        {
-            CiljEmitovanja.Etar => "Ovo je pravi etar: slušaoci UnderGRAND-a čuju sve što se pusti.",
-            CiljEmitovanja.Lokalno => "Lokalni probni server na ovom računaru (127.0.0.1:8000): ništa ne izlazi na internet.",
-            _ => "Zeno test stanica: proba preko pravog Zena, bez uticaja na etar.",
-        });
+        _menjaKanal = true;
+        Kanali.ItemsSource = _kanali.Select(k => k.Id == ProfilEmitovanja.LokalniId ? Rec.T(k.Naziv) : k.Naziv).ToList();
+        Kanali.SelectedIndex = _indeksKanala;
+        _menjaKanal = false;
     }
 
-    /// <summary>What is typed goes back into the station it belongs to.</summary>
-    private void ZapamtiStanicu()
+    private void IzaberiKanal(int indeks)
     {
-        if (Izabrana is not { } s) return;
-        s.Server = StreamServer.Text.Trim();
-        if (int.TryParse(StreamPort.Text, out int port) && port is > 0 and < 65536) s.Port = port;
-        s.Mount = StreamMount.Text.Trim();
-        s.Korisnik = StreamKorisnik.Text.Trim();
-        s.Lozinka = UpisanaLozinka;
+        _indeksKanala = indeks;
+        OsveziSpisakKanala();
+        var kanal = _kanali[indeks];
+        bool lokalni = kanal.Id == ProfilEmitovanja.LokalniId;
+        NazivKanala.Text = lokalni ? Rec.T(kanal.Naziv) : kanal.Naziv;
+        StreamServer.Text = kanal.Server;
+        StreamPort.Text = kanal.Port > 0 ? kanal.Port.ToString(CultureInfo.InvariantCulture) : "";
+        StreamMount.Text = kanal.Mount;
+        StreamSid.Text = kanal.StreamId?.ToString(CultureInfo.InvariantCulture) ?? "";
+        StreamKorisnik.Text = kanal.Korisnik;
+        StreamSlusaoci.Text = kanal.AdresaSlusaoca;
+        LozinkaVidljiva.Text = "";
+        LozinkaVidljiva.Visibility = Visibility.Collapsed;
+        LozinkaSkrivena.Password = Sistem.Zastita.Desifruj(kanal.Lozinka);
+        DugmeLozinka.Content = Rec.T("Prikaži");
+        StreamKbps.SelectedItem = kanal.Kbps;
+        StreamHz.SelectedIndex = Math.Max(0, Array.IndexOf(UcestanostiStrima, kanal.Hz));
+        StreamProtokol.SelectedIndex = (int)kanal.Protokol;
+        NazivKanala.IsReadOnly = StreamServer.IsReadOnly = StreamPort.IsReadOnly =
+            StreamMount.IsReadOnly = StreamKorisnik.IsReadOnly = lokalni;
+        StreamProtokol.IsEnabled = DugmeLozinka.IsEnabled = LozinkaSkrivena.IsEnabled = UkloniKanal.IsEnabled = !lokalni;
+        OsveziProtokol();
     }
 
-    private void NaCilj(object sender, RoutedEventArgs e)
+    private ProfilEmitovanja ZapamtiKanal()
     {
-        if (_menjaCilj || !IsLoaded) return;
-        var novi = sender == CiljEtar ? CiljEmitovanja.Etar : sender == CiljLokalno ? CiljEmitovanja.Lokalno : CiljEmitovanja.Test;
-        if (novi == _cilj) return;
-        if (novi == CiljEmitovanja.Etar && !Potvrda.Pitaj(this, Rec.T("Emitovati u pravi etar?"),
-                Rec.T("Sve što Bronxamp pusti posle uključivanja emitovanja čuće slušaoci UnderGRAND-a. Dok RadioBOSS emituje, ne uključuj emitovanje: drugi izvor bi prekinuo program."),
-                Rec.T("Da, u etar")))
+        var kanal = _kanali[_indeksKanala];
+        string lozinka = UpisanaLozinka;
+        var protokol = StreamProtokol.SelectedIndex < 0 ? kanal.Protokol : (ProtokolEmitovanja)StreamProtokol.SelectedIndex;
+        if (kanal.Id != ProfilEmitovanja.LokalniId)
         {
-            _menjaCilj = true;
-            (_cilj == CiljEmitovanja.Lokalno ? CiljLokalno : CiljTest).IsChecked = true;
-            _menjaCilj = false;
-            return;
+            kanal = kanal with
+            {
+                Naziv = NazivKanala.Text.Trim() is { Length: > 0 } naziv ? naziv : Rec.T("Novi kanal"),
+                Server = StreamServer.Text.Trim(),
+                Port = int.TryParse(StreamPort.Text, out int port) ? port : 0,
+                Mount = StreamMount.Text.Trim(),
+                Korisnik = StreamKorisnik.Text.Trim(),
+                Lozinka = Sistem.Zastita.Desifruj(kanal.Lozinka) == lozinka ? kanal.Lozinka : Sistem.Zastita.Sifruj(lozinka),
+                Protokol = protokol,
+                StreamId = string.IsNullOrWhiteSpace(StreamSid.Text) ? null : int.TryParse(StreamSid.Text, out int sid) ? sid : 0,
+            };
         }
-        ZapamtiStanicu();
-        _cilj = novi;
-        PrikaziStanicu();
+        kanal = kanal with
+        {
+            AdresaSlusaoca = StreamSlusaoci.Text.Trim(),
+            Kbps = StreamKbps.SelectedItem is int kbps ? kbps : kanal.Kbps,
+            Hz = StreamHz.SelectedIndex >= 0 ? UcestanostiStrima[StreamHz.SelectedIndex] : kanal.Hz,
+        };
+        _kanali[_indeksKanala] = kanal;
+        return kanal;
+    }
+
+    private void NaKanal(object sender, SelectionChangedEventArgs e)
+    {
+        int indeks = Kanali.SelectedIndex;
+        if (_menjaKanal || _indeksKanala < 0 || indeks < 0 || indeks == _indeksKanala) return;
+        ZapamtiKanal();
+        IzaberiKanal(indeks);
+    }
+
+    private void NaDodajKanal(object sender, RoutedEventArgs e)
+    {
+        ZapamtiKanal();
+        _kanali.Add(new(Guid.NewGuid().ToString("N"), Rec.T("Novi kanal"), Korisnik: ""));
+        IzaberiKanal(_kanali.Count - 1);
+        NazivKanala.Focus();
+        NazivKanala.SelectAll();
+    }
+
+    private void NaUkloniKanal(object sender, RoutedEventArgs e)
+    {
+        if (_kanali[_indeksKanala].Id == ProfilEmitovanja.LokalniId ||
+            !Potvrda.Pitaj(this, "Ukloniti kanal za emitovanje?", "Kanal će biti uklonjen kada sačuvaš podešavanja.", "Ukloni")) return;
+        _kanali.RemoveAt(_indeksKanala);
+        IzaberiKanal(Math.Min(_indeksKanala, _kanali.Count - 1));
+    }
+
+    private void NaProtokol(object sender, SelectionChangedEventArgs e) => OsveziProtokol();
+
+    private void OsveziProtokol()
+    {
+        if (OznakaMounta == null || StreamSid == null) return;
+        bool icecast = StreamProtokol.SelectedIndex != (int)ProtokolEmitovanja.Shoutcast;
+        OznakaMounta.Text = icecast ? "Mount" : Rec.T("ID strima");
+        StreamMount.Visibility = icecast ? Visibility.Visible : Visibility.Collapsed;
+        StreamSid.Visibility = icecast ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void NaPrikaziLozinku(object sender, RoutedEventArgs e)
@@ -437,27 +471,25 @@ public partial class PodesavanjaProzor : Window
     private void PrimeniEmitovanje()
     {
         var p = _vm.Podesavanja;
-        ZapamtiStanicu();
-        p.StreamServer = _etar.Server; p.StreamPort = _etar.Port; p.StreamMount = _etar.Mount;
-        p.StreamKorisnik = _etar.Korisnik; p.StreamLozinka = Sistem.Zastita.Sifruj(_etar.Lozinka);
-        p.StreamTestServer = _test.Server; p.StreamTestPort = _test.Port; p.StreamTestMount = _test.Mount;
-        p.StreamTestKorisnik = _test.Korisnik; p.StreamTestLozinka = Sistem.Zastita.Sifruj(_test.Lozinka);
-        p.StreamFormat = StreamFormat.SelectedItem as string ?? p.StreamFormat;
-        p.StreamKbps = StreamKbps.SelectedItem as int? ?? p.StreamKbps;
-        p.StreamHz = StreamHz.SelectedIndex is >= 0 and < 5 ? UcestanostiStrima[StreamHz.SelectedIndex] : 44100;
-        p.StreamCilj = _cilj;
-        _vm.Plejer.PosleIzmenePodesavanja(_cilj != _bioCilj);
-        _bioCilj = _cilj;
+        var bio = p.AktivniProfil;
+        var kanal = ZapamtiKanal();
+        p.ProfiliEmitovanja = [.. _kanali];
+        p.AktivniProfilId = kanal.Id;
+        bool vezaPromenjena = bio == null || bio != (kanal with { Naziv = bio.Naziv, AdresaSlusaoca = bio.AdresaSlusaoca });
+        _vm.Plejer.PosleIzmenePodesavanja(vezaPromenjena);
+        OsveziSpisakKanala();
     }
 
     private async void NaTestTon(object sender, RoutedEventArgs e)
     {
-        PrimeniEmitovanje();
-        _vm.Podesavanja.Sacuvaj();
+        var kanal = ZapamtiKanal();
+        if (!_vm.Plejer.EmitovanjeUToku && kanal.GreskaVeze() == null
+            && kanal.Id != ProfilEmitovanja.LokalniId
+            && !Potvrda.Pitaj(this, "Poslati test ton na ovaj kanal?", "Slušaoci priključeni na kanal mogu da čuju test ton.", "Pošalji test ton")) return;
         DugmeTestTon.IsEnabled = false;
         try
         {
-            var (uspeo, poruka) = await _vm.Plejer.PosaljiTestTon();
+            var (uspeo, poruka) = await _vm.Plejer.PosaljiTestTon(kanal);
             MessageBox.Show(this, poruka, Rec.T("Test ton"), MessageBoxButton.OK, uspeo ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
         finally
@@ -468,18 +500,13 @@ public partial class PodesavanjaProzor : Window
 
     private void NaTestVeze(object sender, RoutedEventArgs e)
     {
-        if (!_vm.Plejer.EmitovanjeUToku)
-        {
-            PrimeniEmitovanje();
-            _vm.Podesavanja.Sacuvaj();
-        }
-        var (uspeo, poruka) = _vm.Plejer.TestirajEmitovanje();
+        var (uspeo, poruka) = _vm.Plejer.TestirajEmitovanje(ZapamtiKanal());
         MessageBox.Show(this, poruka, Rec.T("Test veze"), MessageBoxButton.OK,
             uspeo ? MessageBoxImage.Information : MessageBoxImage.Warning);
     }
 
     private void NaProveruStrima(object sender, RoutedEventArgs e) =>
-        new ProveraStrimaProzor(_vm) { Owner = this }.ShowDialog();
+        new ProveraStrimaProzor(ZapamtiKanal(), adresa => StreamSlusaoci.Text = adresa) { Owner = this }.ShowDialog();
 
     private void NaVodic(object sender, RoutedEventArgs e)
     {

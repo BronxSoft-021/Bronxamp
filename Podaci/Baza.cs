@@ -39,6 +39,8 @@ public sealed class Baza : IDisposable
                 PRIMARY KEY(emisija_id, rb));
             CREATE TABLE IF NOT EXISTS pustanja(
                 id INTEGER PRIMARY KEY, pesma_id INTEGER NOT NULL, vreme TEXT NOT NULL, emisija_id INTEGER);
+            CREATE TABLE IF NOT EXISTS fajlovi_pustanja(
+                id INTEGER PRIMARY KEY, putanja TEXT NOT NULL, izvodjac TEXT NOT NULL, naslov TEXT NOT NULL, trajanje REAL NOT NULL);
             CREATE INDEX IF NOT EXISTS pustanja_vreme ON pustanja(vreme);
             CREATE INDEX IF NOT EXISTS pustanja_pesma ON pustanja(pesma_id);
             CREATE INDEX IF NOT EXISTS pustanja_emisija ON pustanja(emisija_id, pesma_id);
@@ -509,11 +511,38 @@ public sealed class Baza : IDisposable
 
     public void ZabeleziPustanje(long pesmaId, long? emisijaId, DateTime vreme)
     {
+        lock (_brava) UpisiPustanje(pesmaId, emisijaId, vreme);
+    }
+
+    private void UpisiPustanje(long pesmaId, long? emisijaId, DateTime vreme, SqliteTransaction? transakcija = null)
+    {
+        using var k = Komanda("INSERT INTO pustanja(pesma_id, vreme, emisija_id) VALUES($p, $v, $e)",
+            ("$p", pesmaId), ("$v", Vreme(vreme)), ("$e", emisijaId));
+        k.Transaction = transakcija;
+        k.ExecuteNonQuery();
+    }
+    public void ZabeleziPustanje(Pesma pesma, long? emisijaId, DateTime vreme)
+    {
+        if (pesma.Id > 0)
+        {
+            ZabeleziPustanje(pesma.Id, emisijaId, vreme);
+            return;
+        }
+
         lock (_brava)
         {
-            using var k = Komanda("INSERT INTO pustanja(pesma_id, vreme, emisija_id) VALUES($p, $v, $e)",
-                ("$p", pesmaId), ("$v", Vreme(vreme)), ("$e", emisijaId));
-            k.ExecuteNonQuery();
+            using var t = _veza.BeginTransaction();
+            using (var fajl = Komanda("""
+                INSERT INTO fajlovi_pustanja(id, putanja, izvodjac, naslov, trajanje) VALUES($id, $p, $i, $n, $t)
+                ON CONFLICT(id) DO UPDATE SET putanja=excluded.putanja, izvodjac=excluded.izvodjac,
+                    naslov=excluded.naslov, trajanje=excluded.trajanje
+                """, ("$id", pesma.Id), ("$p", pesma.Putanja), ("$i", pesma.Izvodjac), ("$n", pesma.Naslov), ("$t", pesma.Trajanje)))
+            {
+                fajl.Transaction = t;
+                fajl.ExecuteNonQuery();
+            }
+            UpisiPustanje(pesma.Id, emisijaId, vreme, t);
+            t.Commit();
         }
     }
 
@@ -545,16 +574,20 @@ public sealed class Baza : IDisposable
         }
     }
 
-    public List<(long PesmaId, int Puta)> Najslusanije(DateTime od, int najvise = 100)
+    public List<(long PesmaId, int Puta, FajlDana? Fajl)> Najslusanije(DateTime od, int najvise = 100)
     {
         lock (_brava)
         {
             using var k = Komanda("""
-                SELECT pesma_id, COUNT(*) c FROM pustanja WHERE vreme>=$od GROUP BY pesma_id ORDER BY c DESC, MAX(vreme) DESC LIMIT $n
+                SELECT u.pesma_id, COUNT(*) c, f.putanja, f.izvodjac, f.naslov, f.trajanje
+                FROM pustanja u LEFT JOIN fajlovi_pustanja f ON f.id = u.pesma_id
+                WHERE u.vreme >= $od GROUP BY u.pesma_id ORDER BY c DESC, MAX(u.vreme) DESC LIMIT $n
                 """, ("$od", Vreme(od)), ("$n", najvise));
             using var r = k.ExecuteReader();
-            var spisak = new List<(long, int)>();
-            while (r.Read()) spisak.Add((r.GetInt64(0), r.GetInt32(1)));
+            var spisak = new List<(long, int, FajlDana?)>();
+            while (r.Read())
+                spisak.Add((r.GetInt64(0), r.GetInt32(1), r.IsDBNull(2) ? null
+                    : new FajlDana(r.GetString(2), r.GetString(3), r.GetString(4), r.GetDouble(5))));
             return spisak;
         }
     }

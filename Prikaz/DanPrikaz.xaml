@@ -184,8 +184,10 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
+        <StackPanel Margin="0,0,8,0" Visibility="{Binding NaDanu, Converter={StaticResource BoolUVidljivost}}">
+        <p:PregledEtar DataContext="{Binding Plejer}" Margin="0,0,0,12" />
         <!-- U etru: filters and the day's buttons -->
-        <DockPanel Margin="0,0,8,14" Visibility="{Binding NaDanu, Converter={StaticResource BoolUVidljivost}}">
+        <DockPanel Margin="0,0,0,14">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="DugmePokreni" Content="Pokreni dan" Style="{StaticResource DugmeGlavno}" Command="{Binding PokreniCommand}" Padding="14,6" Margin="0,0,8,0"
                         IsEnabled="{Binding MozePokretanje}" />
@@ -200,6 +202,7 @@
                              IsChecked="{Binding Prikaz, Converter={StaticResource Jednako}, ConverterParameter=Zadato}" />
             </StackPanel>
         </DockPanel>
+        </StackPanel>
 
         <!-- Sastavi dan: the light, then three steps from top to bottom, and the rarely touched part folded away -->
         <Grid x:Name="ObicnaPriprema" Grid.Row="1">
@@ -362,9 +365,13 @@
                                 <DataTemplate>
                                     <DockPanel Margin="0,0,0,6">
                                         <Button DockPanel.Dock="Right" Style="{StaticResource AlatDana}" Content="&#xE711;" Click="NaUkloniEmisiju" ToolTip="Ukloni iz dana" Margin="6,0,0,0" />
-                                        <ComboBox DockPanel.Dock="Right" Style="{StaticResource PadajuciSpisak}" Width="230" Margin="8,0,0,0" DisplayMemberPath="Naziv"
-                                                  ItemsSource="{Binding DataContext.JingloviEmisija, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                  SelectedItem="{Binding Jingl}" ToolTip="Jingl koji ide pre ovoga" />
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                                            <TextBlock Text="{p:Prevod Jingl emisije}" Foreground="{StaticResource Mutan}"
+                                                       VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <ComboBox Style="{StaticResource PadajuciSpisak}" Width="180" DisplayMemberPath="Naziv"
+                                                      ItemsSource="{Binding DataContext.JingloviEmisija, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                      SelectedItem="{Binding Jingl}" ToolTip="Jingl koji ide pre ovoga" />
+                                        </StackPanel>
                                         <Grid DockPanel.Dock="Left" Width="62">
                                             <TextBox Style="{StaticResource PoljeZaUnos}" Text="{Binding Vreme, UpdateSourceTrigger=PropertyChanged}"
                                                      Background="{StaticResource Pozadina}" BorderBrush="{StaticResource PovrsinaHover}" BorderThickness="1"

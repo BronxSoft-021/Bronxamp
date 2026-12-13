@@ -517,7 +517,7 @@
                         <StackPanel>
                             <TextBlock Text="KRAJ PROGRAMA" FontFamily="{StaticResource Lcd14}" FontSize="13" Foreground="{StaticResource Krem}" />
                             <p:LcdTekst Tekst="{Binding Dan.KrajPrograma}" Velicina="36" Margin="0,8,0,4" HorizontalAlignment="Left" />
-                            <TextBlock Text="pa Auto DJ na Zeno.fm" FontSize="12" Foreground="{StaticResource Mutan}" />
+                            <TextBlock Text="{p:Prevod pa Auto DJ na serveru}" FontSize="12" Foreground="{StaticResource Mutan}" />
                         </StackPanel>
                     </Border>
                     <!-- Same box as the queue: the day ahead is also a place songs go into -->
@@ -606,7 +606,8 @@
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border x:Name="OznakaCilja" Background="{Binding Plejer.BojaCilja}" CornerRadius="7" Padding="6,0" Margin="-5,0,7,0" VerticalAlignment="Center"
                                 ToolTip="Kuda ide emitovanje (bira se u Podešavanjima)">
-                            <TextBlock Text="{Binding Plejer.OznakaCilja}" FontSize="10" FontWeight="Bold" Foreground="#1B1206" />
+                            <TextBlock Text="{Binding Plejer.OznakaCilja}" ToolTip="{Binding Plejer.OznakaCilja}" MaxWidth="125"
+                                       TextTrimming="CharacterEllipsis" FontSize="10" FontWeight="Bold" Foreground="#1B1206" />
                         </Border>
                         <Ellipse Width="8" Height="8" Fill="{Binding Plejer.BojaEmitovanja}" VerticalAlignment="Center" Margin="0,0,7,0" />
                         <TextBlock Text="{Binding Plejer.StatusEmitovanja}" FontSize="12" Foreground="{StaticResource Tekst}"

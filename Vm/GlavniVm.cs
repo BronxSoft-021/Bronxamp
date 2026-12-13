@@ -97,7 +97,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         Katalog = new Katalog(Baza);
         Skener = new Skener(Baza, Katalog, () => Podesavanja.Normalizuj);
         Omoti = new Omoti(Putanje.Omoti);
-        Plejer = new PlejerVm(Baza, Omoti, Podesavanja, ui, bezZvuka);
+        Plejer = new PlejerVm(Baza, Omoti, Podesavanja, ui, bezZvuka, Katalog);
 
         Dan = new DanStrana(Plejer, Podesavanja, ui);
         Izabrana = new IzabranaPesma(Omoti, ui);
@@ -183,7 +183,9 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         foreach (var stavka in NavProgram.Concat(NavMuzika).Concat(NavIzvestaj)
                      .Concat(PiluleBiblioteke).Concat(PiluleStatistike).Concat(NavEmisije))
             stavka.Osvezi();
-        Plejer.OsveziSledi();
+        Dan.OsveziJezik();
+        Plejer.OsveziJezik();
+        Poruka = Poruka == null ? null : Rec.T(Poruka);
     }
 
     public async Task PokreniAsync()
@@ -241,7 +243,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
 
     public void PrikaziPoruku(string tekst)
     {
-        Poruka = tekst;
+        Poruka = Rec.T(tekst);
         _skrivanjePoruke.Stop();
         _skrivanjePoruke.Start();
     }
@@ -419,12 +421,14 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
                 .OrderBy(g => g.Key, StringComparer.Create(new CultureInfo("sr-Latn-RS"), true))
                 .Select(g => new IzvodjacStavka(g.Key, OpisAlbuma(g.Count()), g.ToList()))
                 .ToList();
-            strana.Podnaslov = $"{strana.Stavke.Count:N0} izvođača";
+            strana.Podnaslov = Rec.T("{0:N0} izvođača", strana.Stavke.Count);
         };
         _osveziStranu();
     }
 
-    private static string OpisAlbuma(int n) => n % 10 == 1 && n % 100 != 11 ? $"{n} album" : $"{n} albuma";
+    private static string OpisAlbuma(int n) => Rec.EngleskiJezik
+        ? n == 1 ? "1 album" : $"{n} albums"
+        : n % 10 == 1 && n % 100 != 11 ? $"{n} album" : $"{n} albuma";
 
     public void OtvoriIzvodjaca(IzvodjacStavka izvodjac)
     {
@@ -448,10 +452,10 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
                 .OrderByDescending(a => a.PoslednjePustanje).Take(24).ToList();
             var dodato = Katalog.Albumi.OrderByDescending(a => a.Dodato).ThenByDescending(a => a.Id).Take(48).ToList();
             var grupe = new List<GrupaAlbuma>();
-            if (slusano.Count > 0) grupe.Add(new GrupaAlbuma("Nedavno slušano", slusano));
-            if (dodato.Count > 0) grupe.Add(new GrupaAlbuma("Nedavno dodato", dodato));
+            if (slusano.Count > 0) grupe.Add(new GrupaAlbuma(Rec.T("Nedavno slušano"), slusano));
+            if (dodato.Count > 0) grupe.Add(new GrupaAlbuma(Rec.T("Nedavno dodato"), dodato));
             zid.Postavi(grupe);
-            zid.Prazno = grupe.Count == 0 ? "Još nema albuma." : null;
+            zid.Prazno = grupe.Count == 0 ? Rec.T("Još nema albuma.") : null;
         };
         _osveziStranu();
     }
@@ -460,14 +464,14 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
     {
         AktivirajBiblioteku(3);
         PrikaziTabove = false;
-        var strana = new PesmeStrana { NazivReda = "Omiljeno" };
+        var strana = new PesmeStrana { NazivReda = Rec.T("Omiljeno") };
         Strana = strana;
         _osveziStranu = () =>
         {
             strana.Stavke = Katalog.Pesme.Where(p => p.Omiljeno).Select(p => new PesmaRed(p)).ToList();
             Poredak.Numerisi(strana.Stavke, static (r, broj) => r.Rb = broj);
             strana.Podnaslov = Rec.Pesama(strana.Stavke.Count);
-            strana.Prazno = strana.Stavke.Count == 0 ? "Desni klik na pesmu i „Dodaj u omiljeno“." : null;
+            strana.Prazno = strana.Stavke.Count == 0 ? Rec.T("Desni klik na pesmu i „Dodaj u omiljeno“.") : null;
             strana.OznaciTekucu(Plejer.Tekuca);
         };
         _osveziStranu();
@@ -477,7 +481,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
     {
         AktivirajStatistiku(0);
         PrikaziTabove = false;
-        var strana = new StatistikaStrana(UcitajNajslusanije) { NazivReda = "Najslušanije", PrikaziDodatak = true };
+        var strana = new StatistikaStrana(UcitajNajslusanije) { NazivReda = Rec.T("Najslušanije"), PrikaziDodatak = true };
         Strana = strana;
         _osveziStranu = () => UcitajNajslusanije(strana);
         _osveziStranu();
@@ -491,14 +495,15 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         var od = strana.Mesec ? new DateTime(sada.Year, sada.Month, 1) : sada.Date.AddDays(-odPonedeljka);
 
         var redovi = new List<PesmaRed>();
-        foreach (var (pesmaId, puta) in Baza.Najslusanije(od))
+        foreach (var (pesmaId, puta, fajl) in Baza.Najslusanije(od))
         {
-            if (Katalog.NadjiPesmu(pesmaId) is not { } pesma) continue;
-            redovi.Add(new PesmaRed(pesma, (redovi.Count + 1).ToString()) { Dodatak = puta == 1 ? "1 put" : $"{puta} puta" });
+            var pesma = Katalog.NadjiPesmu(pesmaId) ?? (fajl == null ? null : DanStrana.Privremena(fajl, ""));
+            if (pesma == null) continue;
+            redovi.Add(new PesmaRed(pesma, (redovi.Count + 1).ToString()) { Dodatak = puta == 1 ? Rec.T("1 put") : Rec.T("{0} puta", puta) });
         }
         strana.Stavke = redovi;
-        strana.Podnaslov = strana.Mesec ? $"od 1. {sada:MM.} ovog meseca" : $"od ponedeljka {od:dd.MM.}";
-        strana.Prazno = redovi.Count == 0 ? "U ovom periodu još ništa nije slušano." : null;
+        strana.Podnaslov = strana.Mesec ? Rec.T("od 1. {0:MM.} ovog meseca", od) : Rec.T("od ponedeljka {0:dd.MM.}", od);
+        strana.Prazno = redovi.Count == 0 ? Rec.T("U ovom periodu još ništa nije slušano.") : null;
         strana.OznaciTekucu(Plejer.Tekuca);
     }
 
@@ -515,11 +520,11 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
             var nikad = Katalog.Albumi.Where(a => a.PoslednjePustanje == null).ToList();
             nikad.Sort(PoIzvodjacu);
             var grupe = new List<GrupaAlbuma>();
-            if (davno.Count > 0) grupe.Add(new GrupaAlbuma("Puštano pre više od godinu dana", davno));
-            if (nikad.Count > 0) grupe.Add(new GrupaAlbuma("Nikad puštano", nikad));
+            if (davno.Count > 0) grupe.Add(new GrupaAlbuma(Rec.T("Puštano pre više od godinu dana"), davno));
+            if (nikad.Count > 0) grupe.Add(new GrupaAlbuma(Rec.T("Nikad puštano"), nikad));
             zid.Postavi(grupe);
             zid.Podnaslov = OpisAlbuma(davno.Count + nikad.Count);
-            zid.Prazno = grupe.Count == 0 ? "Sve je puštano u poslednjih godinu dana." : null;
+            zid.Prazno = grupe.Count == 0 ? Rec.T("Sve je puštano u poslednjih godinu dana.") : null;
         };
         _osveziStranu();
     }
@@ -616,7 +621,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         var pesme = PesmeEmisije(emisija);
         if (pesme.Count == 0)
         {
-            PrikaziPoruku($"Emisija „{emisija.Ime}“ je prazna. Desni klik na album ili pesmu i „Dodaj u emisiju“.");
+            PrikaziPoruku(Rec.T("Emisija „{0}“ je prazna. Desni klik na album ili pesmu i „Dodaj u emisiju“.", emisija.Ime));
             return;
         }
         Plejer.Red.Postavi(pesme, od, emisija.Ime, emisija);
@@ -650,7 +655,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         Plejer.Red.DodajSledece(pesme);
         Plejer.PripremiSledecu();
         Plejer.OsveziSledi();
-        PrikaziPoruku($"Sledi posle ove pesme: {Opis(pesme)}.");
+        PrikaziPoruku(Rec.T("Sledi posle ove pesme: {0}.", Opis(pesme)));
     }
 
     public void UkloniAlbum(Album album)
@@ -659,7 +664,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         Baza.IskljuciAlbum(album.Id);
         if (Strana is PesmeStrana { Album: not null } strana && strana.Album.Id == album.Id) Nazad();
         Katalog.Ucitaj();
-        PrikaziPoruku($"Album „{album.Naziv}“ je uklonjen iz biblioteke. Vraćaš ga u Podešavanjima.");
+        PrikaziPoruku(Rec.T("Album „{0}“ je uklonjen iz biblioteke. Vraćaš ga u Podešavanjima.", album.Naziv));
     }
 
     public void UkloniPesme(IReadOnlyList<Pesma> pesme)
@@ -673,7 +678,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
             if (strana.Album != null && strana.Stavke.Count == 0) Nazad();
         }
         Katalog.Ucitaj();
-        PrikaziPoruku($"Iz spiska je uklonjeno: {Rec.Pesama(uklonjene.Count)}. Vraćaš ih u Podešavanjima.");
+        PrikaziPoruku(Rec.T("Iz spiska je uklonjeno: {0}. Vraćaš ih u Podešavanjima.", Rec.Pesama(uklonjene.Count)));
     }
 
     public void VratiAlbume()
@@ -720,7 +725,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         foreach (var e in Baza.Emisije())
             NavEmisije.Add(new NavStavka(e.Ime, "", () => OtvoriEmisiju(e), e.Boja) { Emisija = e });
         NemaEmisija = NavEmisije.Count == 0;
-        _emisijeStrana.Prazno = NemaEmisija ? "Još nema emisija. Napravi prvu dugmetom Nova emisija." : null;
+        _emisijeStrana.Prazno = NemaEmisija ? Rec.T("Još nema emisija. Napravi prvu dugmetom Nova emisija.") : null;
     }
 
     public void OtvoriEmisije()
@@ -806,11 +811,11 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         var ponovljene = pesme.Where(p => skoro.ContainsKey(p.Id)).ToList();
 
         if (ponovljene.Count == 1)
-            PrikaziPoruku($"Pazi: „{ponovljene[0].Naslov}“ je u emisiji {emisija.Ime} puštana {skoro[ponovljene[0].Id]:dd.MM.yyyy.}");
+            PrikaziPoruku(Rec.T("Pazi: „{0}“ je u emisiji {1} puštana {2:dd.MM.yyyy.}", ponovljene[0].Naslov, emisija.Ime, skoro[ponovljene[0].Id]));
         else if (ponovljene.Count > 1)
-            PrikaziPoruku($"Pazi: {Rec.Pesama(ponovljene.Count)} je puštano u emisiji {emisija.Ime} u poslednjih {Podesavanja.UpozorenjeNedelja} nedelja.");
+            PrikaziPoruku(Rec.T("Pazi: {0} je puštano u emisiji {1} u poslednjih {2} nedelja.", Rec.Pesama(ponovljene.Count), emisija.Ime, Podesavanja.UpozorenjeNedelja));
         else
-            PrikaziPoruku($"Dodato u emisiju {emisija.Ime}: {Rec.Pesama(pesme.Count)}.");
+            PrikaziPoruku(Rec.T("Dodato u emisiju {0}: {1}.", emisija.Ime, Rec.Pesama(pesme.Count)));
 
         NakonIzmeneEmisije(emisija);
     }
@@ -847,7 +852,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         var pesme = Plejer.Red.SvePesme.ToList();
         Baza.SacuvajPesmeEmisije(e.Id, pesme.Select(p => p.Id).ToList());
         OsveziNavEmisije();
-        PrikaziPoruku($"Napravljena emisija {ime}: {Rec.Pesama(pesme.Count)}.");
+        PrikaziPoruku(Rec.T("Napravljena emisija {0}: {1}.", ime, Rec.Pesama(pesme.Count)));
     }
 
     public void IzmeniEmisiju(Emisija emisija, string ime, string boja)

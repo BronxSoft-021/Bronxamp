@@ -9,6 +9,8 @@ public sealed record Verzija(string Faza, string Datum, PromenaVerzije[] Nove, P
     /// <summary>Counted from the history, never written by hand. See <see cref="Verzije"/>.</summary>
     public string Broj { get; internal set; } = "";
     public string? ObjavljenaOznaka { get; init; }
+    public int? PocetakRazvojneFaze { get; init; }
+    public int RazvojnaFaza { get; internal set; }
 
     public IEnumerable<PromenaVerzije> Izmene => Nove.Concat(Dorade);
 
@@ -25,14 +27,39 @@ public sealed record Verzija(string Faza, string Datum, PromenaVerzije[] Nove, P
 }
 
 /// <summary>
-/// What the "Šta je novo" window shows, newest first. Stable editions use 1.0.Y.Z.DD.MM.YYYY.
-/// Y counts features and Z counts fixes. Preview editions use 0.Y.Z.
+/// What the "Šta je novo" window shows, newest first. Current editions use 1.F.Y.Z.DD.MM.YYYY.
+/// F is the development phase. Y counts features and Z counts fixes across all phases.
 /// Historic editions keep their published identifiers.
 /// </summary>
 public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new Verzija("", "13. 12. 2026.",
+        [
+            new("Pregled U etru prikazuje trenutnu i sledeću pesmu, odbrojavanje, vezu sa serverom i poslednju proveru zvuka na adresi slušaoca.",
+                "The On air overview shows the current and next tracks, the countdown, the server connection and the latest listener audio check."),
+            new("Možeš da sačuvaš više imenovanih kanala za emitovanje. Svaki ima sopstvene parametre za Icecast ili SHOUTcast i adresu za slušanje.",
+                "Save several named broadcast channels. Each has its own Icecast or SHOUTcast settings and listener URL."),
+            new("Ručni izbor džingla se pamti za termin i za seriju emisije, pa važi i pri uvozu sledeće epizode.",
+                "A manual jingle choice is saved for the slot and the show series, so it is available on the next episode import."),
+        ],
+        [
+            new("Pre ručnog pokretanja dana program proverava fajlove i označava one koji nedostaju ili ne mogu da se otvore.",
+                "Before starting a day manually, Bronxamp checks the files and flags missing or unreadable ones."),
+            new("Zakazane pesme koriste merenja glasnoće koja već postoje u biblioteci.",
+                "Scheduled tracks use the loudness measurements already stored in the library."),
+            new("Puštanja iz programske šeme ulaze u statistiku, uključujući fajlove dodate direktno sa diska.",
+                "Scheduled plays are included in statistics, including files added directly from disk."),
+            new("Satnica starih sačuvanih šema sa preklopom prilagođava se reprodukciji u etru bez preklopa.",
+                "Legacy saved schedules with crossfade timings are adjusted for gapless on-air playback."),
+            new("Uklonjeni su neaktivni OAuth i JSON uvoz kalendara i AAC izbor koji je slao MP3.",
+                "Removed unused OAuth and JSON calendar import code and the AAC option that sent MP3."),
+            new("Dodate su automatske provere za Windows na GitHub-u i uklonjena je stara oznaka iz pomoćne instalacione skripte.",
+                "Added automated Windows checks for GitHub and removed the stale label from the setup helper."),
+            new("Oznaka izdanja sada uključuje broj razvojne faze u formatu 1.F.Y.Z.DD.MM.GGGG.",
+                "The release label now includes the development phase in the format 1.F.Y.Z.DD.MM.YYYY."),
+        ]) { PocetakRazvojneFaze = 1 },
         new("", "12. 12. 2026.",
         [],
         [
@@ -70,8 +97,8 @@ public static class Verzije
         new("beta", "11. 12. 2026.",
         [],
         [
-            new("Emitovanje ponovo šalje naslov pesme 20 i 45 sekundi posle povezivanja, jer Zeno ne prihvati naslov koji stigne uz samo povezivanje.",
-                "Broadcasting sends the song title again 20 and 45 seconds after connecting, because Zeno ignores a title that arrives with the connection itself."),
+            new("Emitovanje ponovo šalje naslov pesme 20 i 45 sekundi posle povezivanja, za servere koji ga pri prijavi još ne prihvataju.",
+                "Broadcasting sends the title again 20 and 45 seconds after connecting, for servers that miss the initial update."),
         ]),
         new("beta", "11. 12. 2026.",
         [],
@@ -204,8 +231,8 @@ public static class Verzije
         ]),
         new("beta", "2. 12. 2026.",
         [
-            new("Emitovanje ima tri mesta: Zeno test stanica, lokalni probni server i pravi etar UnderGRAND-a. Svaka Zeno stanica ima svoje podatke, pa se test i etar ne mešaju.",
-                "Choose the Zeno test station, a local test server or the live UnderGRAND station. The two Zeno stations store separate settings."),
+            new("Dodati su test stanica, lokalni probni server i glavna stanica. Svaka stanica čuva svoje podatke.",
+                "Added a test station, a local test server and a main station. Each station stores separate settings."),
             new("Dugme „Pošalji test ton“ u Podešavanjima: 30 sekundi tihog tona sa naslovom „Bronxamp - test ton“, da na serveru čuješ i vidiš da sve stiže.",
                 "Send test tone plays a quiet 1 kHz tone for 30 seconds with the title “Bronxamp - test tone”, so you can hear and see what reaches the server."),
         ],
@@ -379,7 +406,7 @@ public static class Verzije
         [
         ],
         [
-            new("Ako server ne prihvati naslov preko BASSenc-a (Zeno ga, izgleda, ne prima), program ga pošalje sam na /admin/metadata i u dnevnik upiše tačan odgovor servera (HTTP kod), pa se vidi gde zapinje.",
+            new("Ako Icecast server ne prihvati naslov preko BASSenc-a, program ga pošalje na /admin/metadata i u dnevnik upiše odgovor servera.",
                 "If the server rejects the title sent through BASSenc, Bronxamp tries /admin/metadata and logs the HTTP response."),
         ]),
         new("beta", "7. 11. 2026.",
@@ -484,10 +511,10 @@ public static class Verzije
         ]),
         new("beta", "7. 11. 2026.",
         [
-            new("Dugme „Uključi emitovanje“ u traci: program šalje baš ono što svira na Zeno.fm, a tačka i status (Na etru, Povezivanje, Greška) se stalno vide.",
-                "Start broadcasting sends what is playing to Zeno.fm and displays the connection status."),
-            new("U Podešavanjima, uz Emitovanje na Zeno.fm: kvačica „Probno“ (lokalni server, pravi Zeno se ne dira) i dugme „Test veze“.",
-                "The Zeno.fm section in Settings adds a local test mode and a connection test button."),
+            new("Dugme „Uključi emitovanje“ šalje ono što svira na server. Traka prikazuje status veze.",
+                "Start broadcasting sends what is playing to the server and displays the connection status."),
+            new("U podešavanjima emitovanja dodati su lokalna proba i test veze.",
+                "Broadcasting settings add a local test mode and a connection test button."),
         ],
         [
             new("Na etar ide i naziv pesme: pri svakoj promeni pošalje se „Izvođač - Naslov“, pa slušaoci vide šta svira.",
@@ -504,8 +531,8 @@ public static class Verzije
         ]),
         new("beta", "6. 11. 2026.",
         [
-            new("U Podešavanjima je deo Emitovanje na Zeno.fm: adresa, port, mount, korisnik, lozinka i kvalitet. Lozinka je šifrovana, a dugme Prikaži je otkriva.",
-                "Zeno.fm settings include the address, port, mount, user, password and quality. The password is encrypted and can be revealed with Show."),
+            new("Podešavanja emitovanja imaju adresu, port, mount, korisnika, lozinku i kvalitet. Lozinka je šifrovana, a dugme Prikaži je otkriva.",
+                "Broadcasting settings include the address, port, mount, user, password and quality. Show reveals the encrypted password."),
         ],
         [
             new("Desno stoji Ostatak dana i kad je dan složen a ništa drugo nije u redu, a ne samo dok traje.",
@@ -872,12 +899,16 @@ public static class Verzije
 
     private static Verzija[] Numerisi(Verzija[] sve)
     {
-        int novih = 0, dorada = 0;
+        int novih = 0, dorada = 0, faza = 0;
         foreach (var v in sve.Reverse())
         {
             novih += v.Nove.Length;
             dorada += v.Dorade.Length;
-            v.Broj = v.ObjavljenaOznaka ?? (v.Faza.Length > 0 ? $"0.{novih}.{dorada}" : $"1.0.{novih}.{dorada}.{DatumIzdanja(v.Datum)}");
+            faza = v.PocetakRazvojneFaze ?? faza;
+            v.RazvojnaFaza = faza;
+            v.Broj = v.ObjavljenaOznaka ?? (v.Faza.Length > 0
+                ? $"0.{novih}.{dorada}"
+                : FormattableString.Invariant($"1.{v.RazvojnaFaza}.{novih}.{dorada}.{DatumIzdanja(v.Datum)}"));
         }
         return sve;
     }

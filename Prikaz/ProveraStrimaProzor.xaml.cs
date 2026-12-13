@@ -1,22 +1,31 @@
 using System.Windows;
-using Bronxamp.Vm;
+using Bronxamp.Podaci;
 using Bronxamp.Zvuk;
 
 namespace Bronxamp.Prikaz;
 
 public partial class ProveraStrimaProzor : Window
 {
-    private readonly GlavniVm _vm;
+    private readonly Action<string>? _zapamti;
     private CancellationTokenSource? _provera;
 
-    public ProveraStrimaProzor(GlavniVm vm)
+    public ProveraStrimaProzor(ProfilEmitovanja profil, Action<string>? zapamti = null)
     {
-        _vm = vm;
+        _zapamti = zapamti;
         InitializeComponent();
-        DataContext = vm.Plejer;
-        Adresa.Text = vm.Podesavanja.StreamJavniUrl;
+        CiljProvere.Text = profil.Id == ProfilEmitovanja.LokalniId ? Rec.T(profil.Naziv) : profil.Naziv;
+        Adresa.Text = profil.AdresaSlusaoca;
         Closed += (_, _) => _provera?.Cancel();
     }
+
+    internal static string KljucIshoda(RezultatStrima ishod) => ishod switch
+    {
+        RezultatStrima.Zvuk => "Na adresi za slušanje ima zvuka.",
+        RezultatStrima.Tisina => "Na strimu je izmerena tišina.",
+        RezultatStrima.NemaAudioPodataka => "Adresa nije vratila prepoznatljiv zvuk.",
+        RezultatStrima.Isteklo => "Isteklo je vreme za proveru.",
+        _ => "Adresa za slušanje nije dostupna.",
+    };
 
     private async void NaProveru(object sender, RoutedEventArgs e)
     {
@@ -34,16 +43,8 @@ public partial class ProveraStrimaProzor : Window
         try
         {
             var ishod = await ProveraStrima.Proveri(adresa, provera.Token);
-            Rezultat.Text = Rec.T(ishod switch
-            {
-                RezultatStrima.Zvuk => "Na adresi za slušanje ima zvuka.",
-                RezultatStrima.Tisina => "Na strimu je izmerena tišina.",
-                RezultatStrima.NemaAudioPodataka => "Adresa nije vratila prepoznatljiv zvuk.",
-                RezultatStrima.Isteklo => "Isteklo je vreme za proveru.",
-                _ => "Adresa za slušanje nije dostupna.",
-            }) + $"  ({DateTime.Now:HH:mm:ss})";
-            _vm.Podesavanja.StreamJavniUrl = adresa.AbsoluteUri;
-            _vm.Podesavanja.Sacuvaj();
+            Rezultat.Text = Rec.T(KljucIshoda(ishod)) + $"  ({DateTime.Now:HH:mm:ss})";
+            if (!provera.IsCancellationRequested) _zapamti?.Invoke(adresa.AbsoluteUri);
         }
         catch (OperationCanceledException) when (provera.IsCancellationRequested) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

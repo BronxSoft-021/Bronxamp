@@ -369,7 +369,7 @@ public sealed partial class FolderiStrana : PesmeStrana
     {
         _vm = vm;
         Koreni = koreni.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase).Select(k => new FolderCvor(k)).ToList();
-        Prazno = "Izaberi folder levo.";
+        Prazno = Rec.T("Izaberi folder levo.");
     }
 
     public async Task Otvori(FolderCvor cvor)
@@ -395,7 +395,7 @@ public sealed partial class FolderiStrana : PesmeStrana
         if (token.IsCancellationRequested) return;
         Stavke = redovi;
         Podnaslov = Rec.Pesama(redovi.Count);
-        Prazno = redovi.Count == 0 ? "U ovom folderu nema muzike." : null;
+        Prazno = redovi.Count == 0 ? Rec.T("U ovom folderu nema muzike.") : null;
         OznaciTekucu(_vm.Plejer.Tekuca);
     }
 }

@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -99,6 +101,154 @@ public static class EkranTest
         void Slika(string ime) => Slikaj(sadrzaj, Path.Combine(folder, ime + ".png"));
 
         var sat = Stopwatch.StartNew();
+        if (scenario == "kanali-emitovanja")
+        {
+            Rec.Jezik = "sr";
+            var prozorKanala = new PodesavanjaProzor { Owner = prozor };
+            prozorKanala.Show();
+            Svi<TabControl>(prozorKanala).First().SelectedIndex = 3;
+            TextBox Polje(string ime) => (TextBox)prozorKanala.FindName(ime);
+            ComboBox SpisakPolje(string ime) => (ComboBox)prozorKanala.FindName(ime);
+            void Dugme(string ime) => Klikni((Button)prozorKanala.FindName(ime));
+
+            Dugme("DodajKanal");
+            Polje("NazivKanala").Text = "Glavni program";
+            Polje("StreamServer").Text = "radio.example";
+            Polje("StreamMount").Text = "/glavni";
+            Polje("StreamSlusaoci").Text = "https://radio.example/glavni";
+            ((PasswordBox)prozorKanala.FindName("LozinkaSkrivena")).Password = "lokalni-test";
+            SpisakPolje("StreamProtokol").SelectedIndex = (int)ProtokolEmitovanja.IcecastPut;
+
+            Dugme("DodajKanal");
+            Polje("NazivKanala").Text = "Drugi kanal";
+            SpisakPolje("StreamProtokol").SelectedIndex = (int)ProtokolEmitovanja.Shoutcast;
+            Polje("StreamServer").Text = "kanal.example";
+            Polje("StreamSid").Text = "3";
+            SpisakPolje("Kanali").SelectedIndex = 1;
+            Spisak.Tvrdi(Polje("StreamMount").Text == "/glavni" && Polje("StreamSlusaoci").Text.EndsWith("/glavni"),
+                "promena kanala je izgubila podatke prvog");
+            SpisakPolje("Kanali").SelectedIndex = 2;
+            Dugme("DugmeSacuvaj");
+            var ponovo = Podesavanja.Ucitaj();
+            Spisak.Tvrdi(ponovo.ProfiliEmitovanja.Count == 3 &&
+                ponovo.AktivniProfil is { Naziv: "Drugi kanal", Protokol: ProtokolEmitovanja.Shoutcast, StreamId: 3 },
+                "izbor i tip kanala nisu sačuvani");
+            Slikaj((FrameworkElement)prozorKanala.Content, Path.Combine(folder, "kanali-emitovanja.png"));
+            Rec.Jezik = "en";
+            await Task.Delay(200);
+            Slikaj((FrameworkElement)prozorKanala.Content, Path.Combine(folder, "bronxamp-broadcast-channels.png"));
+            prozorKanala.Close();
+            return;
+        }
+        if (scenario == "stabilnost-etra")
+        {
+            await Cekaj(() => vm.Strana != null && !vm.Dan.Radi);
+            var folderMuzike = Directory.CreateDirectory(Path.Combine(folder, "muzika")).FullName;
+            var pesma = ZvukTestovi.NapisiWav(folderMuzike, "biblioteka.wav", 440, 0, 44100 * 4);
+            var vanBiblioteke = ZvukTestovi.NapisiWav(folder, "sa-diska.wav", 440, 0, 44100 * 4);
+            vm.Baza.DodajFolder(folderMuzike);
+            await vm.Skener.SkenirajAsync();
+            await Cekaj(() => vm.Katalog.NadjiPesmu(pesma) != null);
+            var izBiblioteke = vm.Katalog.NadjiPesmu(pesma)!;
+            izBiblioteke.JacinaDb = -20;
+            izBiblioteke.VrhDb = -8;
+            vm.Podesavanja.Normalizuj = true;
+            vm.Podesavanja.CiljLufs = -14;
+            vm.Plejer.PodesiObraduZvuka(ObradaZvuka.Iz(vm.Podesavanja));
+            var stavkaZaZvuk = DanStrana.Privremena(new(pesma, "Izvođač", "Zakazana pesma", 4), "");
+            var pojacanje = vm.Plejer.Zvuk.PojacanjeZaStavku!(new Bronxamp.Zvuk.ZvukStavka(pesma, stavkaZaZvuk));
+            Spisak.Tvrdi(Math.Abs(pojacanje - 6) < 0.01, "zakazana pesma nije dobila izmereno pojačanje");
+
+            var pocetak = DateTime.Now;
+            var prvi = new StavkaDana { Pocetak = pocetak, Fajl = new(pesma, "Izvođač", "Zakazana pesma", 4) };
+            var drugi = new StavkaDana { Pocetak = pocetak.AddSeconds(3), Fajl = new(vanBiblioteke, "Izvođač", "Sa diska", 4) };
+            var neispravan = new StavkaDana { Pocetak = pocetak.AddSeconds(8), Fajl = new(Path.Combine(folder, "nedostaje.wav"), "", "", 4) };
+            var plan = new SlozenDan { Pocetak = pocetak, Kraj = pocetak.AddMinutes(2), Prelaz = 1, Stavke = [prvi, drugi, neispravan] };
+            vm.OtvoriDan(TabDana.Dan);
+            vm.Dan.Prikazi(plan);
+            Spisak.Tvrdi(drugi.Pocetak == pocetak.AddSeconds(4), "stara šema u etru je zadržala preklop");
+            await vm.Dan.Pokreni();
+            Spisak.Tvrdi(!vm.Dan.DanTraje && vm.Dan.ProblemiFajlova.Count == 1, "neispravan fajl nije sprečio pokretanje");
+
+            plan.Stavke.Remove(neispravan);
+            vm.Dan.Prikazi(plan);
+            await vm.Dan.Pokreni();
+            await Cekaj(() => vm.Baza.Najslusanije(pocetak.Date).Count == 2, 12000);
+            var istorija = vm.Baza.Najslusanije(pocetak.Date);
+            Spisak.Tvrdi(istorija.Any(r => r.PesmaId == izBiblioteke.Id && r.Puta == 1)
+                && istorija.Any(r => r.Fajl?.Putanja == vanBiblioteke && r.Puta == 1), "nedostaju puštanja iz programskog dana");
+            vm.Dan.Zaustavi();
+            return;
+        }
+        if (scenario == "proba-etar")
+        {
+            Rec.Jezik = "sr";
+            vm.Podesavanja.ProfiliEmitovanja.Add(new("probni", "Probni kanal"));
+            vm.Podesavanja.AktivniProfilId = "probni";
+            vm.OtvoriDan(TabDana.Dan);
+            await Cekaj(() => Svi<PregledEtar>(sadrzaj).Any(pregled => pregled.IsVisible));
+            var etar = Svi<PregledEtar>(sadrzaj).Single(pregled => pregled.IsVisible);
+            TextBlock Polje(string ime) => (TextBlock)etar.FindName(ime);
+            Spisak.Tvrdi(Polje("StanjeZvuka").Text == "Adresa za slušanje nije podešena.", "nedostaje uputstvo za podešavanje adrese");
+
+            vm.Plejer.NaEtruPesma = "Guardian";
+            vm.Plejer.NaEtruIzvodjac = "Fates Warning";
+            vm.Plejer.PreostaloTekst = "02:52";
+            vm.Plejer.Odnos = 0.62;
+            Spisak.Tvrdi(Polje("TrenutniNaslov").Text == "Guardian" &&
+                ((LcdTekst)etar.FindName("PreostaloVreme")).Tekst == "02:52", "pregled ne prikazuje pesmu ili preostalo vreme");
+
+            using var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            using var rok = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            vm.Podesavanja.ProfiliEmitovanja[^1] = vm.Podesavanja.AktivniProfil! with
+            {
+                AdresaSlusaoca = $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/stream",
+            };
+            var ton = ZvukTestovi.NapisiWav(folder, "ton.wav", 440, 0, 44100);
+            vm.Plejer.PovezanNaServer = true;
+            vm.Plejer.StatusEmitovanja = "Povezan na server";
+            vm.Plejer.BojaEmitovanja = Brushes.LightGreen;
+            await StreamTest.PosluziUzorak(listener, File.ReadAllBytes(ton), rok.Token);
+            await Cekaj(() => Polje("StanjeZvuka").Text == "Na adresi za slušanje ima zvuka.");
+            Spisak.Tvrdi(Polje("VremeProvere").Text.StartsWith("Poslednja provera"), "nedostaje vreme provere");
+            var pocetak = DateTime.Now.AddMinutes(-4);
+            var stavke = new[]
+            {
+                new StavkaDana { Pocetak = pocetak, Vrsta = VrstaStavke.Pesma, Fajl = new(ton, "Fates Warning", "Guardian", 451) },
+                new StavkaDana { Pocetak = pocetak.AddSeconds(451), Vrsta = VrstaStavke.Pesma, Fajl = new(ton, "Rush", "Animate", 363) },
+                new StavkaDana { Pocetak = pocetak.AddSeconds(814), Vrsta = VrstaStavke.Pesma, Fajl = new(ton, "The Pineapple Thief", "In Exile", 312) },
+            };
+            vm.Dan.Prikazi(new SlozenDan { Pocetak = pocetak, Kraj = pocetak.AddSeconds(1126), Stavke = stavke.ToList() });
+            vm.NemaFoldera = false;
+            vm.Plejer.KarticaSledi = "Rush - Animate";
+            vm.Plejer.KarticaSlediVreme = Rec.T("Sledi u {0}", DateTime.Now.AddSeconds(172).ToString("HH:mm:ss"));
+            Spisak.Tvrdi(Polje("SledeciNaslov").Text == "Rush - Animate", "nedostaje sledeća pesma");
+            Slika("bronxamp-u-etru-proba");
+            Rec.Jezik = "en";
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Spisak.Tvrdi(vm.Dan.Naslov == "On air" && vm.Dan.Stavke[0].VrstaNaziv == "Song" &&
+                vm.Dan.NatpisStanja == "The day is not running", "promena jezika nije osvežila ekran U etru");
+            vm.Plejer.StatusEmitovanja = Rec.T("Povezan na server");
+            vm.Plejer.KarticaSledi = "Rush - Animate";
+            vm.Plejer.KarticaSlediVreme = Rec.T("Sledi u {0}", DateTime.Now.AddSeconds(172).ToString("HH:mm:ss"));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Slika("bronxamp-on-air-en");
+            Rec.Jezik = "sr";
+            vm.Plejer.StatusEmitovanja = Rec.T("Povezan na server");
+
+            var tisina = ZvukTestovi.NapisiWav(folder, "tisina.wav", 440, 0, 44100, jacina: 0);
+            ((Button)etar.FindName("ProveriZvuk")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await StreamTest.PosluziUzorak(listener, File.ReadAllBytes(tisina), rok.Token);
+            await Cekaj(() => Polje("StanjeZvuka").Text == "Na strimu je izmerena tišina.");
+            Spisak.Tvrdi(Polje("StanjeServera").Text == "Povezan na server", "tišina je pogrešno promenila status veze");
+            Rec.Jezik = "en";
+            await Cekaj(() => Polje("StanjeZvuka").Text == "Silence detected on the stream.");
+            vm.Podesavanja.ProfiliEmitovanja.Add(new("drugi", "Drugi kanal"));
+            vm.Podesavanja.AktivniProfilId = "drugi";
+            await Cekaj(() => Polje("StanjeZvuka").Text == "No listener URL is configured.");
+            return;
+        }
         if (scenario == "pomoc-pretraga")
         {
             Rec.Jezik = "sr";
@@ -123,15 +273,31 @@ public static class EkranTest
             var drugi = dan.Datumi[1];
             var sema = Path.Combine(folder, "sema");
             var izvor = Directory.CreateDirectory(Path.Combine(sema, "Emisija A")).FullName;
+            var folderJinglova = Directory.CreateDirectory(Path.Combine(folder, "jinglovi-emisija")).FullName;
+            var fokusJingl = Path.Combine(folderJinglova, "Jingle - Fokus - jingle.mp3");
+            var drugiJingl = Path.Combine(folderJinglova, "Jingle - Koncertacija - jingle.mp3");
+            File.WriteAllBytes(fokusJingl, []);
+            File.WriteAllBytes(drugiJingl, []);
+            dan.PostaviFolderJinglovi(folderJinglova);
             dan.PostaviFolderSema(sema);
             dan.IzabranDan = prvi;
-            var termin = new GoogleTermin("Emisija A", prvi.Datum.AddHours(14), prvi.Datum.AddHours(15));
+            var termin = new GoogleTermin("Fokus by Liman Crew: Epizoda 1", prvi.Datum.AddHours(14), prvi.Datum.AddHours(15));
             Spisak.Tvrdi(dan.DodajTermineKalendara(prvi.Datum, [(termin, izvor)]) == 1, "uvoz ne dodaje termin");
             Spisak.Tvrdi(dan.DodajTermineKalendara(prvi.Datum, [(termin, izvor)]) == 0, "uvoz duplira termin");
+            var fokus = dan.Emisije.Single(e => e.VezanaZaDatum);
+            Spisak.Tvrdi(fokus.Jingl?.Putanja == fokusJingl, "Fokus nije dobio jednoznačan predlog");
+            fokus.Jingl = dan.JingloviEmisija.Single(j => j.Putanja == drugiJingl);
             dan.IzabranDan = drugi;
             Spisak.Tvrdi(dan.Emisije.All(e => !e.VezanaZaDatum), "termin ostaje na drugom datumu");
+            var epizoda = new GoogleTermin("Fokus: Epizoda 2", drugi.Datum.AddHours(15), drugi.Datum.AddHours(16));
+            Spisak.Tvrdi(dan.DodajTermineKalendara(drugi.Datum, [(epizoda, izvor)]) == 1
+                && dan.Emisije.Single(e => e.VezanaZaDatum).Jingl?.Putanja == drugiJingl, "nova epizoda nije dobila zapamćen jingl");
+            dan.Emisije.Single(e => e.VezanaZaDatum).Jingl = dan.JingloviEmisija.Single(j => j.Putanja == null);
             dan.IzabranDan = prvi;
-            Spisak.Tvrdi(dan.Emisije.Count(e => e.VezanaZaDatum && e.Izvor == izvor) == 1, "termin se ne vraća na svom datumu");
+            Spisak.Tvrdi(dan.Emisije.Single(e => e.VezanaZaDatum).Jingl?.Putanja == drugiJingl, "prvi termin je izgubio ručni izbor");
+            dan.IzabranDan = drugi;
+            Spisak.Tvrdi(dan.Emisije.Single(e => e.VezanaZaDatum).Jingl?.Putanja == null, "izbor bez jingla nije sačuvan");
+            dan.IzabranDan = prvi;
 
             Rec.Jezik = "en";
             var vesti = new VestiProzor(dan) { Owner = prozor };
@@ -315,7 +481,7 @@ public static class EkranTest
             foreach (var (proba, slika) in new (Window, string)[]
                      {
                          (new PrvoPokretanjeProzor(vm), "prvo-pokretanje.png"),
-                         (new ProveraStrimaProzor(vm), "provera-strima.png"),
+                         (new ProveraStrimaProzor(vm.Podesavanja.AktivniProfil!), "provera-strima.png"),
                      })
             {
                 proba.Owner = prozor;
@@ -948,17 +1114,17 @@ public static class EkranTest
         podesavanja.Show();
         await Task.Delay(400);
         Slikaj((FrameworkElement)podesavanja.Content, Path.Combine(folder, "80_podesavanja_test.png"));
-        ((RadioButton)podesavanja.FindName("CiljLokalno")).IsChecked = true;
+        ((ComboBox)podesavanja.FindName("Kanali")).SelectedIndex = 0;
         await Task.Delay(300);
         Slikaj((FrameworkElement)podesavanja.Content, Path.Combine(folder, "81_podesavanja_lokalno.png"));
-        Spisak.Tvrdi(!((FrameworkElement)podesavanja.FindName("PoljaStanice")).IsEnabled, "lokalni server se ne menja");
+        Spisak.Tvrdi(((TextBox)podesavanja.FindName("StreamServer")).IsReadOnly, "lokalni server se ne menja");
         podesavanja.Close();
 
-        vm.Podesavanja.StreamCilj = CiljEmitovanja.Lokalno;
+        vm.Podesavanja.AktivniProfilId = ProfilEmitovanja.LokalniId;
         vm.Plejer.PosleIzmenePodesavanja(true);
-        Spisak.Tvrdi(vm.Plejer.OznakaCilja == "LOKALNO" || vm.Plejer.OznakaCilja == "LOCAL", $"oznaka cilja: {vm.Plejer.OznakaCilja}");
+        Spisak.Tvrdi(vm.Plejer.OznakaCilja == Rec.T("Lokalni probni server"), $"oznaka cilja: {vm.Plejer.OznakaCilja}");
 
-        var (uspelo, poruka) = await vm.Plejer.PosaljiTestTon();
+        var (uspelo, poruka) = await vm.Plejer.PosaljiTestTon(vm.Podesavanja.AktivniProfil!);
         Console.WriteLine($"test ton: {uspelo} - {poruka}");
         await Cekaj(() => vm.Plejer.StatusEmitovanja is "Povezan na server" or "Connected to server", 15000);
         Console.WriteLine($"traka: {vm.Plejer.OznakaCilja} | {vm.Plejer.StatusEmitovanja} | svira: {vm.Plejer.Tekuca?.Izvodjac} - {vm.Plejer.Tekuca?.Naslov}");
@@ -971,7 +1137,7 @@ public static class EkranTest
         Console.WriteLine($"X za vreme etra: prozor {prozor.WindowState}, emitovanje i dalje: {vm.Plejer.EmitovanjeUToku}");
         prozor.WindowState = WindowState.Normal;
 
-        var (drugi, zabrana) = await vm.Plejer.PosaljiTestTon();
+        var (drugi, zabrana) = await vm.Plejer.PosaljiTestTon(vm.Podesavanja.AktivniProfil!);
         Spisak.Tvrdi(!drugi, "dok nešto svira, test ton se ne pušta");
         Console.WriteLine($"dok svira: {zabrana}");
         await Task.Delay(36000);
@@ -1048,9 +1214,10 @@ public static class EkranTest
             var doJ = redRupe.TransformToAncestor(prozor).Transform(new Point(160, redRupe.ActualHeight / 2));
             await PrevuciUPozadini(prozor, odJ, doJ);
             await Task.Delay(500);
-            var ubacen = dan.Stavke.SingleOrDefault(r => r.Stavka.Fajl.Putanja == slobodan.Putanja);
-            Spisak.Tvrdi(ubacen != null, "prevučen jingl nije u šemi");
-            Spisak.Tvrdi(rupe[0].Sledeci == null || dan.Stavke.IndexOf(ubacen!) == dan.Stavke.IndexOf(rupe[0].Sledeci) - 1,
+            var ubacen = dan.Stavke.SingleOrDefault(r => r.Stavka.Fajl.Putanja == slobodan.Putanja)
+                ?? throw new InvalidOperationException("prevučen jingl nije u šemi");
+            var posleRupe = rupe[0].Sledeci;
+            Spisak.Tvrdi(posleRupe == null || dan.Stavke.IndexOf(ubacen) == dan.Stavke.IndexOf(posleRupe) - 1,
                 "prevučen jingl nije pao u rupu");
             Spisak.Tvrdi(dan.Stavke.Count == bilo + 1 && ubacen.JeJingl, "ubačen jingl nije jingl");
             Spisak.Tvrdi(!dan.RadneStavke.Contains(rupe[0]), "rupa se nije promenila posle jingla");

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Windows;
 using Bronxamp.Podaci;
 using Bronxamp.Vm;
@@ -47,6 +46,9 @@ public partial class GoogleKalendarProzor : Window
     private async Task UcitajSaAdrese()
     {
         string adresa = GoogleIcal.UcitajAdresu();
+        Primeni.IsEnabled = false;
+        Lista.ItemsSource = null;
+        _redovi = [];
         Ical.IsEnabled = adresa.Length > 0;
         if (adresa.Length == 0)
         {
@@ -54,19 +56,12 @@ public partial class GoogleKalendarProzor : Window
             return;
         }
 
-        await Ucitaj(() => GoogleIcal.Ucitaj(adresa, _datum, _zatvoren.Token));
-    }
-
-    private async Task<bool> Ucitaj(Func<Task<List<GoogleTermin>>> ucitaj)
-    {
-        PodesiKalendar.IsEnabled = Ical.IsEnabled = Primeni.IsEnabled = false;
-        Lista.ItemsSource = null;
-        _redovi = [];
+        PodesiKalendar.IsEnabled = Ical.IsEnabled = false;
         try
         {
-            var termini = await ucitaj();
-            if (_zatvoren.IsCancellationRequested) return false;
-            string koren = Directory.Exists(_strana.FolderSema) ? _strana.FolderSema : @"D:\Shema dana UG radija";
+            var termini = await GoogleIcal.Ucitaj(adresa, _datum, _zatvoren.Token);
+            if (_zatvoren.IsCancellationRequested) return;
+            string koren = _strana.FolderSema;
             var folderi = Directory.Exists(koren) ? Directory.GetDirectories(koren) : [];
             var izabraniHit = _strana.HitNadjenSam ? null : _strana.IzabranHit?.Putanja;
             var fajlovi = Directory.Exists(koren)
@@ -80,21 +75,17 @@ public partial class GoogleKalendarProzor : Window
             Lista.ItemsSource = _redovi;
             Stanje.Text = Rec.T(_redovi.Count == 0 ? "Za ovaj datum nema termina za uvoz."
                 : "Proveri ponuđene foldere i označi termine koje želiš u šemi.");
-            return true;
         }
         catch (OperationCanceledException)
         {
             Stanje.Text = Rec.T("Učitavanje je prekinuto.");
-            return false;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException
-            or System.Net.Http.HttpRequestException or System.Net.HttpListenerException
-            or System.Net.Sockets.SocketException or System.ComponentModel.Win32Exception
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException
+            or System.Net.Http.HttpRequestException
             or InvalidOperationException or KeyNotFoundException or ArgumentException or FormatException
             or global::Ical.Net.Evaluation.EvaluationOutOfRangeException)
         {
             Stanje.Text = Rec.T("Učitavanje nije uspelo. Proveri izvor i pristup Google kalendaru.");
-            return false;
         }
         finally
         {

@@ -5,16 +5,12 @@ namespace Bronxamp.Podaci;
 
 public sealed record VestiZaDan(string Putanja, string Sati, bool PreHita);
 
-public sealed record TerminKalendaraZaDan(string Naziv, string Izvor, string Vreme, string Kraj, bool Cela, List<string>? Fajlovi = null);
+public sealed record TerminKalendaraZaDan(string Naziv, string Izvor, string Vreme, string Kraj, bool Cela, List<string>? Fajlovi = null,
+    string? Jingl = null);
 
 public sealed record ZapamcenaEmisija(string Vreme, string? Jingl, string? Kraj = null, bool Cela = false);
-public sealed record OporavakEmitovanja(DateTime Datum, CiljEmitovanja Cilj, string Host, int Port, string Mount, string Korisnik);
-
-/// <summary>
-/// Where the stream goes. The test station comes first, so a fresh or upgraded install never starts on air by
-/// itself: the real station has to be picked, and the program asks before it is.
-/// </summary>
-public enum CiljEmitovanja { Test, Lokalno, Etar }
+public sealed record OporavakEmitovanja(DateTime Datum, string ProfilId, string Host, int Port, string Mount, string Korisnik,
+    ProtokolEmitovanja Protokol = ProtokolEmitovanja.Icecast, int? StreamId = null);
 
 public sealed class Podesavanja
 {
@@ -58,49 +54,16 @@ public sealed class Podesavanja
     /// <summary>If a song is already within this many dB of the target, it is left alone.</summary>
     public double PragDb { get; set; } = 1;
 
-#if BRONXAMP_PROBA
     public string FolderSema { get; set; } = Path.Combine(Putanje.Podaci, "šema");
     public string FolderJinglovi { get; set; } = Path.Combine(Putanje.Podaci, "jinglovi");
-#else
-    public string FolderSema { get; set; } = IzvorDana.PodrazumevanaSema;
-    public string FolderJinglovi { get; set; } = IzvorDana.PodrazumevaniJinglovi;
-#endif
     public double Tolerancija { get; set; } = 5;
 
-    /// <summary>The real station (on air). The address and user are public, the mount is not shown to anyone else.</summary>
-    public string StreamServer { get; set; } = "link.zeno.fm";
-    public int StreamPort { get; set; } = 80;
-    public string StreamMount { get; set; } = "";
-    public string StreamKorisnik { get; set; } = "source";
-
-    /// <summary>Encrypted for this Windows user, see <see cref="Sistem.Zastita"/>.</summary>
-    public string StreamLozinka { get; set; } = "";
-    public string StreamFormat { get; set; } = "MP3";
-    public int StreamKbps { get; set; } = 128;
-
-    /// <summary>
-    /// Sample rate sent to the server: 44100, 48000, or 0 for the sound card's own rate. LAME resamples from the
-    /// mixer's rate, so a 48 kHz card can still send 44.1 kHz (as RadioBOSS does). A settings file from before has no value and gets 44100.
-    /// </summary>
-    public int StreamHz { get; set; } = 44100;
-    public string StreamJavniUrl { get; set; } = "";
-
-    /// <summary>
-    /// Test station, Zeno test station or the real station. Replaced the old "probno" box (16. 11. 2026); a
-    /// settings file from before has no value here and so starts on the test station.
-    /// </summary>
-    [JsonConverter(typeof(JsonStringEnumConverter))]
-    public CiljEmitovanja StreamCilj { get; set; } = CiljEmitovanja.Test;
+    public List<ProfilEmitovanja> ProfiliEmitovanja { get; set; } = [ProfilEmitovanja.Lokalni()];
+    public string AktivniProfilId { get; set; } = ProfilEmitovanja.LokalniId;
     public OporavakEmitovanja? StreamOporavak { get; set; }
 
-    /// <summary>The Zeno test station: its own address, mount and password, so it never mixes with the real one.</summary>
-    public string StreamTestServer { get; set; } = "link.zeno.fm";
-    public int StreamTestPort { get; set; } = 80;
-    public string StreamTestMount { get; set; } = "";
-    public string StreamTestKorisnik { get; set; } = "source";
-
-    /// <summary>Encrypted for this Windows user, like <see cref="StreamLozinka"/>.</summary>
-    public string StreamTestLozinka { get; set; } = "";
+    [JsonIgnore]
+    public ProfilEmitovanja? AktivniProfil => ProfiliEmitovanja.FirstOrDefault(p => p.Id == AktivniProfilId);
 
     /// <summary>The opening of the day. Empty until the people pick it.</summary>
     public string? PocetakSpica { get; set; }
@@ -111,6 +74,7 @@ public sealed class Podesavanja
     public Dictionary<string, VrstaJingla> OznakeJinglova { get; set; } = [];
     public Dictionary<string, VestiZaDan> VestiPoDanu { get; set; } = [];
     public Dictionary<string, List<TerminKalendaraZaDan>> KalendarPoDanu { get; set; } = [];
+    public Dictionary<string, string> JinglPoEmisiji { get; set; } = [];
     public Dictionary<string, ZapamcenaEmisija> Emisije { get; set; } = [];
 
     public static IReadOnlyList<string> PodrazumevaneKolone { get; } = ["Izvodjac", "Naslov", "Trajanje"];
@@ -132,13 +96,58 @@ public sealed class Podesavanja
         try
         {
             if (File.Exists(Putanje.Podesavanja))
-                return JsonSerializer.Deserialize<Podesavanja>(File.ReadAllText(Putanje.Podesavanja)) ?? new Podesavanja();
+                return IzJson(File.ReadAllText(Putanje.Podesavanja));
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
             Dnevnik.Greska("Učitavanje podešavanja", ex);
         }
         return new Podesavanja();
+    }
+
+    public static Podesavanja IzJson(string json)
+    {
+        using var dokument = JsonDocument.Parse(json);
+        var koren = dokument.RootElement;
+        var p = koren.Deserialize<Podesavanja>() ?? new Podesavanja();
+        if (koren.ValueKind != JsonValueKind.Object) return p;
+        if (koren.TryGetProperty(nameof(ProfiliEmitovanja), out _))
+        {
+            p.ProfiliEmitovanja ??= [];
+            if (!p.ProfiliEmitovanja.Any(profil => profil.Id == ProfilEmitovanja.LokalniId))
+                p.ProfiliEmitovanja.Insert(0, ProfilEmitovanja.Lokalni());
+            if (p.AktivniProfil == null) p.AktivniProfilId = ProfilEmitovanja.LokalniId;
+            return p;
+        }
+
+        string Tekst(string kljuc, string podrazumevano = "") =>
+            koren.TryGetProperty(kljuc, out var vrednost) && vrednost.ValueKind == JsonValueKind.String
+                ? vrednost.GetString() ?? podrazumevano : podrazumevano;
+        int Broj(string kljuc, int podrazumevano) =>
+            koren.TryGetProperty(kljuc, out var vrednost) && vrednost.ValueKind == JsonValueKind.Number && vrednost.TryGetInt32(out int broj)
+                ? broj : podrazumevano;
+
+        int kbps = Broj("StreamKbps", 128), hz = Broj("StreamHz", 44100);
+        p.ProfiliEmitovanja[0] = p.ProfiliEmitovanja[0] with
+        {
+            Kbps = kbps, Hz = hz, AdresaSlusaoca = Tekst("StreamLokalniJavniUrl", p.ProfiliEmitovanja[0].AdresaSlusaoca),
+        };
+        foreach (var (id, naziv, prefiks, url) in new[]
+                 {
+                     ("Test", "Test stanica", "StreamTest", "StreamTestJavniUrl"),
+                     ("Etar", "Glavna stanica", "Stream", "StreamEtarJavniUrl"),
+                 })
+        {
+            string mount = Tekst(prefiks + "Mount"), lozinka = Tekst(prefiks + "Lozinka");
+            if (mount.Length == 0 && lozinka.Length == 0 && Tekst(url).Length == 0) continue;
+            p.ProfiliEmitovanja.Add(new(id, naziv, Tekst(prefiks + "Server"), Broj(prefiks + "Port", 80),
+                mount, Tekst(prefiks + "Korisnik", "source"), lozinka, Tekst(url), kbps, hz));
+        }
+        var cilj = Tekst("StreamCilj", "Test");
+        if (p.ProfiliEmitovanja.Any(profil => profil.Id == cilj)) p.AktivniProfilId = cilj;
+        if (p.StreamOporavak is { ProfilId: null } stari && p.AktivniProfil is { } profil)
+            p.StreamOporavak = stari with { ProfilId = profil.Id };
+        return p;
     }
 
     public void Sacuvaj()

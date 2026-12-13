@@ -787,8 +787,6 @@ public static class TokDana
 
 public static partial class IzvorDana
 {
-    public const string PodrazumevanaSema = @"D:\Shema dana UG radija";
-    public const string PodrazumevaniJinglovi = @"D:\Jinglovi";
 
     /// <summary>Show jingles live among the rest and must not be played at random, so they are spotted by name.</summary>
     private static readonly string[] Emisije =
@@ -806,6 +804,26 @@ public static partial class IzvorDana
         if (ime.Contains("hit dana") || ime.Contains("hit of the day")) return VrstaJingla.HitDana;
         if (ime.StartsWith("intro") || Emisije.Any(ime.Contains)) return VrstaJingla.Emisija;
         return VrstaJingla.Opsti;
+    }
+
+    public static string KljucEmisije(string naziv)
+    {
+        var kljuc = GoogleKalendar.Veza(naziv);
+        int autor = kljuc.IndexOf(" by ", StringComparison.Ordinal);
+        return autor < 0 ? kljuc : kljuc[..autor];
+    }
+
+    public static string? PredloziJinglEmisije(string naziv, IEnumerable<string> putanje)
+    {
+        var serija = KljucEmisije(naziv);
+        if (serija.Length == 0) return null;
+        var pogodci = putanje.Where(putanja =>
+        {
+            var ime = GoogleKalendar.Kljuc(Path.GetFileNameWithoutExtension(putanja));
+            ime = Regex.Replace(ime, @"^(?:jingle?\s+)+|(?:\s+jingle?)+$", "");
+            return KljucEmisije(ime) == serija;
+        }).Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToList();
+        return pogodci.Count == 1 ? pogodci[0] : null;
     }
 
     /// <summary>"MP3 Stereo 192 kbps 44,1 kHz", or nothing if the file cannot be read.</summary>

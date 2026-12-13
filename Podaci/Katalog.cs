@@ -12,6 +12,7 @@ public sealed class Katalog
 
     private volatile IReadOnlyList<Album> _albumi = [];
     private volatile IReadOnlyDictionary<long, Pesma> _pesme = new Dictionary<long, Pesma>();
+    private volatile IReadOnlyDictionary<string, Pesma> _pesmePoPutanji = new Dictionary<string, Pesma>(StringComparer.OrdinalIgnoreCase);
     private volatile IReadOnlyList<Pesma> _spisakPesama = [];
 
     public Katalog(Baza baza) => _baza = baza;
@@ -20,6 +21,7 @@ public sealed class Katalog
     public IReadOnlyList<Pesma> Pesme => _spisakPesama;
 
     public Pesma? NadjiPesmu(long id) => _pesme.GetValueOrDefault(id);
+    public Pesma? NadjiPesmu(string putanja) => _pesmePoPutanji.GetValueOrDefault(putanja);
     public Album? NadjiAlbum(long id) => _albumi.FirstOrDefault(a => a.Id == id);
 
     public event Action? Promenjen;
@@ -48,6 +50,8 @@ public sealed class Katalog
         _albumi = albumi;
         _spisakPesama = pesme;
         _pesme = pesme.ToDictionary(p => p.Id);
+        _pesmePoPutanji = pesme.GroupBy(p => p.Putanja, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         Promenjen?.Invoke();
     }
 

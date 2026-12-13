@@ -8,9 +8,9 @@ public static class ProveraStrima
 {
     private static readonly HttpClient Http = new();
 
-    public static bool ProbajAdresu(string tekst, out Uri adresa)
+    public static bool ProbajAdresu(string? tekst, out Uri adresa)
     {
-        if (Uri.TryCreate(tekst.Trim(), UriKind.Absolute, out var uri)
+        if (Uri.TryCreate(tekst?.Trim(), UriKind.Absolute, out var uri)
             && uri.Scheme is "http" or "https" && uri.UserInfo.Length == 0)
         {
             adresa = uri;

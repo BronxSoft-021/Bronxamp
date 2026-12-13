@@ -2,11 +2,9 @@
 
 Music player and internet radio automation for Windows.
 
-Muzički plejer i automatizacija internet radija za Windows.
+**[Download the latest setup or portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/latest)** · [What changed](RELEASE-NOTES.md) · [Development roadmap](ROADMAP.md)
 
-**[Download setup](https://github.com/BronxSoft-021/Bronxamp/releases/download/v1.0.115.105.12.12.2026/Bronxamp-1.0.115.105.12.12.2026-Setup-win-x64.exe)** · [Portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/download/v1.0.115.105.12.12.2026/Bronxamp-1.0.115.105.12.12.2026-win-x64.zip) · [All releases](https://github.com/BronxSoft-021/Bronxamp/releases)
-
-Current version: **1.0.115.105.12.12.2026** · [What's new](https://github.com/BronxSoft-021/Bronxamp/releases/tag/v1.0.115.105.12.12.2026)
+**1.1.118.112.13.12.2026** · Phase 1
 
 **[English](#english) · [Srpski](#srpski)**
 
@@ -14,9 +12,8 @@ Current version: **1.0.115.105.12.12.2026** · [What's new](https://github.com/B
 
 ## English
 
-A free music player and radio automation program for Windows, made for **UnderGRAND**, a non-profit internet
-radio from Novi Sad, Serbia, as a replacement for RadioBOSS. Reliability comes before looks: the program must
-never go silent.
+A free music player and radio automation program for Windows. Build a daily schedule, cue music and
+broadcast the main mix from the same application.
 
 The program defaults to Serbian; English is chosen in **Settings**.
 
@@ -26,9 +23,13 @@ The program defaults to Serbian; English is chosen in **Settings**.
 
 ![Building the day: demo jingles on the left, the day's schedule on the right](dizajn/dodaj-sa-diska-en.png)
 
-**On air: the day by the clock**
+**On air** shows the current and next tracks, the countdown and an audio check from the listener URL.
 
-![The day on air with the opening theme, hit of the day and a show at fixed times](dizajn/raspored-en.png)
+![On air overview](dizajn/on-air-phase-1-en.png)
+
+**Broadcast channels** keep source credentials and listener audio checks separate for each Icecast or SHOUTcast destination.
+
+![Broadcasting settings and channel profiles](dizajn/broadcast-channels-en.png)
 
 **Library and player**
 
@@ -51,9 +52,11 @@ Screenshots show a demo library.
 - The day follows the clock: the hit of the day starts within a few seconds of the hour, blocks and shows
   within half a minute of their time. After a crash or restart the program carries on from the item that
   should be playing by the clock.
-- **Streaming** to an Icecast server (for example Zeno.fm) through BASSenc and LAME, with the song title. The
-  sample rate is chosen in Settings (44.1 kHz by default). The connection comes back by itself when it drops,
-  and closes by itself at midnight.
+- **Streaming** to Icecast or SHOUTcast servers through BASSenc and LAME. Save multiple channel profiles in
+  **Settings → Broadcasting** and select one to send the main mix to. Enter the external encoder credentials
+  supplied by your host and, separately, the direct listener URL for audio checks. Icecast supports SOURCE
+  or PUT. SHOUTcast accepts a stream ID when your host provides one. Each profile has its own MP3 bitrate
+  and sample rate. Use a plain TCP ingest endpoint. The listener URL may use HTTP or HTTPS.
 - A log of what was really played and when.
 
 **Player**
@@ -103,8 +106,9 @@ music" into **Search help**.
 
 ### Version numbers
 
-Stable releases use **1.0.Y.Z.DD.MM.YYYY**. The last three fields are the release date. Y counts
-every new feature since the start and Z every fix or polish. Earlier betas were 0.Y.Z.
+The current format is **1.F.Y.Z.DD.MM.YYYY**. F is the development phase. Y counts new features and Z counts
+fixes and refinements across all phases. The last three fields are the release date. Earlier editions keep
+their published version numbers.
 
 ### Building from source
 
@@ -139,16 +143,17 @@ licenses; the list and full texts are in [Licence.txt](Licence.txt). Most import
 
 ### Author
 
-**BronxSoft**, for UnderGRAND radio, Novi Sad. The program is free and has no ads.
+**BronxSoft**, Novi Sad. The program is free and has no ads.
 
 ---
 
 ## Srpski
 
-Besplatan muzički plejer i program za puštanje radija, napravljen za **UnderGRAND** radio iz Novog Sada kao
-zamena za RadioBOSS. Pouzdanost ide ispred izgleda: program ne sme da utihne.
+Besplatan muzički plejer i program za emitovanje radija na Windowsu.
 
 Podrazumevani jezik programa je srpski, a u **Podešavanjima** možeš izabrati engleski.
+
+[Preuzmi instalater ili prenosivi ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/latest) · [Šta je promenjeno](RELEASE-NOTES.md#srpski) · [Plan razvoja](ROADMAP.md#srpski)
 
 ### Slike
 
@@ -156,9 +161,13 @@ Podrazumevani jezik programa je srpski, a u **Podešavanjima** možeš izabrati 
 
 ![Sastavi dan: demo jinglovi levo, programska šema desno](dizajn/dodaj-sa-diska.png)
 
-**U etru: dan po satu**
+**U etru** na jednom mestu prikazuje trenutnu i sledeću pesmu, odbrojavanje i rezultat provere zvuka na adresi slušaoca.
 
-![Dan u etru sa špicom, hitom dana i emisijom u zadato vreme](dizajn/raspored.png)
+![Pregled U etru](dizajn/on-air-phase-1-sr.png)
+
+**Kanali za emitovanje** odvojeno čuvaju podatke za prijavu i adresu slušaoca za svaki Icecast ili SHOUTcast kanal.
+
+![Podešavanja kanala za emitovanje](dizajn/broadcast-channels-sr.png)
 
 **Biblioteka i plejer**
 
@@ -180,8 +189,11 @@ Slike su snimljene sa demonstracionom bibliotekom.
 - Vreme može da stoji u imenu foldera („20.00 Koncertacija“), pa ne mora da se kuca.
 - Dan ide po satu: hit dana kreće na nekoliko sekundi od punog sata, blokovi i emisije do pola minuta od svog
   vremena. Posle pada ili restarta program nastavlja od stavke koja po satu treba da svira.
-- **Emitovanje** na Icecast server (na primer Zeno.fm) preko BASSenc i LAME, sa naslovom pesme. Učestanost se
-  bira u podešavanjima (podrazumevano 44.1 kHz). Veza se sama vraća kad pukne i sama se prekida u ponoć.
+- **Emitovanje** na Icecast ili SHOUTcast preko BASSenc i LAME. U **Podešavanja → Emitovanje** možeš sačuvati
+  više kanala i izabrati jedan koji prima glavni miks. Podatke spoljnog enkodera uzmi od servisa. Za Icecast
+  izaberi SOURCE ili PUT, a za SHOUTcast upiši ID strima ako ga servis daje. Svaki kanal ima svoj MP3 kvalitet,
+  učestanost i direktnu adresu za slušanje. Za slanje zvuka koristi TCP ulaz servisa. Adresa slušaoca može biti
+  HTTP ili HTTPS.
 - Dnevnik emitovanog: šta je stvarno pušteno i kad.
 
 **Plejer**
@@ -232,8 +244,8 @@ Pritisni **F1** ili klikni **?** pri dnu bočnog menija i u polje **Pretraži po
 
 ### Brojevi verzija
 
-Stabilna izdanja koriste **1.0.Y.Z.DD.MM.GGGG**. Poslednja tri polja čine datum izdanja, Y je broj novih stvari od
-početka, a Z broj svih dorada i ispravki. Ranije beta verzije su bile 0.Y.Z.
+Aktuelni format je **1.F.Y.Z.DD.MM.GGGG**. F je razvojna faza. Y broji nove funkcije, a Z dorade i ispravke
+kroz sve faze. Poslednja tri polja čine datum izdanja. Prethodna izdanja zadržavaju svoje objavljene oznake.
 
 ### Pravljenje iz koda
 
@@ -249,4 +261,4 @@ licence; spisak i puni tekstovi su u [Licence.txt](Licence.txt). Najvažnije: **
 
 ### Autor
 
-**BronxSoft**, za UnderGRAND radio, Novi Sad. Program je besplatan i nema reklama.
+**BronxSoft**, Novi Sad. Program je besplatan i nema reklama.

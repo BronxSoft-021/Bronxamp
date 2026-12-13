@@ -1,4 +1,4 @@
-﻿using Bronxamp.Podaci;
+using Bronxamp.Podaci;
 using static Bronxamp.Testovi.Spisak;
 
 namespace Bronxamp.Testovi;
@@ -82,26 +82,30 @@ public static class DanTestovi
 
     public static Task UvozGoogleKalendara()
     {
-        string stamp = new DateTimeOffset(Dan).ToString("zzz");
-        var json = """
-        {"items":[
-          {"summary":"AUTO DJ: Alternative Times","start":{"dateTime":"2026-11-05T00:00:00OFFSET"},"end":{"dateTime":"2026-11-05T09:00:00OFFSET"}},
-          {"summary":"Post-Punk, Darkwave, Coldwave","start":{"dateTime":"2026-11-05T15:00:00OFFSET"},"end":{"dateTime":"2026-11-05T17:00:00OFFSET"}},
-          {"summary":"Fokus by Liman Crew: Domaćice","start":{"dateTime":"2026-11-05T22:00:00OFFSET"},"end":{"dateTime":"2026-11-06T00:00:00OFFSET"}},
-          {"summary":"Ceo dan","start":{"date":"2026-11-05"},"end":{"date":"2026-11-06"}},
-          {"summary":"Otkazano","status":"cancelled","start":{"dateTime":"2026-11-05T19:00:00OFFSET"},"end":{"dateTime":"2026-11-05T20:00:00OFFSET"}}
-        ]}
-        """.Replace("OFFSET", stamp);
-        var termini = GoogleKalendar.Termini(json, Dan);
+        var ics = string.Join("\r\n", new[]
+        {
+            "BEGIN:VCALENDAR", "VERSION:2.0",
+            "BEGIN:VEVENT", "UID:auto", "DTSTART:20261105T000000", "DTEND:20261105T090000",
+            "SUMMARY:AUTO DJ: Alternative Times", "END:VEVENT",
+            "BEGIN:VEVENT", "UID:punk", "DTSTART:20261105T150000", "DTEND:20261105T170000",
+            "SUMMARY:Post-Punk\\, Darkwave\\, Coldwave", "END:VEVENT",
+            "BEGIN:VEVENT", "UID:fokus", "DTSTART:20261105T220000", "DTEND:20261106T000000",
+            "SUMMARY:Fokus by Liman Crew: Domaćice", "END:VEVENT",
+            "BEGIN:VEVENT", "UID:ceo", "DTSTART;VALUE=DATE:20261105", "DTEND;VALUE=DATE:20261106",
+            "SUMMARY:Ceo dan", "END:VEVENT",
+            "BEGIN:VEVENT", "UID:otkazano", "DTSTART:20261105T190000", "DTEND:20261105T200000",
+            "STATUS:CANCELLED", "SUMMARY:Otkazano", "END:VEVENT", "END:VCALENDAR",
+        });
+        var termini = GoogleIcal.Termini(ics, Dan);
         Tvrdi(termini.Count == 2 && termini[0].Pocetak.Hour == 15 && termini[1].Kraj == Dan.AddDays(1),
             "uvaženi su samo aktivni programski termini i kraj u ponoć");
-        Tvrdi(GoogleKalendar.Termini(json, Dan.AddDays(1)).Count == 0, "termini pripadaju izabranom danu");
+        Tvrdi(GoogleIcal.Termini(ics, Dan.AddDays(1)).Count == 0, "termini pripadaju izabranom danu");
         const string postPunk = "Post-Punk, Darkwave, Coldwave Playlist";
-        Tvrdi(GoogleKalendar.PredloziFolder(termini[0].Naziv, [postPunk, "#059"]) == postPunk,
+        Tvrdi(GoogleKalendar.PredloziIzvor(termini[0].Naziv, [postPunk, "#059"], []) == postPunk,
             "folder sa dodatkom Playlist treba da odgovara terminu");
-        Tvrdi(GoogleKalendar.PredloziFolder(termini[0].Naziv, [postPunk, postPunk + " 2"]) == null,
+        Tvrdi(GoogleKalendar.PredloziIzvor(termini[0].Naziv, [postPunk, postPunk + " 2"], []) == null,
             "među jednako dobrim folderima odlučuje operater");
-        Tvrdi(GoogleKalendar.PredloziFolder(termini[1].Naziv, [postPunk, "#059"]) == null
+        Tvrdi(GoogleKalendar.PredloziIzvor(termini[1].Naziv, [postPunk, "#059"], []) == null
             && GoogleKalendar.Veza(termini[1].Naziv) == GoogleKalendar.Veza("Fokus by Liman Crew: Komšinice"),
             "Fokus dobija isti ključ kad se promeni naslov epizode");
         return Task.CompletedTask;
@@ -338,36 +342,36 @@ public static class DanTestovi
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Three places to broadcast to, each Zeno station with its own details. A new install, and a settings file
-    /// from before the choice existed, both start on the test station, never on air.
-    /// </summary>
-    public static Task CiljEmitovanja()
+    public static Task ProfiliEmitovanja()
     {
-        Tvrdi(new Podesavanja().StreamCilj == Podaci.CiljEmitovanja.Test, "nova podešavanja kreću od test stanice");
-
-        var stara = System.Text.Json.JsonSerializer.Deserialize<Podesavanja>(
-            """{"StreamProbno": false, "StreamServer": "etar.primer", "StreamMount": "pravi", "StreamKbps": 320}""")!;
-        Tvrdi(stara.StreamCilj == Podaci.CiljEmitovanja.Test, "stara podešavanja posle nadogradnje idu na test stanicu, ne u etar");
-        Tvrdi(stara.StreamServer == "etar.primer" && stara.StreamMount == "pravi", "stari podaci za Zeno ostaju kao podaci etra");
-
-        var p = new Podesavanja
-        {
-            StreamServer = "etar.primer", StreamPort = 80, StreamMount = "pravi", StreamKorisnik = "source",
-            StreamLozinka = Sistem.Zastita.Sifruj("lozinka etra"),
-            StreamTestServer = "test.primer", StreamTestPort = 8080, StreamTestMount = "proba", StreamTestKorisnik = "source",
-            StreamTestLozinka = Sistem.Zastita.Sifruj("lozinka testa"),
-        };
-        var t = Vm.PlejerVm.ParametriZa(p);
-        Tvrdi(t is ("test.primer", 8080, "proba", "source", "lozinka testa"), "test stanica koristi svoje podatke");
-        p.StreamCilj = Podaci.CiljEmitovanja.Etar;
-        Tvrdi(Vm.PlejerVm.ParametriZa(p) is ("etar.primer", 80, "pravi", "source", "lozinka etra"), "etar koristi svoje podatke");
-        p.StreamCilj = Podaci.CiljEmitovanja.Lokalno;
-        Tvrdi(Vm.PlejerVm.ParametriZa(p).Host == "127.0.0.1", "lokalni server");
-
-        var json = System.Text.Json.JsonSerializer.Serialize(p);
-        Tvrdi(json.Contains("\"StreamCilj\":\"Lokalno\""), "izbor se čuva rečju, da se čita u fajlu");
-        Tvrdi(!json.Contains("lozinka testa") && !json.Contains("lozinka etra"), "lozinke se ne čuvaju otvoreno");
+        var novi = new Podesavanja();
+        Tvrdi(novi.ProfiliEmitovanja.Count == 1 && novi.AktivniProfil?.Server == "127.0.0.1", "nov profil nudi samo lokalnu probu");
+        var lozinka = Sistem.Zastita.Sifruj("lozinka enkodera");
+        var raniji = Podesavanja.IzJson($$"""
+            {
+              "StreamServer":"radio.example","StreamPort":8080,"StreamMount":"uzivo","StreamLozinka":"{{lozinka}}",
+              "StreamTestServer":"test.example","StreamTestMount":"/test.mp3",
+              "StreamTestLozinka":"{{lozinka}}","StreamTestJavniUrl":"https://test.example/stream",
+              "StreamCilj":"Test","StreamKbps":320,"StreamHz":48000
+            }
+            """);
+        Tvrdi(raniji.ProfiliEmitovanja.Count == 3 &&
+              raniji.AktivniProfil is { Server: "test.example", AdresaSlusaoca: "https://test.example/stream", Kbps: 320, Hz: 48000 },
+              "stara podešavanja su sačuvana po kanalu");
+        Tvrdi(raniji.ProfiliEmitovanja.Single(p => p.Id == "Etar").Server == "radio.example", "glavna stanica je preneta");
+        var shout = new ProfilEmitovanja("cetvrti", "Drugi kanal", "radio2.example", 8030,
+            Lozinka: lozinka, Protokol: ProtokolEmitovanja.Shoutcast, StreamId: 3);
+        raniji.ProfiliEmitovanja.Add(shout);
+        raniji.AktivniProfilId = shout.Id;
+        var json = System.Text.Json.JsonSerializer.Serialize(raniji);
+        var ponovo = Podesavanja.IzJson(json);
+        Tvrdi(ponovo.AktivniProfil == shout && ponovo.ProfiliEmitovanja.Count == 4 && !json.Contains("lozinka enkodera"),
+              "svi kanali i izbor su sačuvani, a lozinka je šifrovana");
+        Tvrdi(shout.GreskaVeze() == null && (shout with { StreamId = 0 }).GreskaVeze() != null, "provera SHOUTcast ID-ja");
+        var adresa = Zvuk.StreamEmisija.AdresaServera(shout.Server, shout.Port, "/unused", shout.Protokol, shout.StreamId);
+        Tvrdi(adresa == "radio2.example:8030,3", "SHOUTcast 2 adresa sa ID-jem");
+        Tvrdi(Zvuk.StreamEmisija.AdresaServera("::1", 8000, "/", ProtokolEmitovanja.Icecast, null) == "[::1]:8000/",
+            "Icecast prihvata IPv6 i korenski mount");
         return Task.CompletedTask;
     }
 

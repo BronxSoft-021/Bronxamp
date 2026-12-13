@@ -8,7 +8,7 @@
     <StackPanel>
         <TextBlock Text="Javna adresa strima" Margin="0,0,0,8" />
         <TextBox x:Name="Adresa" Style="{StaticResource PoljeZaUnos}" Padding="8" />
-        <TextBlock Margin="0,16,0,0" Text="{Binding StatusEmitovanja, StringFormat='Icecast · {0}'}" />
+        <TextBlock x:Name="CiljProvere" Margin="0,12,0,0" />
         <TextBlock x:Name="Rezultat" Margin="0,8,0,16" TextWrapping="Wrap" />
         <Button x:Name="Proveri" Content="Proveri zvuk" Style="{StaticResource DugmeGlavno}"
                 HorizontalAlignment="Right" Click="NaProveru" IsDefault="True" />

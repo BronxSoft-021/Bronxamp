@@ -1,7 +1,9 @@
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Runtime.InteropServices;
 using System.Text;
+using Bronxamp.Podaci;
 using ManagedBass;
 using ManagedBass.Enc;
 using ManagedBass.Mix;
@@ -11,7 +13,7 @@ namespace Bronxamp.Zvuk;
 public enum StreamStanje { Iskljucen, Povezuje, NaEtru, Greska }
 
 /// <summary>
-/// Sends the mixer output to an Icecast (Zeno) server as MP3 and reports the state.
+/// Sends the mixer output to an Icecast or SHOUTcast server as MP3 and reports the state.
 /// The encoder (lame.exe) reads the mixer; BASSenc pushes that to the server and updates the song title.
 /// The connection is watched: when it drops, the state says so and the program gets back on by itself.
 /// </summary>
@@ -21,7 +23,14 @@ public sealed class StreamEmisija : IDisposable
     private static readonly int[] Pauze = [2, 5, 10, 20, 30];
 
     private readonly ZvukPlejer _zvuk;
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(6) };
+    private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(6) };
+    private const int CastPut = 2;
+
+    // ManagedBass exposes only the original Boolean public-listing argument.
+    [DllImport("bassenc", EntryPoint = "BASS_Encode_CastInit", ExactSpelling = true, CharSet = CharSet.Ansi)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CastInit(int handle, string server, string password, string content, string name,
+        string? url, string? genre, string? description, string? headers, int bitrate, int flags);
     private readonly EncodeNotifyProcedure _obavestenje;   // a field: BASS must not lose the delegate
     private readonly Timer _nadzornik;
     private readonly object _katanac = new();
@@ -31,6 +40,8 @@ public sealed class StreamEmisija : IDisposable
     private string? _poslednjiNaslov;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<EncodeNotifyStatus, int> _obavestenja = new();
     private (string Host, int Port, string Mount, string Korisnik, string Lozinka, int Kbps) _parametri;
+    private ProtokolEmitovanja _protokol;
+    private int? _streamId;
     private int _izlazHz;   // 0 = the mixer's (sound card's) rate
     private DateTime _sledeciPokusaj = DateTime.MinValue;
     private int _korak;
@@ -103,7 +114,8 @@ public sealed class StreamEmisija : IDisposable
         return $"\"{putanja}\" -r -s {frekvencija}{preuzorkuj} -b {kbps} -";
     }
 
-    public Errors TestirajVezu(string host, int port, string mount, string korisnik, string lozinka, int kbps, string naziv, int izlazHz = 0)
+    public Errors TestirajVezu(string host, int port, string mount, string korisnik, string lozinka, int kbps, string naziv,
+        int izlazHz = 0, ProtokolEmitovanja protokol = ProtokolEmitovanja.Icecast, int? streamId = null)
     {
         int frekvencija = _zvuk.Frekvencija > 0 ? _zvuk.Frekvencija : 44100;
         int kanal = BassMix.CreateMixerStream(frekvencija, 2, BassFlags.Decode | BassFlags.Float);
@@ -115,7 +127,8 @@ public sealed class StreamEmisija : IDisposable
             if (enkoder == 0) return Bass.LastError;
             try
             {
-                return OtvoriVezu(enkoder, AdresaServera(host, port, mount), korisnik, lozinka, naziv, kbps)
+                return OtvoriVezu(enkoder, AdresaServera(host, port, mount, protokol, streamId),
+                    KorisnikZaVezu(korisnik, protokol, streamId), lozinka, naziv, kbps, protokol)
                     ? Errors.OK : Bass.LastError;
             }
             finally
@@ -129,27 +142,42 @@ public sealed class StreamEmisija : IDisposable
         }
     }
 
-    private static string AdresaServera(string host, int port, string mount) =>
-        $"{host}:{port}{(mount.StartsWith('/') ? mount : "/" + mount)}";
+    public static string AdresaServera(string host, int port, string mount, ProtokolEmitovanja protokol, int? streamId)
+    {
+        string adresa = $"{HostZaVezu(host)}:{port}";
+        return protokol != ProtokolEmitovanja.Shoutcast
+            ? adresa + "/" + mount.TrimStart('/')
+            : streamId is { } id ? $"{adresa},{id.ToString(System.Globalization.CultureInfo.InvariantCulture)}" : adresa;
+    }
+
+    private static string HostZaVezu(string host) => host.Contains(':') ? $"[{host.Trim('[', ']')}]" : host.Trim('[', ']');
+
+    private static string KorisnikZaVezu(string korisnik, ProtokolEmitovanja protokol, int? streamId) =>
+        protokol == ProtokolEmitovanja.Shoutcast && streamId == null ? "" : korisnik;
 
     private static int PokreniEnkoder(int kanal, int frekvencija, int kbps, int izlazHz = 0) =>
         BassEnc.EncodeStart(kanal, LameArgumenti(Path.Combine(AppContext.BaseDirectory, "lame.exe"), frekvencija, kbps, izlazHz),
             EncodeFlags.NoHeader | EncodeFlags.ConvertFloatTo16BitInt, null, IntPtr.Zero);
 
-    private static bool OtvoriVezu(int enkoder, string server, string korisnik, string lozinka, string naziv, int kbps)
+    private static bool OtvoriVezu(int enkoder, string server, string korisnik, string lozinka, string naziv, int kbps, ProtokolEmitovanja protokol)
     {
         BassEnc.CastTimeout = 8000;
         var loz = string.IsNullOrEmpty(korisnik) ? lozinka : $"{korisnik}:{lozinka}";
-        return BassEnc.CastInit(enkoder, server, loz, BassEnc.MimeMp3, naziv, null, null, null, null, kbps, false);
+        return protokol == ProtokolEmitovanja.IcecastPut
+            ? CastInit(enkoder, server, loz, BassEnc.MimeMp3, naziv, null, null, null, null, kbps, CastPut)
+            : BassEnc.CastInit(enkoder, server, loz, BassEnc.MimeMp3, naziv, null, null, null, null, kbps, false);
     }
 
     /// <summary>Turns sending on and keeps it on: a dropped connection is repaired without the user.</summary>
-    public bool Povezi(string host, int port, string mount, string korisnik, string lozinka, int kbps, string naziv, int izlazHz = 0)
+    public bool Povezi(string host, int port, string mount, string korisnik, string lozinka, int kbps, string naziv,
+        int izlazHz = 0, ProtokolEmitovanja protokol = ProtokolEmitovanja.Icecast, int? streamId = null)
     {
         lock (_katanac)
         {
             PrekiniEnkoder();
             _izlazHz = izlazHz;
+            _protokol = protokol;
+            _streamId = streamId;
             _parametri = (host, port, mount, korisnik, lozinka, kbps);
             _naziv = naziv;
             Zeljeno = true;
@@ -188,7 +216,7 @@ public sealed class StreamEmisija : IDisposable
             _poslednjiNaslov = tekst;
 
             // Some servers (Zeno) do not take BASSenc's request; send it ourselves and write down the answer.
-            if (!poslao) _ = PosaljiNaslovSam(tekst);
+            if (!poslao && _protokol != ProtokolEmitovanja.Shoutcast) _ = PosaljiNaslovSam(tekst);
 
             // Zeno ignores the first title of a new connection (the mount goes live ~15 s after connecting), so it is sent again.
             if (prviNaVezi) _ = PonoviNaslov(tekst, _enkoder);
@@ -210,7 +238,7 @@ public sealed class StreamEmisija : IDisposable
                 if (_enkoder == 0 || _enkoder != enkoder || Stanje != StreamStanje.NaEtru || _poslednjiNaslov != tekst) return;
                 bool poslao = BassEnc.CastSetTitle(_enkoder, tekst, null);
                 Dnevnik.Upisi($"Emitovanje: naslov ponovo „{tekst}“ — BASSenc {(poslao ? "poslao" : "NIJE poslao")}");
-                if (!poslao) _ = PosaljiNaslovSam(tekst);
+                if (!poslao && _protokol != ProtokolEmitovanja.Shoutcast) _ = PosaljiNaslovSam(tekst);
             }
         }
     }
@@ -224,7 +252,7 @@ public sealed class StreamEmisija : IDisposable
         {
             try
             {
-                var url = $"http://{host}:{port}/admin/metadata?mode=updinfo"
+                var url = $"http://{HostZaVezu(host)}:{port}/admin/metadata?mode=updinfo"
                           + $"&song={Uri.EscapeDataString(tekst)}&mount={Uri.EscapeDataString("/" + m)}";
                 using var zahtev = new HttpRequestMessage(HttpMethod.Get, url);
                 zahtev.Headers.Authorization = new AuthenticationHeaderValue(
@@ -295,7 +323,7 @@ public sealed class StreamEmisija : IDisposable
         if (_zvuk.Mikser == 0) return Otkazi("Plejer nije pokrenut.");
 
         var (host, port, mount, korisnik, lozinka, kbps) = _parametri;
-        Adresa = AdresaServera(host, port, mount);
+        Adresa = AdresaServera(host, port, mount, _protokol, _streamId);
 
         // The mixer runs at the sound card's rate (48 kHz on most Windows machines). Telling lame a fixed
         // 44100 made the stream ~9 % slow and deep (user, 7. 11. 2026: „pesma usporena“).
@@ -305,7 +333,7 @@ public sealed class StreamEmisija : IDisposable
 
         BassEnc.EncodeSetNotify(_enkoder, _obavestenje, IntPtr.Zero);
 
-        if (!OtvoriVezu(_enkoder, Adresa, korisnik, lozinka, _naziv, kbps))
+        if (!OtvoriVezu(_enkoder, Adresa, KorisnikZaVezu(korisnik, _protokol, _streamId), lozinka, _naziv, kbps, _protokol))
         {
             var greska = Bass.LastError;
             PrekiniEnkoder();

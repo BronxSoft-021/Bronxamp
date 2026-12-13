@@ -1,0 +1,41 @@
+# Bronxamp 1.1.118.112.13.12.2026
+
+## English
+
+### What changed and why
+
+- **On air puts the next decision in view.** The current and next tracks, time remaining, encoder connection and listener audio are visible together. Operators can tell whether the server is connected and whether listeners are receiving audible audio.
+- **Broadcast settings work with channel profiles.** Save separate Icecast or SHOUTcast channels, each with its own source credentials, MP3 settings and listener URL. The selected channel receives the main mix. Older station settings are migrated into profiles.
+- **Manual start checks the schedule.** Missing and unreadable files are flagged before playback begins. Saved schedules with legacy crossfade timings use gapless timing in On air.
+- **Scheduled tracks use existing loudness measurements and appear in statistics.** This applies to new plays, including recordings loaded directly from disk. Existing text logs remain available as archives.
+- **Show jingles and calendar import are simpler.** A manual jingle choice can be reused for later episodes. Google Calendar import uses the private iCal address. The old OAuth route and the unused AAC choice were removed.
+- **The version includes the development phase.** In `1.F.Y.Z.DD.MM.YYYY`, `F` is the phase and both change counters continue across releases.
+
+![On air overview in English](https://raw.githubusercontent.com/BronxSoft-021/Bronxamp/v1.1.118.112.13.12.2026/dizajn/on-air-phase-1-en.png)
+
+![Broadcast channels in English](https://raw.githubusercontent.com/BronxSoft-021/Bronxamp/v1.1.118.112.13.12.2026/dizajn/broadcast-channels-en.png)
+
+In **Settings → Broadcasting**, add a channel or select a migrated one. Use the external encoder details from your provider. Enter the direct listener URL separately. Source connections use a plain TCP ingest endpoint. Listener checks accept HTTP and HTTPS.
+
+Local verification covers schedule logic, migration, translations, Icecast SOURCE and PUT, and SHOUTcast login. A multi-hour rehearsal on a test station remains the last operational acceptance check. [Development roadmap](https://github.com/BronxSoft-021/Bronxamp/blob/v1.1.118.112.13.12.2026/ROADMAP.md)
+
+---
+
+## Srpski
+
+### Šta je promenjeno i zašto
+
+- **U etru daje pregled na jednom mestu.** Trenutna i sledeća pesma, preostalo vreme, veza enkodera i stanje zvuka kod slušaoca vide se zajedno. Operater može da razlikuje uspešnu prijavu na server od stvarnog zvuka na izlazu.
+- **Emitovanje koristi profile kanala.** Sačuvaj odvojene Icecast ili SHOUTcast kanale sa sopstvenim podacima za prijavu, MP3 kvalitetom i adresom slušaoca. Glavni miks ide na izabrani kanal. Stari podaci stanica prenose se u profile.
+- **Ručni start proverava šemu.** Nedostupni fajlovi i fajlovi koji ne mogu da se otvore označavaju se pre pokretanja. Stare šeme koje sadrže vremena sa preklopom sada se preračunavaju za etar bez preklopa.
+- **Zakazane pesme koriste postojeća merenja glasnoće i ulaze u statistiku.** Ovo važi za nova puštanja, uključujući snimke dodate direktno sa diska. Stari tekstualni dnevnici ostaju arhiva.
+- **Džinglovi emisija i kalendar su jednostavniji.** Ručni izbor džingla može da se koristi u budućim epizodama. Google kalendar se uvozi preko privatne iCal adrese. Uklonjeni su stari OAuth tok i AAC izbor koji nije imao svoj enkoder.
+- **Oznaka verzije uključuje razvojnu fazu.** U formatu `1.F.Y.Z.DD.MM.GGGG`, `F` je razvojna faza, a brojači izmena nastavljaju se kroz izdanja.
+
+![Pregled U etru na srpskom](https://raw.githubusercontent.com/BronxSoft-021/Bronxamp/v1.1.118.112.13.12.2026/dizajn/on-air-phase-1-sr.png)
+
+![Kanali za emitovanje na srpskom](https://raw.githubusercontent.com/BronxSoft-021/Bronxamp/v1.1.118.112.13.12.2026/dizajn/broadcast-channels-sr.png)
+
+U **Podešavanja → Emitovanje** dodaj kanal ili izaberi preneti profil. Unesi podatke spoljnog enkodera koje daje servis. Direktnu adresu za slušanje unesi u posebno polje. Za slanje zvuka koristi TCP ulaz servisa. Za proveru zvuka kod slušaoca mogu se koristiti HTTP i HTTPS.
+
+Lokalno su provereni šema, prenos podešavanja, prevodi i prijava preko Icecast SOURCE, Icecast PUT i SHOUTcast. Višesatna proba na test stanici ostaje završna provera u radu. [Plan razvoja](https://github.com/BronxSoft-021/Bronxamp/blob/v1.1.118.112.13.12.2026/ROADMAP.md#srpski)

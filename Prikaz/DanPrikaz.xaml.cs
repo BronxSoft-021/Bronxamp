@@ -232,7 +232,7 @@ public partial class DanPrikaz : UserControl
                 "Isprazni"))
             return;
         strana.Ocisti();
-        strana.Stanje = "Dan je ispražnjen. Dodaj šta ide u dan — spisak se slaže sam.";
+        strana.Stanje = Rec.T("Dan je ispražnjen. Dodaj šta ide u dan — spisak se slaže sam.");
     }
 
     private void NaBlok(object sender, MouseButtonEventArgs e)

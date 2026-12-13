@@ -84,6 +84,8 @@ public sealed partial class EmisijaRed(string naziv, string izvor) : ObservableO
     public Action? Izmenjeno { get; set; }
 
     [ObservableProperty] private string _vreme = "";
+    public string? RucniJingl { get; set; }
+    public Action<EmisijaRed, IzborFajla>? PromenaJingla { get; set; }
     [ObservableProperty] private IzborFajla? _jingl;
     [ObservableProperty] private string _opis = "";
 
@@ -131,7 +133,11 @@ public sealed partial class EmisijaRed(string naziv, string izvor) : ObservableO
         if (value.Length == 0 || DanStrana.ProcitajVreme(value) != null) Izmenjeno?.Invoke();
     }
 
-    partial void OnJinglChanged(IzborFajla? value) => Izmenjeno?.Invoke();
+    partial void OnJinglChanged(IzborFajla? value)
+    {
+        if (value != null) PromenaJingla?.Invoke(this, value);
+        Izmenjeno?.Invoke();
+    }
 }
 
 /// <summary>One line of the day by the hours. A click opens its songs.</summary>
@@ -210,6 +216,8 @@ public sealed partial class DanRed(StavkaDana stavka) : ObservableObject
     public bool Istaknuta => Stavka.Vrsta is VrstaStavke.HitDana or VrstaStavke.Emisija or VrstaStavke.Spica;
     public bool JeJingl => Stavka.Vrsta is VrstaStavke.Jingl or VrstaStavke.JinglHit or VrstaStavke.JinglEmisije;
 
+    internal void OsveziJezik() => OnPropertyChanged(nameof(VrstaNaziv));
+
     [ObservableProperty] private string _pocetak = "";
     [ObservableProperty] private int _redniBroj;
     [ObservableProperty] private string _odstupanje = "";
@@ -243,6 +251,7 @@ public sealed partial class DanStrana : Strana
     private static readonly string[] Dani = ["nedelja", "ponedeljak", "utorak", "sreda", "četvrtak", "petak", "subota"];
 
     private readonly PlejerVm _plejer;
+    public PlejerVm Plejer => _plejer;
     private readonly Podesavanja _podesavanja;
     private readonly DispatcherTimer _sat;
     private readonly ConcurrentDictionary<string, (long Izmenjeno, FajlDana Fajl)> _procitano = new(StringComparer.OrdinalIgnoreCase);
@@ -406,17 +415,29 @@ public sealed partial class DanStrana : Strana
 
     partial void OnTabChanged(TabDana value)
     {
-        Naslov = value switch
-        {
-            TabDana.Dan => Rec.T("U etru"),
-            TabDana.Jinglovi => Rec.T("Jinglovi"),
-            _ => Rec.T("Sastavi dan"),
-        };
+        OsveziNaslov();
         if (!NaPripremi) RadniRasporedOtvoren = false;
         if (!NaJinglovima) JingloviIzPripreme = false;
         OnPropertyChanged(nameof(NaPripremi));
         OnPropertyChanged(nameof(NaDanu));
         OnPropertyChanged(nameof(NaJinglovima));
+    }
+
+    private void OsveziNaslov() => Naslov = Rec.T(Tab switch
+    {
+        TabDana.Dan => "U etru",
+        TabDana.Jinglovi => "Jinglovi",
+        _ => "Sastavi dan",
+    });
+
+    internal void OsveziJezik()
+    {
+        OsveziNaslov();
+        OnPropertyChanged(nameof(NatpisStanja));
+        Stanje = Rec.T(Stanje);
+        if (RezultatProvereFajlova != null) RezultatProvereFajlova = Rec.T(RezultatProvereFajlova);
+        foreach (var red in Stavke) red.OsveziJezik();
+        OsveziOpisDana();
     }
 
     partial void OnAktivanChanged(bool value) => OsveziDugmad();
@@ -675,13 +696,15 @@ public sealed partial class DanStrana : Strana
         }
     }
 
-    public void OsveziJinglove()
+    public void OsveziJinglove(bool ponovo = false)
     {
         // The drop-downs are bound to these lists: clearing them would clear what the people picked, so unless
         // the folder really changed everything stays as it is.
         var fajlovi = IzvorDana.FajloviJinglova(FolderJinglovi);
-        if (fajlovi.SequenceEqual(Jinglovi.Select(j => j.Putanja), StringComparer.OrdinalIgnoreCase) && Jinglovi.Count > 0) return;
+        if (!ponovo && fajlovi.SequenceEqual(Jinglovi.Select(j => j.Putanja), StringComparer.OrdinalIgnoreCase) && Jinglovi.Count > 0) return;
 
+        bool biloTiho = _tiho;
+        _tiho = true;
         _vracaPocetak = true;
         var jinglEmisije = Emisije.ToDictionary(e => e, e => e.Jingl?.Putanja);
         Jinglovi.Clear();
@@ -706,11 +729,13 @@ public sealed partial class DanStrana : Strana
 
         // What the people picked for the opening, and nothing else: the program does not choose it for them.
         foreach (var (e, jingl) in jinglEmisije)
-            e.Jingl = JingloviEmisija.FirstOrDefault(j => j.Putanja == jingl) ?? JingloviEmisija[0];
+            e.Jingl = JingloviEmisija.FirstOrDefault(j => string.Equals(j.Putanja, jingl, StringComparison.OrdinalIgnoreCase) && j.Putanja != null)
+                ?? IzaberiJinglEmisije(e.Naziv, e.RucniJingl);
         Spica = SviJinglovi.FirstOrDefault(j => j.Putanja == _podesavanja.PocetakSpica);
         PocetniJinglHita = SviJinglovi.FirstOrDefault(j => j.Putanja == _podesavanja.PocetakJinglHita);
         PocetniJingl = SviJinglovi.FirstOrDefault(j => j.Putanja == _podesavanja.PocetakJingl);
         _vracaPocetak = false;
+        _tiho = biloTiho;
 
         if (novih > 0) _podesavanja.Sacuvaj();
         var poVrsti = Jinglovi.GroupBy(j => j.Vrsta).ToDictionary(g => g.Key, g => g.Count());
@@ -738,8 +763,8 @@ public sealed partial class DanStrana : Strana
     {
         _podesavanja.OznakeJinglova[Path.GetFileName(red.Putanja)] = red.Vrsta;
         _podesavanja.Sacuvaj();
-        var poVrsti = Jinglovi.GroupBy(j => j.Vrsta).ToDictionary(g => g.Key, g => g.Count());
-        OpisJinglova = string.Join(" · ", VrsteJinglova.Where(poVrsti.ContainsKey).Select(v => Rec.T("{0}: {1}", Rec.T(NazivVrste(v)), poVrsti[v])));
+        OsveziJinglove(ponovo: true);
+        Izmenjeno();
     }
 
     partial void OnIzabranDanChanged(IzborDana? value)
@@ -781,7 +806,7 @@ public sealed partial class DanStrana : Strana
         // "20.00 Koncertacija": the time in the name wins over anything remembered.
         var izImena = IzvorDana.VremeIzImena(naziv);
         if (izImena != null) naziv = izImena.Value.Naziv;
-        var red = new EmisijaRed(naziv, izvor) { Jingl = JingloviEmisija.FirstOrDefault(), VremeIzImena = izImena != null };
+        var red = new EmisijaRed(naziv, izvor) { Jingl = IzaberiJinglEmisije(naziv, null), VremeIzImena = izImena != null };
 
         // A show comes back under the same name, usually at the same time and with the same jingle.
         if (_podesavanja.Emisije.TryGetValue(naziv, out var zapamceno))
@@ -789,10 +814,12 @@ public sealed partial class DanStrana : Strana
             red.Cela = zapamceno.Cela;
             red.Vreme = zapamceno.Vreme;
             red.Kraj = zapamceno.Kraj ?? "";
-            red.Jingl = JingloviEmisija.FirstOrDefault(j => j.Putanja == zapamceno.Jingl) ?? red.Jingl;
+            if (!_podesavanja.JinglPoEmisiji.ContainsKey(IzvorDana.KljucEmisije(naziv)) && zapamceno.Jingl != null)
+                red.Jingl = IzaberiJinglEmisije(naziv, zapamceno.Jingl);
         }
         if (izImena != null) red.Vreme = izImena.Value.Vreme.ToString(@"hh\:mm");
         red.Izmenjeno = Izmenjeno;
+        red.PromenaJingla = ZapamtiJinglEmisije;
 
         Emisije.Add(red);
         PoVremenu(red);
@@ -1037,6 +1064,12 @@ public sealed partial class DanStrana : Strana
             return;
         }
 
+        // The on-air player always uses gapless playback. Older saved plans may contain crossfade timings.
+        if (dan.Prelaz != 0)
+        {
+            dan.Prelaz = 0;
+            TokDana.Preracunaj(dan.Stavke, 0, dan.Pocetak, dan.Prelaz, dan.Tolerancija);
+        }
         foreach (var s in dan.Stavke) Stavke.Add(new DanRed(s));
         OsveziProbleme();
         OsveziRedove();
@@ -1065,6 +1098,12 @@ public sealed partial class DanStrana : Strana
             if (posleHita && (r.Stavka.Pocetak - zadato).TotalMinutes is > 0 and < 9) r.VanGranice = false;
         }
 
+        OsveziOpisDana();
+    }
+
+    private void OsveziOpisDana()
+    {
+        if (_dan == null) return;
         var s = _dan.Stavke;
         double pesama = s.Count(x => x.Vrsta == VrstaStavke.Pesma);
         string kraj = s.Count > 0 ? s[^1].Pocetak.AddSeconds(s[^1].Fajl.Trajanje).ToString("HH:mm:ss") : "";
@@ -1234,6 +1273,24 @@ public sealed partial class DanStrana : Strana
 
     private static string KljucDana(DateTime datum) => datum.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
+    private IzborFajla? IzaberiJinglEmisije(string naziv, string? rucniJingl)
+    {
+        var putanja = rucniJingl ?? _podesavanja.JinglPoEmisiji.GetValueOrDefault(IzvorDana.KljucEmisije(naziv))
+            ?? IzvorDana.PredloziJinglEmisije(naziv, JingloviEmisija.Select(j => j.Putanja).OfType<string>());
+        return JingloviEmisija.FirstOrDefault(j => string.Equals(j.Putanja, putanja, StringComparison.OrdinalIgnoreCase))
+            ?? JingloviEmisija.FirstOrDefault();
+    }
+
+    private void ZapamtiJinglEmisije(EmisijaRed red, IzborFajla izbor)
+    {
+        if (_tiho || _vracaPocetak || !MozeIzmena) return;
+        red.RucniJingl = izbor.Putanja ?? "";
+        var serija = IzvorDana.KljucEmisije(red.Naziv);
+        if (serija.Length > 0) _podesavanja.JinglPoEmisiji[serija] = red.RucniJingl;
+        if (red.VezanaZaDatum) SacuvajKalendar(DatumPregleda);
+        else _podesavanja.Sacuvaj();
+    }
+
     private void DodajRedKalendara(TerminKalendaraZaDan termin)
     {
         var red = new EmisijaRed(termin.Naziv, termin.Izvor)
@@ -1243,7 +1300,9 @@ public sealed partial class DanStrana : Strana
             Cela = termin.Cela,
             VezanaZaDatum = true,
             IzabraniFajlovi = termin.Fajlovi,
-            Jingl = JingloviEmisija.FirstOrDefault(j => GoogleKalendar.Veza(termin.Naziv) == GoogleKalendar.Kljuc(j.Naziv)),
+            RucniJingl = termin.Jingl,
+            Jingl = IzaberiJinglEmisije(termin.Naziv, termin.Jingl),
+            PromenaJingla = ZapamtiJinglEmisije,
             Izmenjeno = Izmenjeno,
         };
         Emisije.Add(red);
@@ -1255,7 +1314,7 @@ public sealed partial class DanStrana : Strana
     {
         var kljuc = KljucDana(datum);
         var redovi = Emisije.Where(e => e.VezanaZaDatum)
-            .Select(e => new TerminKalendaraZaDan(e.Naziv, e.Izvor, e.Vreme, e.Kraj, e.Cela, e.IzabraniFajlovi)).ToList();
+            .Select(e => new TerminKalendaraZaDan(e.Naziv, e.Izvor, e.Vreme, e.Kraj, e.Cela, e.IzabraniFajlovi, e.RucniJingl)).ToList();
         if (redovi.Count > 0) _podesavanja.KalendarPoDanu[kljuc] = redovi;
         else _podesavanja.KalendarPoDanu.Remove(kljuc);
         _podesavanja.Sacuvaj();
@@ -1596,10 +1655,15 @@ public sealed partial class DanStrana : Strana
     [RelayCommand]
     private async Task ProveriFajlove()
     {
+        await OsveziProveruFajlova();
+    }
+
+    private async Task<bool> OsveziProveruFajlova()
+    {
         if (_dan == null || Radi)
         {
             RezultatProvereFajlova = NaslovSemafora;
-            return;
+            return false;
         }
         var dan = _dan;
         var redovi = Stavke.Select(red => (Red: red, red.Stavka.Pocetak, red.Stavka.Fajl.Putanja)).ToArray();
@@ -1617,18 +1681,35 @@ public sealed partial class DanStrana : Strana
             }
             return greske;
         });
-        if (!ReferenceEquals(dan, _dan) || !redovi.Select(red => (red.Red, red.Pocetak))
-                .SequenceEqual(Stavke.Select(red => (red, red.Stavka.Pocetak)))) return;
+        if (!ReferenceEquals(dan, _dan) || !redovi.SequenceEqual(
+                Stavke.Select(red => (red, red.Stavka.Pocetak, red.Stavka.Fajl.Putanja))))
+        {
+            RezultatProvereFajlova = Rec.T("Raspored se promenio. Ponovi proveru fajlova.");
+            return false;
+        }
         ProblemiFajlova.Clear();
         foreach (var problem in problemi) ProblemiFajlova.Add(problem);
         OsveziSemafor();
         RezultatProvereFajlova = Rec.T(problemi.Count == 0 ? "Svi fajlovi u rasporedu su dostupni." : "Proveri označene fajlove u rasporedu.");
+        return problemi.Count == 0;
     }
 
     // ---- on air ----
 
     [RelayCommand]
     public async Task Pokreni()
+    {
+        if (_dan == null || _dan.Stavke.Count == 0 || Aktivan || Ceka) return;
+        if (!await OsveziProveruFajlova())
+        {
+            Poruka?.Invoke(RezultatProvereFajlova ?? Rec.T("Proveri označene fajlove u rasporedu."));
+            if (ProblemiFajlova.Count > 0) Tab = TabDana.Priprema;
+            return;
+        }
+        await PokreniPoSatu();
+    }
+
+    private async Task PokreniPoSatu()
     {
         if (_dan == null || _dan.Stavke.Count == 0 || Aktivan || Ceka) return;
         var sada = Sada();
@@ -1686,7 +1767,7 @@ public sealed partial class DanStrana : Strana
         Tab = TabDana.Dan;
         UpisiUDnevnik("NASTAVAK  program je ponovo pokrenut");
         Poruka?.Invoke("Dan je nastavljen od mesta na kome treba da bude po satu.");
-        await Pokreni();
+        await PokreniPoSatu();
     }
 
     private async Task PustiOd(int od, double pomak)
@@ -1881,7 +1962,7 @@ public sealed partial class DanStrana : Strana
             _dan.Sacuvaj(Putanje.Dani);
         }
         foreach (var r in Stavke) r.Tekuca = false;
-        Stanje = poruka;
+        Stanje = Rec.T(poruka);
         UpisiUDnevnik($"KRAJ  {poruka}");
     }
 

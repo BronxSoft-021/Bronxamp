@@ -205,14 +205,14 @@
                 <TabItem Header="{p:Prevod Emitovanje}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="6,0,10,10">
-                            <TextBlock Text="EMITOVANJE NA ZENO.FM" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
-                            <TextBlock Text="Gde emitujem:" Foreground="{StaticResource Tekst}" FontSize="13" Margin="0,0,0,6" />
-                            <WrapPanel Margin="0,0,0,12">
-                                <RadioButton x:Name="CiljTest" GroupName="Cilj" Content="Zeno, test stanica" Style="{StaticResource TabPrikaza}" Margin="0" Checked="NaCilj" />
-                                <RadioButton x:Name="CiljLokalno" GroupName="Cilj" Content="Lokalni probni server" Style="{StaticResource TabPrikaza}" Checked="NaCilj" />
-                                <RadioButton x:Name="CiljEtar" GroupName="Cilj" Content="Zeno, UnderGRAND (etar)" Style="{StaticResource TabPrikaza}" Checked="NaCilj" />
-                            </WrapPanel>
-                            <Grid x:Name="PoljaStanice">
+                            <TextBlock Text="{p:Prevod Kanali za emitovanje}" Style="{StaticResource NaslovSekcije}" Margin="0,8,0,6" />
+                            <DockPanel Margin="0,0,0,8">
+                                <Button x:Name="UkloniKanal" DockPanel.Dock="Right" Content="{p:Prevod Ukloni}" Style="{StaticResource Dugme}" Margin="6,0,0,0" Click="NaUkloniKanal" />
+                                <Button x:Name="DodajKanal" DockPanel.Dock="Right" Content="{p:Prevod Dodaj kanal}" Style="{StaticResource DugmeGlavno}" Margin="6,0,0,0" Click="NaDodajKanal" />
+                                <ComboBox x:Name="Kanali" Style="{StaticResource PadajuciSpisak}" SelectionChanged="NaKanal"
+                                          AutomationProperties.Name="{p:Prevod Kanal za emitovanje}" />
+                            </DockPanel>
+                            <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="90" />
                                     <ColumnDefinition Width="*" />
@@ -224,18 +224,26 @@
                                     <RowDefinition />
                                     <RowDefinition />
                                     <RowDefinition />
-                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition />
+                                    <RowDefinition />
+                                    <RowDefinition />
                                 </Grid.RowDefinitions>
-                                <TextBlock Text="Adresa" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
-                                <TextBox x:Name="StreamServer" Grid.Column="1" Style="{StaticResource PoljeZaUnos}" FontSize="13" Padding="8,5" />
-                                <TextBlock Grid.Column="3" Text="Port" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
-                                <TextBox x:Name="StreamPort" Grid.Column="4" Style="{StaticResource PoljeZaUnos}" FontSize="13" Padding="8,5" />
-                                <TextBlock Grid.Row="1" Text="Mount" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
-                                <TextBox x:Name="StreamMount" Grid.Row="1" Grid.Column="1" Style="{StaticResource PoljeZaUnos}" FontSize="13" Padding="8,5" Margin="0,8,0,0" />
-                                <TextBlock Grid.Row="1" Grid.Column="3" Text="Korisnik" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
-                                <TextBox x:Name="StreamKorisnik" Grid.Row="1" Grid.Column="4" Style="{StaticResource PoljeZaUnos}" FontSize="13" Padding="8,5" Margin="0,8,0,0" />
-                                <TextBlock Grid.Row="2" Text="Lozinka" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
-                                <DockPanel Grid.Row="2" Grid.Column="1" Margin="0,8,0,0">
+                                <TextBlock Text="{p:Prevod Naziv kanala}" FontSize="13" VerticalAlignment="Center" />
+                                <TextBox x:Name="NazivKanala" Grid.Column="1" Style="{StaticResource PoljeZaUnos}" Padding="8,5" />
+                                <TextBlock Grid.Column="3" Text="{p:Prevod Protokol}" FontSize="13" VerticalAlignment="Center" />
+                                <ComboBox x:Name="StreamProtokol" Grid.Column="4" Style="{StaticResource PadajuciSpisak}" SelectionChanged="NaProtokol" />
+                                <TextBlock Grid.Row="1" Text="Adresa" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
+                                <TextBox x:Name="StreamServer" Grid.Row="1" Grid.Column="1" Style="{StaticResource PoljeZaUnos}" Padding="8,5" Margin="0,8,0,0" />
+                                <TextBlock Grid.Row="1" Grid.Column="3" Text="Port" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
+                                <TextBox x:Name="StreamPort" Grid.Row="1" Grid.Column="4" Style="{StaticResource PoljeZaUnos}" Padding="8,5" Margin="0,8,0,0" />
+                                <TextBlock x:Name="OznakaMounta" Grid.Row="2" Text="Mount" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
+                                <TextBox x:Name="StreamMount" Grid.Row="2" Grid.Column="1" Style="{StaticResource PoljeZaUnos}" Padding="8,5" Margin="0,8,0,0" />
+                                <TextBox x:Name="StreamSid" Grid.Row="2" Grid.Column="1" Style="{StaticResource PoljeZaUnos}" Padding="8,5" Margin="0,8,0,0" Visibility="Collapsed"
+                                         ToolTip="{p:Prevod Ostavi prazno ako servis ne daje ID strima.}" />
+                                <TextBlock Grid.Row="2" Grid.Column="3" Text="Korisnik" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
+                                <TextBox x:Name="StreamKorisnik" Grid.Row="2" Grid.Column="4" Style="{StaticResource PoljeZaUnos}" Padding="8,5" Margin="0,8,0,0" />
+                                <TextBlock Grid.Row="3" Text="Lozinka" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
+                                <DockPanel Grid.Row="3" Grid.Column="1" Margin="0,8,0,0">
                                     <Button x:Name="DugmeLozinka" DockPanel.Dock="Right" Content="Prikaži" Style="{StaticResource Dugme}" Padding="9,4" FontSize="12" Margin="6,0,0,0" Click="NaPrikaziLozinku" />
                                     <Grid>
                                         <Border Background="{StaticResource Povrsina}" CornerRadius="8" Padding="8,5">
@@ -244,23 +252,21 @@
                                         <TextBox x:Name="LozinkaVidljiva" Style="{StaticResource PoljeZaUnos}" FontSize="13" Padding="8,5" Visibility="Collapsed" />
                                     </Grid>
                                 </DockPanel>
-                                <TextBlock Grid.Row="2" Grid.Column="3" Text="Kvalitet" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
-                                <DockPanel Grid.Row="2" Grid.Column="4" Margin="0,8,0,0">
-                                    <ComboBox x:Name="StreamFormat" DockPanel.Dock="Left" Style="{StaticResource PadajuciSpisak}" Width="84" Margin="0,0,6,0" />
-                                    <ComboBox x:Name="StreamKbps" Style="{StaticResource PadajuciSpisak}" />
-                                </DockPanel>
-                                <TextBlock Grid.Row="3" Grid.Column="3" Text="Učestanost" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
-                                <ComboBox x:Name="StreamHz" Grid.Row="3" Grid.Column="4" Style="{StaticResource PadajuciSpisak}" Margin="0,8,0,0"
-                                          ToolTip="Učestanost koju strim šalje serveru. 44.1 kHz je kao RadioBOSS; „Auto“ šalje onoliko koliko radi zvučna kartica" />
+                                <TextBlock Grid.Row="3" Grid.Column="3" Text="MP3 (kbps)" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
+                                <ComboBox x:Name="StreamKbps" Grid.Row="3" Grid.Column="4" Margin="0,8,0,0" Style="{StaticResource PadajuciSpisak}" />
+                                <TextBlock Grid.Row="4" Text="Učestanost" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
+                                <ComboBox x:Name="StreamHz" Grid.Row="4" Grid.Column="1" Style="{StaticResource PadajuciSpisak}" Margin="0,8,0,0" />
+                                <TextBlock Grid.Row="5" Text="{p:Prevod Adresa za slušanje}" FontSize="12" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" Margin="0,6,6,0" />
+                                <TextBox x:Name="StreamSlusaoci" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="4"
+                                         Style="{StaticResource PoljeZaUnos}" Padding="8,5" Margin="0,6,0,0" />
                             </Grid>
-                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <WrapPanel Margin="0,8,0,0">
                                 <Button x:Name="DugmeTestVeze" Content="Test veze" Style="{StaticResource Dugme}" Padding="10,4" FontSize="12" Click="NaTestVeze" />
                                 <Button x:Name="DugmeTestTon" Content="Pošalji test ton" Style="{StaticResource Dugme}" Padding="10,4" FontSize="12" Margin="8,0,0,0" Click="NaTestTon"
                                         ToolTip="30 sekundi tihog tona od 1 kHz sa naslovom „Bronxamp - test ton“, da na serveru čuješ i vidiš da sve stiže" />
                                 <Button Content="Provera zvuka kod slušaoca" Style="{StaticResource Dugme}" Margin="8,0,0,0" Click="NaProveruStrima" />
-                            </StackPanel>
-                            <TextBlock x:Name="OpisCilja" Foreground="{StaticResource Mutan}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap" />
-                            <TextBlock Text="Svaka Zeno stanica ima svoje podatke, pa se test i etar ne mešaju. Lozinke su šifrovane za ovaj Windows nalog (DPAPI)." Foreground="{StaticResource Mutan}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" />
+                            </WrapPanel>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
