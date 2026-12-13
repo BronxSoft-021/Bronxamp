@@ -26,6 +26,7 @@ Kako dalje:
 
 Verzije:
 Cela istorija je u programu: klik na verziju levo dole (Verzije.cs).
+- 1.1.118.113.13.12.2026 (13. 12. 2026.): ažurirana Pomoć na srpskom i engleskom za funkcije prve faze.
 - 1.1.118.112.13.12.2026 (13. 12. 2026.): razvojna faza 1, pregled U etru, kanali za Icecast i SHOUTcast, trajni džinglovi emisija i stabilizacija programskog dana.
 - 1.0.115.105.12.12.2026 (12. 12. 2026.): ispravljena oznaka izdanja na 1.0.Y.Z.DD.MM.GGGG.
 - 1.1112.115.104 (11. 12. 2026.): prva verzija bez oznake beta, nova oznaka 1.DDMM.Y.Z; instalacija sama traži administratorska prava kad treba; emisija od više pesama dobija jingl na svakih 5 ili 6 pesama, a jingl ili pesma može ručno da se ubaci između njenih pesama.

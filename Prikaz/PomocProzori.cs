@@ -117,7 +117,7 @@ public sealed class OProgramuProzor : TamniDijalog
 /// <summary>"Pomoć": a short manual, one topic at a time.</summary>
 public sealed class PomocProzor : TamniDijalog
 {
-    /// <summary>A new feature the user has to learn gets a line here too.</summary>
+    /// <summary>Update this topic list and PomocEngleski.Teme together for every user-facing change.</summary>
     public static readonly (string Naslov, string[] Stavke)[] TemeSr =
     [
         ("Sastavi dan",
@@ -131,6 +131,7 @@ public sealed class PomocProzor : TamniDijalog
             "Tri koraka, odozgo nadole: 1. hit dana, 2. šta ide danas, 3. Pokreni dan. Dan se slaže sam čim nešto promeniš, nema dugmeta „Složi“.",
             "Izaberi datum, hit dana i gotovu govornu emisiju. Pri prvom povezivanju unesi privatnu iCal adresu u Podešavanja → Opšte i sačuvaj. Klikni Uvoz iz Google kalendara pored datuma da odmah učitaš termine za taj dan.",
             "Proveri predložene foldere, ručno izaberi izvor kad nema jasnog poklapanja i potvrdi označene termine. Ručni izbor pripada tom datumu. Uvoz preskače početke koji su već zauzeti.",
+            "Pored emisije u Sastavi dan izaberi Jingl emisije. Ručni izbor se pamti za taj termin, a buduće epizode iste serije ga dobijaju kao predlog. Uvek možeš da promeniš izbor za pojedinačni termin.",
             "Za album ili koncert iz foldera uključi Pusti celo. Vesti i hit koji dospeju tokom tog sadržaja čekaju kraj. Kad čekaju oba, idu prvo vesti pa hit.",
             "U delu Podesi vesti izaberi snimak za taj dan. Upiši pojedinačne sate zarezima ili raspon, na primer 10:00–16:00. Za vesti neposredno pre hita označi Pre hita dana i navedi sate hitova koje želiš.",
             "Celodnevna šema prikazuje planirani početak, početak po šemi i kraj termina. Kad fali muzike izaberi kandidate za dopunu, proveri predlog i potvrdi dodavanje.",
@@ -151,27 +152,28 @@ public sealed class PomocProzor : TamniDijalog
             "„Isprazni dan“ briše sve iz dana (emisije, plejliste i hit) i ostavlja prazan spisak, pa sastavljaš iznova. Muzika na disku ostaje.",
             "Na ekranu U etru vidiš svaku stavku sa vremenom, a kod hita i emisija odstupanje od zadatog vremena. Stavke se pomeraju levim dugmetom miša, prevlačenjem. Desni klik nudi preslušavanje, brisanje i dodavanje jingla ili pesme. To radi i dok dan traje, za sve što još nije puštano.",
             "Pregled U etru prikazuje šta svira, šta sledi i koliko je ostalo. Klikni „Podesi adresu“ i unesi direktnu adresu preko koje slušaoci dobijaju zvuk. Dok je ekran otvoren i veza sa serverom radi, Bronxamp uzorkuje tu adresu približno svakih 30 sekundi. „Proveri zvuk“ radi na zahtev, a vreme uz rezultat pokazuje kada je uzorak proveren.",
-            "„Pokreni dan“ čeka 08:59:45. Ako je to vreme već prošlo, kreće od stavke koja treba da svira po satu.",
+            "„Pokreni dan“ prvo proverava fajlove. Ako neki fajl nedostaje ili ne može da se otvori, dan ostaje zaustavljen, a problem se označi u Sastavi dan. Klikni na označeni fajl da vidiš stavku, zameni je ili ukloni, pa ponovi proveru dugmetom „Proveri fajlove“.",
+            "Kad provera prođe, „Pokreni dan“ čeka 08:59:45. Ako je to vreme već prošlo, kreće od stavke koja treba da svira po satu.",
             "Blok hita kreće 15 sekundi pre termina (10:59:45 za 11h), kao i špica u 08:59:45.",
             "Hit dana se drži sata na nekoliko sekundi. Blok i emisija kreću okvirno u svoje vreme (do pola minuta), a upisani na termin hita kreću odmah posle hita; ništa se ne seče. Odmah posle hita kreću bez ikakvog dodavanja, koliko god hit trajao. Poslednje pesme dana smeju da odu malo posle ponoći.",
             "Stavka sa zadatim vremenom čeka kraj pesme koja svira. Ako dan kasni, program preskače pesme i jinglove pre nje, a to upisuje u dnevnik.",
             "Ako program pukne ili se računar restartuje, posle pokretanja sam nastavlja od mesta na kome treba da bude po satu.",
             "Jinglovi: program sam podeli fajlove po imenu, a ti to proveriš i ispraviš. Nasumične ubacuje sam, na svake tri pesme, a samo izuzetno na dve. Nikad ne dodaje jingl mimo toga, i nijedan se u toku dana ne ponavlja. Oznaka „Ručno“ znači da ih program nikad ne pušta sam.",
-            "Šta je stvarno odsvirano piše u folderu sa podacima, u `emitovano`, po jedan fajl za svaki dan.",
+            "Stvarno emitovane stavke vidiš u Emitovano, po danima. Nova puštanja iz šeme ulaze i u Statistika → Najslušanije, uključujući fajlove ubačene direktno sa diska. Raniji tekstualni dnevnici ostaju dostupni u folderu emitovano.",
         ]),
         ("Emitovanje",
         [
             "Dugme „Uključi emitovanje“ u traci statusa šalje glavni miks na izabrani kanal.",
-            "Pored dugmeta su tačka i status: zelena i „Povezan na server“ znači da si na etru, žuta „Povezivanje…“ da se povezuje, crvena da veze nema.",
+            "Zelena tačka i „Povezan na server“ potvrđuju vezu enkodera. Da proveriš da li se zvuk stvarno čuje, u U etru pogledaj „Zvuk na adresi slušaoca“ i vreme poslednje provere.",
             "Ako veza pukne, program piše „Veza pukla — vraćam se…“ i sam pokušava ponovo, bez tvog klika.",
             "Kad predješ mišem preko trake, vidiš adresu servera, a i razlog ako nešto nije u redu.",
             "Pri svakoj promeni pesme na etar se pošalje „Izvođač - Naslov“, pa slušaoci vide šta svira.",
-            "U Podešavanja → Emitovanje klikni Dodaj kanal i unesi podatke spoljnog enkodera koje daje servis. Možeš sačuvati više kanala. Na traci statusa vidiš naziv jednog izabranog kanala za emitovanje.",
-            "„Pošalji test ton“ u Podešavanjima pusti 30 sekundi tihog tona od 1 kHz na izabrani server, sa naslovom „Bronxamp - test ton“. Radi samo dok ništa ne svira.",
-            "„Test veze“ u Podešavanjima proveri adresu, lozinku i kvalitet i odmah se odjavi, pa ništa ne ostane uključeno.",
+            "U Podešavanja → Emitovanje klikni „Dodaj kanal“ i unesi podatke spoljnog enkodera koje daje servis. U polje „Adresa za slušanje“ unesi direktnu adresu strima za slušaoce. Možeš sačuvati više kanala. Izaberi koji koristiš i klikni „Sačuvaj“ ili „OK“. Naziv aktivnog kanala vidiš u traci statusa.",
+            "„Pošalji test ton“ šalje 30 sekundi tihog tona na izabrani server. Pusti ga kad je plejer zaustavljen i emitovanje isključeno. Slušaoci priključeni na taj kanal mogu da ga čuju.",
+            "„Test veze“ kratko proverava prijavu enkodera. „Provera zvuka kod slušaoca“ proverava signal na adresi za slušanje i javlja da li ima zvuka, tišine ili adresa ne vraća audio.",
             "Isto dugme prekida slanje: tada piše „Prekini emitovanje“.",
             "Dok dan traje ili je emitovanje uključeno, X ne gasi program nego ga spusti na traku zadataka, da se etar ne prekine slučajnim klikom. Za izlaz prvo zaustavi dan i prekini emitovanje.",
-            "U ponoć program sam prekine emitovanje: poslednja pesma dana sme da se završi, a onda na serveru nastavlja njegov Auto DJ. U traci tada piše „Prekinuto u ponoć“, a ujutru uključi emitovanje pre početka dana.",
+            "U ponoć Bronxamp prekida vezu sa serverom, a poslednja pesma može da se završi lokalno. Ako je Auto DJ podešen na serveru, on tada preuzima emitovanje. U traci piše „Prekinuto u ponoć“.",
             "Lozinka kanala je šifrovana za tvoj Windows nalog i ne vidi se u fajlovima programa.",
         ]),
         ("Rešavanje problema",
@@ -194,17 +196,17 @@ public sealed class PomocProzor : TamniDijalog
         ]),
         ("Podešavanja",
         [
-            "Otvara ih dugme sa zupčanikom levo dole. „Sačuvaj“ primenjuje izmene, a „Otkaži“ ih ne pamti.",
+            "Otvori Podešavanja preko zupčanika levo dole. „Sačuvaj“ primenjuje izmene i ostavlja prozor otvoren. „OK“ sačuva i zatvori, a „Otkaži“ zatvara bez čuvanja izmena od poslednjeg čuvanja.",
             "Jezik: srpski ili engleski. Menja se odmah, bez pokretanja programa iznova.",
             "Folderi sa muzikom: „Dodaj folder“ i „Ukloni“; fajlovi na disku ostaju. „Skeniraj ponovo“ ponovo čita sve, a „Vrati uklonjeno“ vraća albume i pesme koje si sklonio iz biblioteke.",
             "Prelaz između pesama: od 0 do 12 sekundi. „Prelaz i kad svira album“ uključuje prelaz i unutar albuma; bez toga album ide bez prekida, kao na ploči. Sastavljen dan uvek ide bez prelaza.",
             "Emisije: koliko nedelja unazad program upozorava da je pesma već bila u istoj emisiji. Podrazumevano je 8 nedelja.",
             "Zvuk: izlazni uređaj i uređaj za slušalice, na kome ide preslušavanje.",
             "Limiter: vrhovi iznad −1,5 dB se prigušuju, pa glasna pesma i jingl ne mogu da klipuju strim. Ne menja dužinu pesme, a uključuje se i isključuje odmah, bez pokretanja iznova.",
-            "Normalizacija glasnoće: kad je uključiš, svaka pesma se pušta na istoj glasnoći. Cilj je −14 LUFS, kako se radi za strim; prag od 1 dB znači da se pesma koja je već blizu cilja ne dira. Cilj i prag se upisuju u polja pored.",
+            "Normalizacija glasnoće približava izmerene pesme cilju, podrazumevano −14 LUFS. Prag od 1 dB ostavlja pesme koje su već blizu cilja na postojećoj glasnoći. Cilj i prag mogu da se promene.",
             "Glasnoća se uzima iz ReplayGain taga ako ga fajl ima, a ako ga nema program pesmu izmeri. Merenje ide u pozadini, i dok muzika svira, pa plejer ne staje.",
             "„Izmeri biblioteku“ meri celu biblioteku i pokazuje progres i brojač. Normalizacija menja samo jačinu, nikad dužinu pesme, pa raspored dana ostaje tačan.",
-            "Za Icecast unesi adresu servera, port, mount, korisnika i lozinku izvora. Za SHOUTcast unesi adresu, port i lozinku, a ID strima i korisnika samo ako ih dobiješ od servisa. Za svaki kanal posebno možeš uneti MP3 kvalitet, učestanost i adresu za slušanje.",
+            "Za Icecast izaberi SOURCE ili PUT prema uputstvu servisa i unesi adresu servera, port, mount, korisnika i lozinku izvora. Za SHOUTcast koristi adresu, port i lozinku, a ID strima i korisnika popuni samo ako ih servis daje. Za slanje zvuka koristi TCP ulaz bez obaveznog TLS-a. Adresa za slušanje može da koristi HTTP ili HTTPS.",
         ]),
         ("Biblioteka",
         [
@@ -257,7 +259,7 @@ public sealed class PomocProzor : TamniDijalog
             "Album ide bez prekida, kao na ploči: između pesama nema tišine ni skoka.",
             "Prelaz između pesama se podešava od 0 do 12 sekundi, u Podešavanjima. Za albume važi samo ako je uključeno „Prelaz i kad svira album“. Sastavljen dan ide bez prelaza.",
             "Limiter (Podešavanja, Obrada zvuka): vrhovi iznad −1,5 dB se prigušuju, pa glasna pesma i jingl ne mogu da klipuju strim. Ne menja dužinu pesme i uključuje se odmah.",
-            "Normalizacija glasnoće (Podešavanja, Obrada zvuka): svaka pesma se pušta na istoj glasnoći. Glasnoća se prvo čita iz ReplayGain taga, a gde ga nema program pesmu izmeri. Jačina se menja sa kratkim uvodom od 50 ms, a dužina pesme ostaje ista, pa se raspored dana ne pomera.",
+            "Normalizacija glasnoće važi i za pesme iz programske šeme koje imaju merenje u biblioteci. Ako za zakazanu pesmu nema merenja, zadržava svoju glasnoću. U podešavanjima zvuka klikni „Izmeri biblioteku“ da dopuniš merenja. Trajanje i satnica pesme ostaju isti.",
             "Kad je normalizacija uključena, nove pesme program izmeri sam u pozadini; „Izmeri biblioteku“ meri celu biblioteku, sa progresom i brojačem.",
             "Izlaz zvuka se bira u Podešavanjima.",
             "Preslušavanje: u Podešavanjima izaberi drugi uređaj kod „Slušalice“, pa na desni klik na pesmu izaberi „Preslušaj na slušalicama“. Glavni izlaz svira dalje, a „Zaustavi“ prekida preslušavanje.",
@@ -349,19 +351,20 @@ public sealed class PomocProzor : TamniDijalog
     };
 
     private static string[] ReciUpita(string tekst) => Regex.Matches(Pretraga.Skini(tekst), "[a-z0-9]+")
-        .Select(m => m.Value).Distinct().ToArray();
+        .Select(m => m.Value).ToArray();
 
     public static IReadOnlyList<(int Tema, string Odlomak)> Pronadji(string upit)
     {
-        var reci = ReciUpita(upit).Where(r => !CesteReci.Contains(r)).ToList();
+        var reci = ReciUpita(upit).Where(r => !CesteReci.Contains(r)).Distinct().ToList();
         if (reci.Count == 0) return [];
+        string? fraza = reci.Count > 1 ? $" {string.Join(' ', reci)} " : null;
         var pogodci = new List<(int Tema, string Odlomak, int Ocena)>();
 
         for (int i = 0; i < Teme.Length; i++)
         {
             var (naslov, stavke) = Teme[i];
-            int naslovOcena = Oceni(ReciUpita(naslov), reci) * 2;
-            var najbolji = stavke.Select(tekst => (Tekst: tekst, Ocena: Oceni(ReciUpita(tekst), reci)))
+            int naslovOcena = Oceni(ReciUpita(naslov), reci, fraza) * 2;
+            var najbolji = stavke.Select(tekst => (Tekst: tekst, Ocena: Oceni(ReciUpita(tekst), reci, fraza)))
                 .OrderByDescending(r => r.Ocena).First();
             int ukupno = naslovOcena + najbolji.Ocena;
             if (ukupno > 0) pogodci.Add((i, najbolji.Tekst, ukupno));
@@ -369,9 +372,12 @@ public sealed class PomocProzor : TamniDijalog
         return pogodci.OrderByDescending(p => p.Ocena).Take(8).Select(p => (p.Tema, p.Odlomak)).ToList();
     }
 
-    private static int Oceni(string[] tekst, IReadOnlyList<string> upit) => upit.Sum(trazeno =>
-        tekst.Contains(trazeno, StringComparer.Ordinal) ? 4
+    private static int Oceni(string[] tekst, IReadOnlyList<string> upit, string? fraza)
+    {
+        int ocena = upit.Sum(trazeno => tekst.Contains(trazeno, StringComparer.Ordinal) ? 4
             : trazeno.Length >= 4 && tekst.Any(rec => rec.StartsWith(trazeno, StringComparison.Ordinal)) ? 2 : 0);
+        return fraza != null && $" {string.Join(' ', tekst)} ".Contains(fraza, StringComparison.Ordinal) ? ocena + 8 : ocena;
+    }
 
     private void NaPrecicuPomoci(object sender, KeyEventArgs e)
     {

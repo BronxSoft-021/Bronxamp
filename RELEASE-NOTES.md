@@ -1,8 +1,12 @@
-# Bronxamp 1.1.118.112.13.12.2026
+# Bronxamp 1.1.118.113.13.12.2026
 
 ## English
 
-### What changed and why
+### Help update
+
+Press **F1** to open Help. Serbian and English now cover channel setup, listener audio checks, missing schedule files, show jingles, loudness normalization and scheduled playback statistics. Help search gives exact phrases such as “Show jingle” priority. Updating and checking both languages is now part of the [release checklist](https://github.com/BronxSoft-021/Bronxamp/blob/main/ROADMAP.md#help-and-translation-check).
+
+### What changed in Phase 1 and why
 
 - **On air puts the next decision in view.** The current and next tracks, time remaining, encoder connection and listener audio are visible together. Operators can tell whether the server is connected and whether listeners are receiving audible audio.
 - **Broadcast settings work with channel profiles.** Save separate Icecast or SHOUTcast channels, each with its own source credentials, MP3 settings and listener URL. The selected channel receives the main mix. Older station settings are migrated into profiles.
@@ -23,7 +27,11 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 
 ## Srpski
 
-### Šta je promenjeno i zašto
+### Dopunjena pomoć
+
+Pritisni **F1** da otvoriš Pomoć. Srpsko i englesko uputstvo sada pokrivaju podešavanje kanala, proveru zvuka kod slušaoca, nedostupne fajlove u šemi, džinglove emisija, normalizaciju i statistiku programskog dana. Pretraga pomoći daje prednost tačnim izrazima, na primer „Jingl emisije“. Provera oba jezika je sada deo [pravila za objavu](https://github.com/BronxSoft-021/Bronxamp/blob/main/ROADMAP.md#provera-pomoći-i-prevoda).
+
+### Šta je promenjeno u prvoj fazi i zašto
 
 - **U etru daje pregled na jednom mestu.** Trenutna i sledeća pesma, preostalo vreme, veza enkodera i stanje zvuka kod slušaoca vide se zajedno. Operater može da razlikuje uspešnu prijavu na server od stvarnog zvuka na izlazu.
 - **Emitovanje koristi profile kanala.** Sačuvaj odvojene Icecast ili SHOUTcast kanale sa sopstvenim podacima za prijavu, MP3 kvalitetom i adresom slušaoca. Glavni miks ide na izabrani kanal. Stari podaci stanica prenose se u profile.

@@ -35,6 +35,12 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("", "13. 12. 2026.",
+        [],
+        [
+            new("Pomoć na srpskom i engleskom prati ekran U etru, kanale, proveru fajlova, džinglove emisija, normalizaciju i statistiku.",
+                "Serbian and English Help now cover the On air view, channels, file checks, show jingles, normalization and statistics."),
+        ]),
         new Verzija("", "13. 12. 2026.",
         [
             new("Pregled U etru prikazuje trenutnu i sledeću pesmu, odbrojavanje, vezu sa serverom i poslednju proveru zvuka na adresi slušaoca.",

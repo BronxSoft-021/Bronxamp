@@ -4,7 +4,7 @@ Music player and internet radio automation for Windows.
 
 **[Download the latest setup or portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/latest)** · [What changed](RELEASE-NOTES.md) · [Development roadmap](ROADMAP.md)
 
-**1.1.118.112.13.12.2026** · Phase 1
+**1.1.118.113.13.12.2026** · Phase 1
 
 **[English](#english) · [Srpski](#srpski)**
 
@@ -16,6 +16,7 @@ A free music player and radio automation program for Windows. Build a daily sche
 broadcast the main mix from the same application.
 
 The program defaults to Serbian; English is chosen in **Settings**.
+Press **F1** to open Help and search the instructions in the selected language.
 
 ### Screenshots
 
@@ -152,6 +153,7 @@ licenses; the list and full texts are in [Licence.txt](Licence.txt). Most import
 Besplatan muzički plejer i program za emitovanje radija na Windowsu.
 
 Podrazumevani jezik programa je srpski, a u **Podešavanjima** možeš izabrati engleski.
+Pritisni **F1** da otvoriš Pomoć i pretražiš uputstvo na izabranom jeziku.
 
 [Preuzmi instalater ili prenosivi ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/latest) · [Šta je promenjeno](RELEASE-NOTES.md#srpski) · [Plan razvoja](ROADMAP.md#srpski)
 

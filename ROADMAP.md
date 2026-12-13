@@ -12,7 +12,7 @@ Implemented in **1.1.118.112.13.12.2026**:
 - A show's jingle can be remembered for a date and for future episodes. Google Calendar uses the private iCal feed. The obsolete OAuth route and the misleading AAC choice were removed.
 - The release number now includes the development phase. Automated Windows checks cover schedule logic, storage, settings and translations.
 
-**Remaining acceptance checks:** complete a multi-hour rehearsal with a non-production station. Include a long show, deferred news and hit of the day, reconnect after interruption, and listener audio verification. The first successful GitHub Actions run confirms the repository's hosted checks. Rehearsal should use an actual station endpoint because provider dashboard rules, ingest credentials and metadata timing vary.
+**Remaining acceptance check:** complete a multi-hour rehearsal with a non-production station. Include a long show, deferred news and hit of the day, reconnect after interruption, and listener audio verification. Rehearsal should use an actual station endpoint because provider dashboard rules, ingest credentials and metadata timing vary. The hosted Windows checks have passed. [GitHub Actions run](https://github.com/BronxSoft-021/Bronxamp/actions/runs/49139472817)
 
 ### Phase 2 · Keep broadcasts running
 
@@ -38,6 +38,10 @@ Implemented in **1.1.118.112.13.12.2026**:
 
 `1.F.Y.Z.DD.MM.YYYY` uses the development phase in `F`. The feature and fix counters `Y` and `Z` continue across phases.
 
+### Help and translation check
+
+Every new or changed feature requires a review of the in-app Help before release. Update the Serbian and English topics together, use the current interface labels, remove outdated instructions, and verify that search finds the new or changed instructions in both languages. Run the Help checks and record the change in the release notes. Public Markdown documents and release notes list English first and Serbian second. [Project guidance](AGENTS.md)
+
 ---
 
 ## Srpski
@@ -52,7 +56,7 @@ Urađeno u izdanju **1.1.118.112.13.12.2026**:
 - Izbor džingla pamti se za konkretan termin i buduće epizode. Google kalendar se učitava preko privatne iCal adrese. Uklonjeni su stari OAuth tok i AAC izbor koji je ranije slao MP3.
 - Oznaka izdanja sadrži razvojnu fazu. Automatske provere na Windowsu pokrivaju šemu, bazu, podešavanja i prevode.
 
-**Preostale završne provere:** odraditi višesatnu probu na test stanici. Uključiti dužu emisiju, odložene vesti i hit dana, ponovno povezivanje nakon prekida i proveru zvuka kod slušaoca. Prvo uspešno izvršavanje na GitHub Actions potvrđuje proveru na GitHub-u. Za probu je potrebno stvarno test odredište jer se pravila prijave i kašnjenje metapodataka razlikuju po servisu.
+**Preostala završna provera:** odraditi višesatnu probu na test stanici. Uključiti dužu emisiju, odložene vesti i hit dana, ponovno povezivanje nakon prekida i proveru zvuka kod slušaoca. Za probu je potrebno stvarno test odredište jer se pravila prijave i kašnjenje metapodataka razlikuju po servisu. Windows provere na GitHub-u su prošle. [GitHub Actions provera](https://github.com/BronxSoft-021/Bronxamp/actions/runs/49139472817)
 
 ### Faza 2 · Pouzdanost etra
 
@@ -77,3 +81,7 @@ Urađeno u izdanju **1.1.118.112.13.12.2026**:
 ### Oznake izdanja
 
 Format `1.F.Y.Z.DD.MM.GGGG` koristi `F` za razvojnu fazu. Brojači novih funkcija i dorada, `Y` i `Z`, nastavljaju se kroz faze.
+
+### Provera pomoći i prevoda
+
+Posle svake nove ili izmenjene funkcije obavezno pregledati Pomoć u programu pre objave. Istovremeno ažurirati srpsku i englesku temu, koristiti nazive dugmadi iz aktuelnog interfejsa, ukloniti zastarela uputstva i proveriti da pretraga nalazi novi ili izmenjeni sadržaj na oba jezika. Pokrenuti testove za pomoć i upisati izmenu u beleške izdanja. Javni Markdown dokumenti i beleške idu prvo na engleskom, pa na srpskom. [Pravila projekta](AGENTS.md)
