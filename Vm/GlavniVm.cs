@@ -80,7 +80,6 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
     [ObservableProperty] private bool _prikaziTabove = true;
     [ObservableProperty] private string? _poruka;
     [ObservableProperty] private string? _statusSkeniranja;
-    [ObservableProperty] private bool _nemaFoldera;
     [ObservableProperty] private bool _nemaEmisija;
 
     public string Verzija => "v" + Verzije.Trenutna;
@@ -192,7 +191,6 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
     {
         OtvoriAlbume();
         await Task.Run(Katalog.Ucitaj);
-        NemaFoldera = Baza.Folderi().Count == 0;
         Skener.PratiFoldere();
         _ = Skener.SkenirajAsync();
         Dan.Osvezi();
@@ -359,9 +357,8 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
 
         zid.Postavi(grupe);
         zid.Prazno = grupe.Count > 0 ? null
-            : Katalog.Albumi.Count == 0 ? (Baza.Folderi().Count == 0 ? "Dodaj folder sa muzikom da bi biblioteka oživela." : "Skeniram muziku...")
-            : "Ništa nije pronađeno.";
-        NemaFoldera = Baza.Folderi().Count == 0;
+            : Katalog.Albumi.Count == 0 ? Rec.T(Baza.Folderi().Count == 0 ? "Klikni na „+ Dodaj album“ iznad i izaberi folder sa muzikom." : "Skeniram muziku...")
+            : Rec.T("Ništa nije pronađeno.");
     }
 
     private static List<GrupaAlbuma> GrupisiAlbume(List<Album> albumi, PrikazBiblioteke prikaz)
@@ -876,7 +873,6 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
     public void DodajFolder(string putanja)
     {
         Baza.DodajFolder(putanja);
-        NemaFoldera = false;
         Skener.PratiFoldere();
         _ = Skener.SkenirajAsync();
     }
@@ -903,7 +899,6 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
                 PrikaziPoruku("Čitam muziku. Pesme stižu u red čim se čitanje završi.");
                 foreach (var f in folderi) Baza.DodajFolder(f);
                 Baza.UkljuciPutanje(folderi);
-                NemaFoldera = false;
                 Skener.PratiFoldere();
                 await Skener.SkenirajAsync();
                 Katalog.Ucitaj();
@@ -942,7 +937,6 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         Baza.UkloniFolder(putanja);
         Skener.PratiFoldere();
         Katalog.Ucitaj();
-        NemaFoldera = Baza.Folderi().Count == 0;
     }
 
     public void Dispose()

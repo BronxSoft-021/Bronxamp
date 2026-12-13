@@ -35,6 +35,20 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("", "14. 12. 2026.",
+        [],
+        [
+            new("Ako ostane rupa u programskoj šemi, sledeća zakazana stavka čeka svoj termin. Upozorenje nestaje kada ručno dopuniš šemu.",
+                "If there is a gap in the schedule, the next item waits for its scheduled time. The warning clears when you fill the gap manually."),
+            new("Provera zvuka kod slušaoca šalje naziv i verziju Bronxampa, što omogućava proveru i na adresama koje odbijaju zahteve bez identifikacije klijenta.",
+                "The listener audio check identifies Bronxamp and its version so it can check streams that reject requests without a client identifier."),
+            new("Slanje izvođača i naslova radi u pozadini, pa spor odgovor servera ne zadržava pripremu sledeće pesme.",
+                "Artist and track metadata are sent in the background so a slow server response does not delay preparation of the next track."),
+            new("Prazna biblioteka upućuje na dugme „+ Dodaj album“ u gornjoj traci. U ekranu Sastavi dan za izvore služi „Dodaj sa diska“.",
+                "The empty library points to \"+ Add album\" in the toolbar. Use \"Add from disk\" for sources in Build the day."),
+            new("Naziv kanala u donjoj traci je veći i ima više prostora.",
+                "The channel label in the status bar is larger and has more room."),
+        ]),
         new("", "13. 12. 2026.",
         [],
         [

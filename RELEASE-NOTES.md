@@ -1,6 +1,14 @@
-# Bronxamp 1.1.118.113.13.12.2026
+# Bronxamp 1.1.118.118.14.12.2026
 
 ## English
+
+### Schedule and broadcasting fixes
+
+- When the schedule has a gap, the next scheduled item waits for its set time. The warning clears after you fill the gap manually.
+- Listener audio checks identify Bronxamp in requests to the public stream. Track metadata is sent in the background so a slow reply does not delay preparation of the next track.
+- **Build the day** keeps **Add from disk** available for schedule sources. The empty library points to **+ Add album** in the toolbar. The channel label is larger and has more room for long names.
+
+A short live test confirmed the scheduled starts, automatic reconnect and return of audible audio after the forced outage. Intermittent silence also occurred at the listener URL while the encoder was connected. Its cause is still open, and the multi-hour acceptance check is pending.
 
 ### Help update
 
@@ -26,6 +34,14 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 ---
 
 ## Srpski
+
+### Ispravke satnice i emitovanja
+
+- Kada u šemi ostane rupa, sledeća zakazana stavka čeka svoj termin. Upozorenje nestaje kad ručno popuniš rupu.
+- Provera zvuka kod slušaoca identifikuje Bronxamp u zahtevu javnom strimu. Slanje izvođača i naslova ide u pozadini, pa spor odgovor servera ne zadržava pripremu sledeće pesme.
+- Za izvore u ekranu **Sastavi dan** služi **Dodaj sa diska**. Prazna Biblioteka upućuje na **+ Dodaj album** u gornjoj traci. Oznaka kanala je veća i ima više prostora za duže nazive.
+
+Kratka proba uživo potvrdila je zakazane početke, automatsko ponovno povezivanje i povratak zvuka posle kontrolisanog prekida. Na adresi slušaoca javljala se i povremena tišina uz aktivnu vezu enkodera. Uzrok još nije utvrđen, a završna višesatna provera ostaje otvorena.
 
 ### Dopunjena pomoć
 

@@ -238,7 +238,7 @@ public sealed partial class DanRed(StavkaDana stavka) : ObservableObject
         double sekundi = Math.Round((Stavka.Pocetak - zadato).TotalSeconds);
         var t = TimeSpan.FromSeconds(Math.Abs(sekundi));
         Odstupanje = $"{(sekundi < 0 ? "-" : "+")}{(int)t.TotalMinutes:00}:{t.Seconds:00}";
-        VanGranice = Math.Abs(sekundi) > (Stavka.Okvirno ? TokDana.PragRupeOkvirno : tolerancija);
+        VanGranice = Math.Abs(sekundi) > (Stavka.Okvirno ? TokDana.PragOdstupanjaEmisije : tolerancija);
     }
 }
 
@@ -262,6 +262,8 @@ public sealed partial class DanStrana : Strana
     private bool _vracaPocetak;
     private SlozenDan? _dan;
     private int _tekuca = -1;
+    private double _pomakPocetkaReda;
+    private StavkaDana? _poslednjaURedu;
     private DateTime _pustenoU;
 
     /// <summary>Tests run a day on their own clock.</summary>
@@ -1064,11 +1066,11 @@ public sealed partial class DanStrana : Strana
             return;
         }
 
-        // The on-air player always uses gapless playback. Older saved plans may contain crossfade timings.
-        if (dan.Prelaz != 0)
+        // Older plans may contain crossfades or scheduled items that were pulled forward.
+        if (dan.Prelaz != 0 || dan.Stavke.Any(s => s.Zadato is { } termin && s.Pocetak < termin))
         {
             dan.Prelaz = 0;
-            TokDana.Preracunaj(dan.Stavke, 0, dan.Pocetak, dan.Prelaz, dan.Tolerancija);
+            PreracunajOdPocetka(dan);
         }
         foreach (var s in dan.Stavke) Stavke.Add(new DanRed(s));
         OsveziProbleme();
@@ -1456,23 +1458,30 @@ public sealed partial class DanStrana : Strana
 
     private void PosleIzmene()
     {
+        var dan = _dan!;
         if (Aktivan && _tekuca >= 0)
         {
-            _plejer.Red.OsveziEmisiju(_dan!.Stavke.Skip(_tekuca).Select(PesmaZa).ToList());
-            _plejer.PripremiSledecu();
-            TokDana.Preracunaj(_dan.Stavke, _tekuca, _pustenoU, _dan.Prelaz, _dan.Tolerancija);
+            TokDana.Preracunaj(dan.Stavke, _tekuca, _pustenoU, dan.Prelaz);
+            OsveziRedZaEmitovanje(_tekuca, uvek: true);
         }
         else
         {
-            TokDana.Preracunaj(_dan!.Stavke, 0, _dan.Pocetak, _dan.Prelaz, _dan.Tolerancija);
+            PreracunajOdPocetka(dan);
         }
-        _dan.Sacuvaj(Putanje.Dani);
+        dan.Sacuvaj(Putanje.Dani);
         OsveziRedove();
         ProblemiFajlova.Clear();
         RezultatProvereFajlova = null;
         OsveziProbleme();
         OsveziOstatak();
         OsveziBlokove();
+    }
+
+    private static void PreracunajOdPocetka(SlozenDan dan)
+    {
+        var prviTermin = dan.Stavke.FirstOrDefault()?.Zadato;
+        var pocetak = prviTermin is { } vreme && vreme > dan.Pocetak ? vreme : dan.Pocetak;
+        TokDana.Preracunaj(dan.Stavke, 0, pocetak, dan.Prelaz);
     }
 
     /// <summary>The day by the hours: one line per block, with what is short and what did not fit.</summary>
@@ -1567,14 +1576,16 @@ public sealed partial class DanStrana : Strana
         var s = _dan.Stavke;
         var novi = _dan.Problemi.Where(p => !p.StartsWith("Fali pesama") && !p.StartsWith("Not enough songs for ")).ToList();
         var rupe = new List<(int Pre, double Sekundi, DateTime Do)>();
-        for (int i = 1; i < s.Count; i++)
+        var krajPrethodne = _dan.Pocetak;
+        for (int i = 0; i < s.Count; i++)
         {
-            double rupa = (s[i].Pocetak - s[i - 1].Pocetak).TotalSeconds - s[i - 1].Fajl.Trajanje;
+            double rupa = (s[i].Pocetak - krajPrethodne).TotalSeconds;
             if (rupa > _dan.Tolerancija)
             {
                 novi.Add(Rec.T("Fali pesama za {0} do {1}.", Vreme.Dugo(rupa), s[i].Pocetak.ToString("HH:mm")));
                 rupe.Add((i, rupa, s[i].Pocetak));
             }
+            krajPrethodne = s[i].Pocetak.AddSeconds(s[i].Fajl.Trajanje);
         }
         if (s.Count > 0)
         {
@@ -1607,9 +1618,8 @@ public sealed partial class DanStrana : Strana
         {
             while (r < rupe.Count && rupe[r].Pre == i)
             {
-                var (pre, sekundi, doKad) = rupe[r++];
-                var prethodna = Stavke[pre - 1].Stavka;
-                var od = prethodna.Pocetak.AddSeconds(prethodna.Fajl.Trajanje);
+                var (_, sekundi, doKad) = rupe[r++];
+                var od = doKad.AddSeconds(-sekundi);
                 var staro = RadneStavke.OfType<RupaRed>().FirstOrDefault(x =>
                     x.Sledeci == (i < Stavke.Count ? Stavke[i] : null) && Math.Abs(x.Sekundi - sekundi) < 0.5);
                 zeljeno.Add(staro ?? new RupaRed(i < Stavke.Count ? Stavke[i] : null, od, sekundi, doKad, JingloviKojiStaju(sekundi)));
@@ -1720,6 +1730,7 @@ public sealed partial class DanStrana : Strana
         }
 
         _dan.Pokrenut = true;
+        _tekuca = -1;
         _dan.Sacuvaj(Putanje.Dani);
         _budan.Ukljuci();
         _sat.Start();
@@ -1736,14 +1747,15 @@ public sealed partial class DanStrana : Strana
             Zavrsi(Rec.T("Taj dan je prošao."));
             return;
         }
-        var mesto = TokDana.ZaVreme(_dan.Stavke, sada);
+        int od = _tekuca + 1;
+        var mesto = TokDana.ZaVreme(_dan.Stavke, sada, od);
         if (mesto is { } tekuca)
         {
             await PustiOd(tekuca.Indeks, tekuca.Pomak);
             return;
         }
 
-        var sledeca = _dan.Stavke.Find(s => s.Pocetak > sada && s.Pocetak < _dan.Kraj);
+        var sledeca = _dan.Stavke.Skip(od).FirstOrDefault(s => s.Pocetak > sada && s.Pocetak < _dan.Kraj);
         if (sledeca == null)
         {
             Zavrsi(Rec.T("Za danas više nema šta da svira."));
@@ -1752,9 +1764,10 @@ public sealed partial class DanStrana : Strana
         Ceka = true;
         Stanje = Rec.T("Čeka se {0:dd.MM. u HH:mm:ss}.", sledeca.Pocetak);
         var ostalo = sledeca.Pocetak - sada;
-        OpisStanja = Rec.T("dan kreće {0:dd.MM. u HH:mm:ss} · još {1}", sledeca.Pocetak,
+        OpisStanja = Rec.T(od == 0 ? "dan kreće {0:dd.MM. u HH:mm:ss} · još {1}" : "dan se nastavlja {0:dd.MM. u HH:mm:ss} · još {1}", sledeca.Pocetak,
             $"{(int)ostalo.TotalHours}:{ostalo.Minutes:00}:{ostalo.Seconds:00}");
-        _plejer.ZamenaSledi = (Opis(sledeca), Rec.T("Prvo ide u {0:HH:mm:ss}", sledeca.Pocetak));
+        _plejer.ZamenaSledi = (Opis(sledeca), od == 0 ? Rec.T("Prvo ide u {0:HH:mm:ss}", sledeca.Pocetak)
+            : Rec.T("Sledi u {0}", sledeca.Pocetak.ToString("HH:mm:ss")));
     }
 
     /// <summary>After a crash the file still says the day was running, and the clock says where it got to.</summary>
@@ -1777,9 +1790,22 @@ public sealed partial class DanStrana : Strana
         _uRedu.Clear();
         _pesmeDana.Clear();
 
-        var pesme = _dan!.Stavke.Skip(od).Select(PesmaZa).ToList();
+        _pomakPocetkaReda = pomak > 1 ? pomak : 0;
+        int kraj = TokDana.KrajNeprekidnogReda(_dan!.Stavke, od);
+        _poslednjaURedu = _dan.Stavke[kraj - 1];
+        var pesme = _dan.Stavke.GetRange(od, kraj - od).Select(PesmaZa).ToList();
 
         await _plejer.PustiDan(pesme, $"Dan {_dan.Pocetak:dd.MM.}", pomak);
+    }
+
+    private void OsveziRedZaEmitovanje(int od, bool uvek = false)
+    {
+        var stavke = _dan!.Stavke;
+        int kraj = TokDana.KrajNeprekidnogReda(stavke, od);
+        if (!uvek && _poslednjaURedu == stavke[kraj - 1]) return;
+        _poslednjaURedu = stavke[kraj - 1];
+        _plejer.Red.OsveziEmisiju(stavke.GetRange(od, kraj - od).Select(PesmaZa).ToList());
+        _plejer.PripremiSledecu();
     }
 
     private Pesma PesmaZa(StavkaDana s)
@@ -1834,8 +1860,8 @@ public sealed partial class DanStrana : Strana
         if (i < 0) return;
 
         var sada = Sada();
-        double vecSvira = _tekuca < 0 ? Math.Max(0, _plejer.Pozicija) : 0;
-        _pustenoU = sada.AddSeconds(-vecSvira);
+        _pustenoU = sada.AddSeconds(-_pomakPocetkaReda);
+        _pomakPocetkaReda = 0;
         for (int k = 0; k < Stavke.Count; k++)
         {
             Stavke[k].Tekuca = k == i;
@@ -1843,7 +1869,7 @@ public sealed partial class DanStrana : Strana
         }
         _tekuca = i;
 
-        TokDana.Preracunaj(_dan.Stavke, i, _pustenoU, _dan.Prelaz, _dan.Tolerancija);
+        TokDana.Preracunaj(_dan.Stavke, i, _pustenoU, _dan.Prelaz);
         var zabelezeno = stavka.Zadato is { } z ? $"  [zadato {z:HH:mm:ss}, {(sada - z).TotalSeconds:+0;-0;0} s]" : "";
         UpisiUDnevnik($"{NazivVrste(stavka.Vrsta),-13} {Opis(stavka)}{zabelezeno}");
 
@@ -1858,9 +1884,9 @@ public sealed partial class DanStrana : Strana
                 _dan.Stavke.RemoveAt(k);
                 Stavke.RemoveAt(k);
             }
-            _plejer.UkloniIzReda(izbaci.Select(k => new SlediStavka(pesma, "", "", false, k - i - 1)).ToList());
             TokDana.Preracunaj(_dan.Stavke, i, _pustenoU, _dan.Prelaz);
         }
+        OsveziRedZaEmitovanje(i, uvek: izbaci.Count > 0);
 
         OsveziRedove();
         OsveziOstatak();
@@ -1877,6 +1903,7 @@ public sealed partial class DanStrana : Strana
 
         _pustenoU = Sada().AddSeconds(-_plejer.Pozicija);
         TokDana.Preracunaj(_dan.Stavke, _tekuca, _pustenoU, _dan.Prelaz);
+        OsveziRedZaEmitovanje(_tekuca);
         OsveziRedove();
         OsveziOstatak();
     }
@@ -1934,6 +1961,15 @@ public sealed partial class DanStrana : Strana
         int sledeca = _tekuca + 1;
         if (sledeca < _dan.Stavke.Count && sada < _dan.Kraj)
         {
+            if (_dan.Stavke[sledeca].Pocetak > sada
+                && (_dan.Stavke[sledeca].Zadato != null || (_tekuca >= 0 && _poslednjaURedu == _dan.Stavke[_tekuca])))
+            {
+                if (_tekuca >= 0) Stavke[_tekuca].Tekuca = false;
+                Aktivan = false;
+                _plejer.IsprazniRed();
+                _ = PustiPoSatu(sada);
+                return;
+            }
             UpisiUDnevnik("NASTAVAK  plejer je stao, ide sledeća stavka");
             _tekuca = sledeca - 1;
             _ = PustiOd(sledeca, 0);
@@ -1978,7 +2014,7 @@ public sealed partial class DanStrana : Strana
     /// <summary>Something else wants the player. Replacing the queue would quietly take the day off the air.</summary>
     public bool SmePrekid()
     {
-        if (!Aktivan) return true;
+        if (!Aktivan && !(Ceka && _plejer.Zakljucan)) return true;
         if (PitajPrekid?.Invoke() == false) return false;
         Zavrsi("Dan je zaustavljen.");
         return true;

@@ -220,7 +220,6 @@ public static class EkranTest
                 new StavkaDana { Pocetak = pocetak.AddSeconds(814), Vrsta = VrstaStavke.Pesma, Fajl = new(ton, "The Pineapple Thief", "In Exile", 312) },
             };
             vm.Dan.Prikazi(new SlozenDan { Pocetak = pocetak, Kraj = pocetak.AddSeconds(1126), Stavke = stavke.ToList() });
-            vm.NemaFoldera = false;
             vm.Plejer.KarticaSledi = "Rush - Animate";
             vm.Plejer.KarticaSlediVreme = Rec.T("Sledi u {0}", DateTime.Now.AddSeconds(172).ToString("HH:mm:ss"));
             Spisak.Tvrdi(Polje("SledeciNaslov").Text == "Rush - Animate", "nedostaje sledeća pesma");

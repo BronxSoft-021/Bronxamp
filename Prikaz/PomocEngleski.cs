@@ -10,7 +10,7 @@ public static class PomocEngleski
             "In the same window, open Build the day → Add from disk. The left panel lists folders, jingles, hit candidates and shows. The programme schedule is on the right. You can build the entire day manually without a Google account.",
             "The easiest way is dragging: grab a song or a jingle on the left and drop it into the schedule on the right; an orange line shows where it lands. Or check it on the left, select a row on the right and click Insert before selected or Insert after selected. Add at end also works when the schedule is empty.",
             "For jingles, the box at the top picks which kind you see (for example Random). Jingles and songs already in today's schedule are faded, with their time in the \"In schedule\" column; \"Hide used\" hides them. You may still add them by hand. ▶ cues on headphones and the same button (■) stops it.",
-            "Where music is missing, the schedule shows a yellow row \"— 1:40 missing until 15:00 —\". Drop a jingle or a song right on that row; for a short gap the row also says which jingles fit. Once the gap is filled the row goes away, and so does the warning in the light.",
+            "Where music is missing, the schedule shows a yellow row \"— 1:40 missing until 15:00 —\". Drop a jingle or a song right on that row; for a short gap the row also says which jingles fit. Once the gap is filled the row goes away, and so does the warning in the light. If the gap remains, the next scheduled item waits for its set time.",
             "Drag the divider between sources and the schedule to resize them. Collapse sources gives the schedule more room. Back to preparation returns to the day overview. The sidebar has its own toggle at the top and remembers its width.",
             "Choose the shows folder in Sources. To schedule a recording, select its files, enter a start time and click Add as a show. Play in full keeps an album or concert together: no song is left out, and the program puts a jingle every 5 or 6 songs (one in the middle of 10 songs, none up to 8). You can also drag a jingle between two songs of such a show; a show of one file is never cut.",
             "Three steps, top to bottom: 1. hit of the day, 2. what is on today, 3. Start the day. The day builds itself as soon as you change something; there is no \"Build\" button.",
@@ -73,7 +73,7 @@ public static class PomocEngleski
         ]),
         ("First steps",
         [
-            "Click \"+ Add album\" and pick a folder with an album, or \"+ Add songs\" and pick one or more songs.",
+            "Use the buttons at the top of Library. Click \"+ Add album\" and choose a music folder, or click \"+ Add songs\" and choose one or more songs.",
             "Music can also be dragged from Explorer into the player window.",
             "What you add goes to the queue at once. If the queue was empty and a whole album was added, the album starts playing.",
             "The folder you add becomes a library folder: the player watches it, so new songs appear by themselves.",

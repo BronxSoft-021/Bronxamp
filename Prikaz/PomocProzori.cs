@@ -125,7 +125,7 @@ public sealed class PomocProzor : TamniDijalog
             "U istom prozoru otvori Sastavi dan → Dodaj sa diska. Levo biraš folder, jinglove, hit dana ili emisije. Desno je programska šema. Bez Google naloga sve možeš da sastaviš ručno.",
             "Najlakše je prevlačenjem: uhvati pesmu ili jingl levo i spusti ga u šemu desno; narandžasta linija pokazuje gde će pasti. Može i ovako: označi levo, izaberi red desno i klikni Ubaci pre izabranog ili Ubaci posle izabranog. Dodaj na kraj radi i kad je šema prazna.",
             "Kod jinglova polje gore bira koje vrste vidiš (na primer Nasumičan). Jinglovi i pesme koji su već u današnjoj šemi su bledi, sa vremenom u koloni „U šemi“; „Sakrij iskorišćene“ ih sklanja. Ručno smeju opet. ▶ preslušava na slušalicama, a isto dugme (■) zaustavlja.",
-            "Gde fali muzike, u šemi stoji žuti red „— fali 1:40 do 15:00 —“. Prevuci jingl ili pesmu baš na taj red; za kratku rupu red kaže i koji jinglovi staju. Kad se rupa popuni, red nestane, a sa njim i upozorenje u semaforu.",
+            "Gde fali muzike, u šemi stoji žuti red „— fali 1:40 do 15:00 —“. Prevuci jingl ili pesmu baš na taj red; za kratku rupu red kaže i koji jinglovi staju. Kad se rupa popuni, red nestane, a sa njim i upozorenje u semaforu. Ako rupa ostane, sledeća zakazana stavka čeka svoj termin.",
             "Pregradu između izvora i šeme možeš da pomeraš. Skupi izvore daje šemi više prostora. Nazad na pripremu vraća pregled dana. Bočni meni se sklapa zasebnim dugmetom na vrhu i pamti svoj položaj.",
             "Folder emisija biraš u panelu Izvori. Snimljenu emisiju zakaži tako što označiš njene fajlove, uneseš početak i potvrdiš Dodaj kao emisiju. Pusti celo čuva album ili koncert u komadu: pesme se ne izostavljaju, a program ubaci jingl na svakih 5 ili 6 pesama (10 pesama jedan na sredini, do 8 pesama bez jingla). Možeš i sam da prevučeš jingl između dve pesme takve emisije; emisija od jednog fajla se ne seče.",
             "Tri koraka, odozgo nadole: 1. hit dana, 2. šta ide danas, 3. Pokreni dan. Dan se slaže sam čim nešto promeniš, nema dugmeta „Složi“.",
@@ -188,7 +188,7 @@ public sealed class PomocProzor : TamniDijalog
         ]),
         ("Prvi koraci",
         [
-            "Klikni „+ Dodaj album“ i izaberi folder sa albumom, ili „+ Dodaj pesme“ i izaberi jednu ili više pesama.",
+            "U Biblioteci koristi dugmad na vrhu. Klikni „+ Dodaj album“ i izaberi folder sa muzikom ili „+ Dodaj pesme“ i izaberi jednu ili više pesama.",
             "Muzika može i da se prevuče iz Explorer-a u prozor plejera.",
             "Dodato odmah ide u red. Ako je red bio prazan, a dodat je ceo album, album kreće da svira.",
             "Folder koji dodaš postaje folder biblioteke: plejer ga prati, pa se nove pesme same pojavljuju.",

@@ -42,8 +42,12 @@ public static class StreamTest
     {
         using var klijent = await listener.AcceptTcpClientAsync(otkazivanje);
         using var strim = klijent.GetStream();
-        var zahtev = new byte[4096];
-        Tvrdi(await strim.ReadAsync(zahtev, otkazivanje) > 0, "server nije primio zahtev");
+        using var citac = new StreamReader(strim, Encoding.ASCII, leaveOpen: true);
+        Tvrdi(await citac.ReadLineAsync(otkazivanje) is { Length: > 0 }, "server nije primio zahtev");
+        bool potpisan = false;
+        while (await citac.ReadLineAsync(otkazivanje) is { Length: > 0 } red)
+            if (red.StartsWith("User-Agent: Bronxamp/", StringComparison.OrdinalIgnoreCase)) potpisan = true;
+        Tvrdi(potpisan, "provera slušaoca mora da navede Bronxamp kao HTTP klijent");
         await strim.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {telo.Length}\r\nConnection: close\r\n\r\n"), otkazivanje);
         await strim.WriteAsync(telo, otkazivanje);
     }
@@ -185,6 +189,42 @@ public static class StreamTest
             await Task.Delay(50);
         Tvrdi(dan.Aktivan && plejer.Tekuca?.Naslov == "Zakazana emisija", "zakazana emisija nije krenula");
         Tvrdi(server.BrojIzvora > 0 && plejer.StatusEmitovanja == povezan, "veza se nije vratila sa zvukom");
+        dan.Zaustavi();
+
+        var kratkiTon = ZvukTestovi.NapisiWav(folder, "kratki.wav", 440, 0, 44100);
+        var uvod = new FajlDana(kratkiTon, "", "Uvod", 1);
+        emisija = pocetak.AddSeconds(10);
+        var raspored = new SlozenDan
+        {
+            Pocetak = pocetak,
+            Kraj = emisija.AddSeconds(5),
+            Stavke =
+            [
+                new() { Pocetak = pocetak, Fajl = uvod },
+                new() { Pocetak = emisija, Vrsta = VrstaStavke.Emisija, Fajl = new(wav, "", "Posle rupe", 5), Zadato = emisija },
+            ],
+        };
+        dan.Prikazi(raspored);
+        Tvrdi(dan.RadneStavke.OfType<RupaRed>().Any(r => r.Sledeci != null), "rupa nije prikazana u šemi");
+        dan.Ubaci(dan.Stavke[0], new(wav, "", "Ručna dopuna", 9), VrstaStavke.Pesma);
+        Tvrdi(!dan.RadneStavke.OfType<RupaRed>().Any(), "ručna dopuna nije uklonila upozorenje");
+        dan.Ukloni(dan.Stavke[1]);
+
+        plejer.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(plejer.Tekuca)) dan.NaTekucu(plejer.Tekuca);
+        };
+        sada = pocetak;
+        await dan.Pokreni();
+        Tvrdi(dan.Aktivan && plejer.Tekuca?.Naslov == "Uvod", "uvod nije krenuo");
+        sada = pocetak.AddSeconds(2);
+        cekanje.Restart();
+        while (!dan.Ceka && cekanje.Elapsed < TimeSpan.FromSeconds(5)) await Task.Delay(50);
+        Tvrdi(dan.Ceka && !plejer.Svira && plejer.Tekuca == null, "plejer nije sačekao posle uvoda");
+        sada = emisija;
+        cekanje.Restart();
+        while (!plejer.Svira && cekanje.Elapsed < TimeSpan.FromSeconds(4)) await Task.Delay(50);
+        Tvrdi(dan.Aktivan && plejer.Tekuca?.Naslov == "Posle rupe", "emisija nije krenula u zadato vreme");
         dan.Zaustavi();
     }
 
@@ -355,6 +395,25 @@ public static class StreamTest
         Tvrdi(stream.Zeljeno, "program je odustao umesto da čeka");
     }
 
+    public static async Task SporNaslov()
+    {
+        using var server = new LazniIcecast(zadrziNaslov: true);
+        using var zvuk = new ZvukPlejer();
+        Tvrdi(zvuk.Pokreni(0), "BASS nije pokrenut");
+        Tvrdi(await zvuk.PustiAsync(new ZvukStavka(ZvukTestovi.Wav(NoviFolder()))), "ton nije pušten");
+        using var stream = new StreamEmisija(zvuk);
+        Tvrdi(stream.Povezi("127.0.0.1", server.Port, "/test.mp3", "source", "lozinka", 128, "Bronxamp test"),
+            $"nije se povezao: {stream.Poruka}");
+
+        var vreme = Stopwatch.StartNew();
+        stream.NaslovPesme("Proba", "Spor odgovor za metapodatke");
+        Tvrdi(vreme.Elapsed < TimeSpan.FromSeconds(1), "slanje naslova zadržava pozivaoca");
+        await server.PrviNaslov.WaitAsync(TimeSpan.FromSeconds(3));
+        long pre = server.BajtovaZvuka;
+        await Task.Delay(1200);
+        Tvrdi(server.BajtovaZvuka > pre, "dok naslov čeka, prestaje da stiže zvuk");
+    }
+
     /// <summary>Nothing plays: the stream is not opened (a silent source gets dropped), and it opens once music starts.</summary>
     public static async Task CekaMuziku()
     {
@@ -430,8 +489,13 @@ public static class StreamTest
         private readonly TcpListener _slusalac;
         private readonly List<TcpClient> _izvori = [];
         private readonly CancellationTokenSource _kraj = new();
+        private readonly bool _zadrziNaslov;
+        private readonly TaskCompletionSource _prviNaslov = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private long _bajtovaZvuka;
 
         public int Port { get; }
+        public Task PrviNaslov => _prviNaslov.Task;
+        public long BajtovaZvuka => Interlocked.Read(ref _bajtovaZvuka);
 
         /// <summary>How many source connections arrived so far (the test checks that nothing is opened too early).</summary>
         public int BrojIzvora
@@ -439,8 +503,9 @@ public static class StreamTest
             get { lock (_izvori) return _izvori.Count; }
         }
 
-        public LazniIcecast()
+        public LazniIcecast(bool zadrziNaslov = false)
         {
+            _zadrziNaslov = zadrziNaslov;
             _slusalac = new TcpListener(IPAddress.Loopback, 0);
             _slusalac.Start();
             Port = ((IPEndPoint)_slusalac.LocalEndpoint).Port;
@@ -465,9 +530,17 @@ public static class StreamTest
             {
                 var tok = izvor.GetStream();
                 var bafer = new byte[8192];
-                if (await tok.ReadAsync(bafer, _kraj.Token) <= 0) return;   // SOURCE zahtev izvora
+                int n = await tok.ReadAsync(bafer, _kraj.Token);
+                if (n <= 0) return;
+                if (_zadrziNaslov && bafer.AsSpan(0, n).StartsWith("GET "u8))
+                {
+                    _prviNaslov.TrySetResult();
+                    await Task.Delay(Timeout.Infinite, _kraj.Token);
+                    return;
+                }
                 await tok.WriteAsync(Encoding.ASCII.GetBytes("HTTP/1.0 200 OK\r\n\r\n"), _kraj.Token);
-                while (!_kraj.IsCancellationRequested && await tok.ReadAsync(bafer, _kraj.Token) > 0) { }
+                while ((n = await tok.ReadAsync(bafer, _kraj.Token)) > 0)
+                    Interlocked.Add(ref _bajtovaZvuka, n);
             }
             catch { }
         }

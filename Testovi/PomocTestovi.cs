@@ -45,10 +45,14 @@ public static class PomocTestovi
                 Tvrdi(PomocProzor.Pronadji(upit).Any(r => r.Odlomak.StartsWith("Ne čujem slušalice")), upit);
             Tvrdi(PomocProzor.Pronadji("ubaci pre izabranog").Any(r => r.Odlomak.Contains("Ubaci pre izabranog")), "ručno ubacivanje");
             Tvrdi(PomocProzor.Pronadji("proveri fajlove").Any(r => r.Odlomak.Contains("dan ostaje zaustavljen")), "pomoć za neuspešnu proveru fajlova");
+            Tvrdi(PomocProzor.Pronadji("rupa").Any(r => r.Odlomak.Contains("čeka svoj termin")), "pomoć za ručno popunjavanje rupe");
+            Tvrdi(PomocProzor.Pronadji("dodaj album").Any(r => r.Odlomak.Contains("dugmad na vrhu")), "pomoć za dodavanje foldera");
             Tvrdi(PomocProzor.Pronadji("jingl emisije").Any(r => r.Odlomak.Contains("buduće epizode")), "pomoć za džinglove emisija");
             Rec.Jezik = "en";
             Tvrdi(PomocProzor.Pronadji("Google Calendar will not load").Any(r => r.Odlomak.StartsWith("Google Calendar will not load")), "engleski upit");
             Tvrdi(PomocProzor.Pronadji("check files").Any(r => r.Odlomak.Contains("the day stays stopped")), "English help for the file check");
+            Tvrdi(PomocProzor.Pronadji("gap").Any(r => r.Odlomak.Contains("waits for its set time")), "English help for filling a gap manually");
+            Tvrdi(PomocProzor.Pronadji("add album").Any(r => r.Odlomak.Contains("top of Library")), "English help for adding a folder");
             Tvrdi(PomocProzor.Pronadji("show jingle").Any(r => r.Odlomak.Contains("later episodes")), "English help for show jingles");
             Tvrdi(PomocProzor.Pronadji("zzxxzz").Count == 0, "upit bez rezultata");
         }

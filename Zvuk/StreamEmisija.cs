@@ -34,6 +34,7 @@ public sealed class StreamEmisija : IDisposable
     private readonly EncodeNotifyProcedure _obavestenje;   // a field: BASS must not lose the delegate
     private readonly Timer _nadzornik;
     private readonly object _katanac = new();
+    private readonly SemaphoreSlim _slanjeNaslova = new(1);
 
     private int _enkoder;
     private string _naziv = "";
@@ -211,15 +212,13 @@ public sealed class StreamEmisija : IDisposable
             if (tekst.Length == 0 || tekst == _poslednjiNaslov) return;
 
             bool prviNaVezi = _poslednjiNaslov == null;
-            bool poslao = BassEnc.CastSetTitle(_enkoder, tekst, null);
-            Dnevnik.Upisi($"Emitovanje: naslov „{tekst}“ — BASSenc {(poslao ? "poslao" : "NIJE poslao")} ({Bass.LastError})");
+            int enkoder = _enkoder;
             _poslednjiNaslov = tekst;
-
-            // Some servers (Zeno) do not take BASSenc's request; send it ourselves and write down the answer.
-            if (!poslao && _protokol != ProtokolEmitovanja.Shoutcast) _ = PosaljiNaslovSam(tekst);
+            // CastSetTitle can wait several seconds. Do not hold up the player that is cueing the next track.
+            _ = Task.Run(() => PosaljiNaslov(tekst, enkoder));
 
             // Zeno ignores the first title of a new connection (the mount goes live ~15 s after connecting), so it is sent again.
-            if (prviNaVezi) _ = PonoviNaslov(tekst, _enkoder);
+            if (prviNaVezi) _ = PonoviNaslov(tekst, enkoder);
         }
     }
 
@@ -233,23 +232,44 @@ public sealed class StreamEmisija : IDisposable
         foreach (int pauza in new[] { 20, 25 })
         {
             await Task.Delay(TimeSpan.FromSeconds(pauza)).ConfigureAwait(false);
+            if (!await PosaljiNaslov(tekst, enkoder).ConfigureAwait(false)) return;
+        }
+    }
+
+    private async Task<bool> PosaljiNaslov(string tekst, int enkoder)
+    {
+        await _slanjeNaslova.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            string host, mount, korisnik, lozinka;
+            int port;
+            ProtokolEmitovanja protokol;
             lock (_katanac)
             {
-                if (_enkoder == 0 || _enkoder != enkoder || Stanje != StreamStanje.NaEtru || _poslednjiNaslov != tekst) return;
-                bool poslao = BassEnc.CastSetTitle(_enkoder, tekst, null);
-                Dnevnik.Upisi($"Emitovanje: naslov ponovo „{tekst}“ — BASSenc {(poslao ? "poslao" : "NIJE poslao")}");
-                if (!poslao && _protokol != ProtokolEmitovanja.Shoutcast) _ = PosaljiNaslovSam(tekst);
+                if (_enkoder != enkoder || Stanje != StreamStanje.NaEtru || _poslednjiNaslov != tekst) return false;
+                (host, port, mount, korisnik, lozinka, _) = _parametri;
+                protokol = _protokol;
             }
+            bool poslao = BassEnc.CastSetTitle(enkoder, tekst, null);
+            Dnevnik.Upisi($"Emitovanje: naslov „{tekst}“ — BASSenc {(poslao ? "poslao" : "NIJE poslao")} ({Bass.LastError})");
+            if (!poslao && protokol != ProtokolEmitovanja.Shoutcast)
+                await PosaljiNaslovSam(tekst, enkoder, host, port, mount, korisnik, lozinka).ConfigureAwait(false);
+            return true;
+        }
+        finally
+        {
+            _slanjeNaslova.Release();
         }
     }
 
     /// <summary>Fallback title update over HTTP; the status code goes to the log.</summary>
-    private async Task PosaljiNaslovSam(string tekst)
+    private async Task PosaljiNaslovSam(string tekst, int enkoder, string host, int port, string mount, string korisnik, string lozinka)
     {
-        var (host, port, mount, korisnik, lozinka, _) = _parametri;
         var osnovni = string.IsNullOrEmpty(korisnik) ? lozinka : $"{korisnik}:{lozinka}";
         foreach (var m in Mountovi(mount))
         {
+            lock (_katanac)
+                if (_enkoder != enkoder || Stanje != StreamStanje.NaEtru || _poslednjiNaslov != tekst) return;
             try
             {
                 var url = $"http://{HostZaVezu(host)}:{port}/admin/metadata?mode=updinfo"

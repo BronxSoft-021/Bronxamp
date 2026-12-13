@@ -1,4 +1,5 @@
 using System.Net.Http;
+using System.Net.Http.Headers;
 
 namespace Bronxamp.Zvuk;
 
@@ -6,7 +7,10 @@ public enum RezultatStrima { Zvuk, Tisina, NemaAudioPodataka, Nedostupan, Istekl
 
 public static class ProveraStrima
 {
-    private static readonly HttpClient Http = new();
+    private static readonly HttpClient Http = new()
+    {
+        DefaultRequestHeaders = { UserAgent = { new ProductInfoHeaderValue("Bronxamp", Verzije.BrojPrograma) } },
+    };
 
     public static bool ProbajAdresu(string? tekst, out Uri adresa)
     {

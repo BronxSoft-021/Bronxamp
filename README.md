@@ -4,7 +4,7 @@ Music player and internet radio automation for Windows.
 
 **[Download the latest setup or portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/latest)** · [What changed](RELEASE-NOTES.md) · [Development roadmap](ROADMAP.md)
 
-**1.1.118.113.13.12.2026** · Phase 1
+**1.1.118.118.14.12.2026** · Phase 1
 
 **[English](#english) · [Srpski](#srpski)**
 

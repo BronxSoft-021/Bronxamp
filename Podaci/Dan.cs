@@ -320,10 +320,7 @@ public sealed class SlaganjeDana
 
             if (d.Emisija != null)
             {
-                // A show or block starts about on its time (nothing is cut, and the time is a guide that leans on
-                // the hit). Right after a hit nothing is squeezed in: a hit runs five minutes or seven, and the show
-                // simply follows it.
-                if ((d.Vreme - _kraj).TotalSeconds > TokDana.PragRupeOkvirno) Popuni(d.Vreme, TokDana.OkvirnoSekundi);
+                Popuni(d.Vreme, _u.Tolerancija);
                 if (d.Vreme < _kraj.AddMinutes(-MinutaKasnjenjaEmisije))
                     _problemi.Add($"„{d.Emisija.Naziv}“ kreće tek u {_kraj:HH:mm}, a ne oko {d.Vreme:HH:mm}: preklapa se sa onim što ide pre.");
                 // Whatever was playing ends here; after the show the next segment starts, not the rest of this one.
@@ -367,8 +364,11 @@ public sealed class SlaganjeDana
     {
         if (vrsta is VrstaStavke.Jingl or VrstaStavke.JinglHit or VrstaStavke.JinglEmisije or VrstaStavke.Spica
             && !_emitovaniJinglovi.Add(fajl.Putanja)) return;
-        if (_stavke.Count > 0 && !TokDana.BezPreklopa(_stavke[^1].Vrsta, vrsta))
+        if (_stavke.Count > 0
+            && _kraj <= _stavke[^1].Pocetak.AddSeconds(_stavke[^1].Fajl.Trajanje)
+            && !TokDana.BezPreklopa(_stavke[^1].Vrsta, vrsta))
             _kraj = _kraj.AddSeconds(-TokDana.Preklop(_stavke[^1].Fajl.Trajanje, fajl.Trajanje, _u.Prelaz));
+        if ((zadato ?? _zadatoSledece) is { } termin && _kraj < termin) _kraj = termin;
         string? blok = null;
         if (vrsta == VrstaStavke.Pesma)
         {
@@ -417,18 +417,18 @@ public sealed class SlaganjeDana
         _odJingla = 0;
     }
 
-    private void DodajJinglHita()
+    private void DodajJinglHita(DateTime? zadato = null)
     {
-        if (Uzmi(_jingloviHita) is { } f) Dodaj(VrstaStavke.JinglHit, f);
+        if (Uzmi(_jingloviHita) is { } f) Dodaj(VrstaStavke.JinglHit, f, zadato);
         else _problemi.Add($"Nema dovoljno jinglova za hit dana, onaj u {_kraj:HH:mm} ide bez njega.");
     }
 
     private void DodajHitBlok(DateTime? zadato)
     {
         int pre = _stavke.Count;
-        DodajJingl();
-        DodajJinglHita();
-        Dodaj(VrstaStavke.HitDana, _u.HitDana!);
+        DodajJingl(zadato);
+        DodajJinglHita(_stavke.Count == pre ? zadato : null);
+        Dodaj(VrstaStavke.HitDana, _u.HitDana!, _stavke.Count == pre ? zadato : null);
         DodajJingl();
         _stavke[pre].Zadato = zadato;
         _stavke[pre].NazivZadatog = "Hit dana";
@@ -437,11 +437,11 @@ public sealed class SlaganjeDana
     private void DodajEmisiju(EmisijaDana e, DateTime vreme)
     {
         int pre = _stavke.Count;
-        if (e.Jingl != null) Dodaj(VrstaStavke.JinglEmisije, e.Jingl);
+        if (e.Jingl != null) Dodaj(VrstaStavke.JinglEmisije, e.Jingl, vreme);
         var jinglovi = JingloviUEmisiji(e.Fajlovi.Count);
         for (int i = 0; i < e.Fajlovi.Count; i++)
         {
-            Dodaj(VrstaStavke.Emisija, e.Fajlovi[i]);
+            Dodaj(VrstaStavke.Emisija, e.Fajlovi[i], _stavke.Count == pre ? vreme : null);
             if (jinglovi.Contains(i + 1)) DodajJingl();
         }
         if (_stavke.Count > pre)
@@ -559,12 +559,11 @@ public sealed class SlaganjeDana
         while (_pesme.Count > 0)
         {
             double ostalo = (doKad - _kraj).TotalSeconds;
-            if (ostalo <= tolerancija) return;
+            if (ostalo <= tolerancija) break;
             if (ostalo <= PragUklapanja)
             {
                 Uklopi(doKad, tolerancija);
-                if (_pesme.Count > 0) return;
-                continue;
+                break;
             }
 
             DodajPesmu();
@@ -580,9 +579,9 @@ public sealed class SlaganjeDana
     private void Rupa(DateTime doKad, double prag)
     {
         double fali = (doKad - _kraj).TotalSeconds;
-        if (fali <= prag) return;
-        _problemi.Add($"Fali pesama za {Vreme.Dugo(fali)} do {doKad:HH:mm}.");
-        _kraj = doKad;
+        if (fali > prag)
+            _problemi.Add($"Fali pesama za {Vreme.Dugo(fali)} do {doKad:HH:mm}.");
+        if (fali > 0) _kraj = doKad;
     }
 
     /// <summary>How many jingles a run of songs needs. One due right before the fixed item is left out: that block brings its own.</summary>
@@ -693,11 +692,8 @@ public sealed class SlaganjeDana
 /// <summary>What happens while a day plays. Pure logic, so a whole day can be run on a fake clock.</summary>
 public static class TokDana
 {
-    /// <summary>How far from its time a block or show may start. The hit of the day is held closer.</summary>
-    public const double OkvirnoSekundi = 30;
-
-    /// <summary>Time this short before a block or show is not filled with anything, the block just starts.</summary>
-    public const double PragRupeOkvirno = 180;
+    /// <summary>How much late a show or block can run before its time is flagged in the schedule.</summary>
+    public const double PragOdstupanjaEmisije = 180;
 
     /// <summary>The same overlap the sound engine uses; see <see cref="KrajEmisije"/>.</summary>
     public static bool BezPreklopa(VrstaStavke prethodna, VrstaStavke sledeca) =>
@@ -706,7 +702,7 @@ public static class TokDana
     public static double Preklop(double prethodna, double sledeca, double prelaz) => Math.Min(prelaz, Math.Min(prethodna, sledeca) / 2);
 
     /// <summary>Start times from one item on, given when that item really started.</summary>
-    public static void Preracunaj(IList<StavkaDana> stavke, int od, DateTime pocetak, double prelaz, double tolerancija = 5)
+    public static void Preracunaj(IList<StavkaDana> stavke, int od, DateTime pocetak, double prelaz)
     {
         var t = pocetak;
         for (int i = od; i < stavke.Count; i++)
@@ -714,22 +710,33 @@ public static class TokDana
             if (i > od && !BezPreklopa(stavke[i - 1].Vrsta, stavke[i].Vrsta)) t = t.AddSeconds(-Preklop(stavke[i - 1].Fajl.Trajanje, stavke[i].Fajl.Trajanje, prelaz));
 
             // Songs ran out before this time: the plan keeps the hole, so it can be seen and filled.
-            if (i > od && stavke[i].Zadato is { } z && (z - t).TotalSeconds > (stavke[i].Okvirno ? PragRupeOkvirno : tolerancija)) t = z;
+            if (i > od && stavke[i].Zadato is { } z && z > t) t = z;
             stavke[i].Pocetak = t;
             t = t.AddSeconds(stavke[i].Fajl.Trajanje);
         }
     }
 
     /// <summary>The item that should be playing now, and how far into it. Null outside the day.</summary>
-    public static (int Indeks, double Pomak)? ZaVreme(IReadOnlyList<StavkaDana> stavke, DateTime sada)
+    public static (int Indeks, double Pomak)? ZaVreme(IReadOnlyList<StavkaDana> stavke, DateTime sada, int od = 0)
     {
-        for (int i = stavke.Count - 1; i >= 0; i--)
+        for (int i = stavke.Count - 1; i >= od; i--)
         {
             if (stavke[i].Pocetak > sada) continue;
             double pomak = (sada - stavke[i].Pocetak).TotalSeconds;
             return pomak < stavke[i].Fajl.Trajanje ? (i, pomak) : null;
         }
         return null;
+    }
+
+    public static int KrajNeprekidnogReda(IReadOnlyList<StavkaDana> stavke, int od)
+    {
+        for (int i = od + 1; i < stavke.Count; i++)
+        {
+            var prethodna = stavke[i - 1];
+            if (stavke[i].Pocetak > prethodna.Pocetak.AddSeconds(prethodna.Fajl.Trajanje + 0.5))
+                return i;
+        }
+        return stavke.Count;
     }
 
     /// <summary>

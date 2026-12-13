@@ -265,10 +265,10 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         if (stavka.Oznaka is not Pesma pesma) return;
         if (Red.Sledeca == pesma) Red.Napred();
         OznaciTekucu(pesma);
-        _stream.NaslovPesme(pesma.Izvodjac, pesma.Naslov);
         _gresakaZaredom = 0;
         PripremiSledecu();
         OsveziStanje();
+        _stream.NaslovPesme(pesma.Izvodjac, pesma.Naslov);
     }
 
     private void NaRedZavrsen()

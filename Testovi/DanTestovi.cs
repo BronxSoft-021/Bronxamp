@@ -31,6 +31,35 @@ public static class DanTestovi
         Prelaz = prelaz,
     };
 
+    public static Task RupaPreTermina()
+    {
+        var pocetak = Dan.AddHours(13);
+        var emisija = pocetak.AddMinutes(3);
+        var hit = emisija.AddMinutes(12);
+        FajlDana Fajl(string naziv, double trajanje) => new($@"X:\{naziv}.mp3", "", naziv, trajanje);
+        var plan = SlaganjeDana.Slozi(new UlazDana
+        {
+            Pocetak = pocetak,
+            Kraj = hit.AddMinutes(15),
+            Spica = Fajl("Špica", 40),
+            Pesme = [Fajl("Duga pesma", 700)],
+            Emisije = [new("Emisija", emisija.TimeOfDay, [Fajl("Emisija", 550)], null)],
+            TerminiHita = [hit.AddSeconds(15)],
+            HitDana = Fajl("Hit", 120),
+        }, 7);
+
+        var stavke = plan.Stavke;
+        int indeksEmisije = stavke.FindIndex(s => s.Vrsta == VrstaStavke.Emisija);
+        int indeksHita = stavke.FindIndex(s => s.Zadato == hit);
+        Tvrdi(indeksEmisije > 0 && stavke[indeksEmisije].Pocetak == emisija, "emisija je poranila zbog rupe");
+        Tvrdi(indeksHita > indeksEmisije && stavke[indeksHita].Pocetak == hit, "hit je poranio zbog rupe");
+        Tvrdi(plan.Problemi.Count(p => p.StartsWith("Fali pesama")) >= 2, "rupe nisu prijavljene");
+        TokDana.Preracunaj(stavke, 0, pocetak, 0);
+        Tvrdi(stavke[indeksEmisije].Pocetak == emisija && stavke[indeksHita].Pocetak == hit, "preračun je pomerio termine");
+        Tvrdi(TokDana.KrajNeprekidnogReda(stavke, 0) == indeksEmisije, "red se nastavlja preko rupe");
+        return Task.CompletedTask;
+    }
+
     public static Task OdlozeneVesti()
     {
         var koncert = new EmisijaDana("Koncert", TimeSpan.FromHours(14),
