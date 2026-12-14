@@ -26,6 +26,7 @@ Kako dalje:
 
 Verzije:
 Cela istorija je u programu: klik na verziju levo dole (Verzije.cs).
+- 1.1.120.119.14.12.2026 (14. 12. 2026.): zbijeniji Studio prikaz, upozorenje samo za ono što tek dolazi.
 - 1.1.120.118.14.12.2026 (14. 12. 2026.): Studio prikaz ekrana U etru (veliki sat, odbrojavanje, upozorenje pred hit i emisiju) i Graphite izgled (grafitni paneli, jantarni sat, segmentni spektar i metar).
 - 1.1.118.113.13.12.2026 (13. 12. 2026.): ažurirana Pomoć na srpskom i engleskom za funkcije prve faze.
 - 1.1.118.112.13.12.2026 (13. 12. 2026.): razvojna faza 1, pregled U etru, kanali za Icecast i SHOUTcast, trajni džinglovi emisija i stabilizacija programskog dana.

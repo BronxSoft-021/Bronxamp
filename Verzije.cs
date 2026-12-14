@@ -42,7 +42,10 @@ public static class Verzije
             new("Graphite izgled ekrana U etru: grafitni paneli, jantarni sat i brojevi, segmentni spektar u gornjoj traci i segmentni stereo metar. Bira se u Podešavanjima (Izgled ekrana U etru → Graphite).",
                 "Graphite look of the On air screen: graphite panels, an amber clock and digits, a segmented spectrum in the top bar and a segmented stereo meter. Choose it in Settings (On air appearance → Graphite)."),
         ],
-        []),
+        [
+            new("Studio prikaz je zbijeniji i ne zauzima ceo ekran. Upozorenje „… kreće za“ i sledeća emisija prikazuju samo ono što tek dolazi, pa učitan a nepokrenut dan uveče više ne piše „Početak programa kreće za 0:00“.",
+                "The Studio view is more compact and no longer fills the whole screen. The \"… in\" warning and the next show only show what is still ahead, so a loaded but unstarted day no longer says \"Start of programme in 0:00\" in the evening."),
+        ]),
         new("", "14. 12. 2026.",
         [],
         [

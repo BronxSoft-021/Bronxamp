@@ -1961,7 +1961,9 @@ public sealed partial class DanStrana : Strana
 
     private void OsveziStudio(List<StavkaDana> ostalo, DateTime sada)
     {
-        if (ostalo.FirstOrDefault() is { } prva && (prva.Zadato!.Value - sada).TotalSeconds <= StudioUpozorenjeSekundi)
+        // Only for an item still ahead: a day shown but not started keeps its 08:59:45 start in the list all evening.
+        if (ostalo.FirstOrDefault(s => s.Zadato!.Value > sada) is { } prva
+            && (prva.Zadato!.Value - sada).TotalSeconds <= StudioUpozorenjeSekundi)
         {
             string naziv = prva.NazivZadatog is { } n ? Rec.T(n) : Opis(prva);
             StudioUpozorenje = Rec.T("{0} kreće za {1}", naziv, ZaKoliko(prva.Zadato.Value - sada)).ToUpper();
@@ -1973,7 +1975,7 @@ public sealed partial class DanStrana : Strana
             StudioUpozorenjeVreme = "";
         }
 
-        if (ostalo.FirstOrDefault(s => s.Vrsta is VrstaStavke.Emisija or VrstaStavke.JinglEmisije) is { } emisija)
+        if (ostalo.FirstOrDefault(s => s.Vrsta is VrstaStavke.Emisija or VrstaStavke.JinglEmisije && s.Zadato!.Value > sada) is { } emisija)
         {
             StudioEmisija = emisija.NazivZadatog is { } n ? Rec.T(n) : Opis(emisija);
             StudioEmisijaVreme = Rec.T("{0} · za {1}", emisija.Zadato!.Value.ToString("HH:mm"), ZaKoliko(emisija.Zadato.Value - sada));

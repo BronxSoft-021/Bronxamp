@@ -11,19 +11,19 @@
             <Setter Property="BorderBrush" Value="{StaticResource Linija}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="Padding" Value="22,16" />
+            <Setter Property="Padding" Value="20,12" />
         </Style>
         <Style x:Key="StudioOznaka" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource Mutan}" />
-            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="Margin" Value="0,0,0,4" />
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="20,14,20,14">
+    <Grid Margin="20,14,20,14" VerticalAlignment="Top">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -32,7 +32,7 @@
         <!-- Connection state and the clock -->
         <DockPanel Margin="0,0,0,14">
             <Border DockPanel.Dock="Right" Background="{StaticResource LcdTrake}" CornerRadius="10" Padding="16,8">
-                <p:LcdTekst x:Name="StudioSat" Tekst="{Binding Plejer.SatTekst}" Velicina="40" Boja="#F0A23B" />
+                <p:LcdTekst x:Name="StudioSat" Tekst="{Binding Plejer.SatTekst}" Velicina="30" Boja="#F0A23B" />
             </Border>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Border Background="{Binding Plejer.PozadinaEmitovanja}" BorderBrush="{Binding Plejer.IvicaEmitovanja}" BorderThickness="1"
@@ -45,29 +45,29 @@
         </DockPanel>
 
         <!-- Now playing with the countdown -->
-        <Border Grid.Row="1" Style="{StaticResource StudioKartica}" Padding="26,20">
+        <Border Grid.Row="1" Style="{StaticResource StudioKartica}" Padding="22,14">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <TextBlock Text="{p:Prevod Sada svira}" Style="{StaticResource StudioOznaka}" />
                 <DockPanel Grid.Row="1" VerticalAlignment="Center">
                     <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="24,0,0,0">
                         <TextBlock Text="{p:Prevod do kraja}" Style="{StaticResource StudioOznaka}" HorizontalAlignment="Right" />
-                        <Border Background="{StaticResource LcdTrake}" CornerRadius="10" Padding="16,10">
-                            <p:LcdTekst x:Name="StudioPreostalo" Tekst="{Binding Plejer.PreostaloTekst}" Velicina="64" Boja="#FFD27A" />
+                        <Border Background="{StaticResource LcdTrake}" CornerRadius="10" Padding="14,8">
+                            <p:LcdTekst x:Name="StudioPreostalo" Tekst="{Binding Plejer.PreostaloTekst}" Velicina="46" Boja="#FFD27A" />
                         </Border>
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock x:Name="StudioNaslov" Text="{Binding Plejer.NaEtruPesma}" FontSize="44" FontWeight="SemiBold"
+                        <TextBlock x:Name="StudioNaslov" Text="{Binding Plejer.NaEtruPesma}" FontSize="34" FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis" ToolTip="{Binding Plejer.NaEtruPesma}" />
-                        <TextBlock Text="{Binding Plejer.NaEtruIzvodjac}" FontSize="26" Foreground="{StaticResource Krem}"
+                        <TextBlock Text="{Binding Plejer.NaEtruIzvodjac}" FontSize="20" Foreground="{StaticResource Krem}"
                                    TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                     </StackPanel>
                 </DockPanel>
-                <ProgressBar Grid.Row="2" Value="{Binding Plejer.Odnos, Mode=OneWay}" Maximum="1" Height="10" Margin="0,18,0,0"
+                <ProgressBar Grid.Row="2" Value="{Binding Plejer.Odnos, Mode=OneWay}" Maximum="1" Height="8" Margin="0,14,0,0"
                              Foreground="#3FAF6D" Background="#2C2C33" BorderThickness="0" />
             </Grid>
         </Border>
@@ -78,7 +78,7 @@
                 Visibility="{Binding Dan.StudioUpozorenje, Converter={StaticResource Ima}}">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Right" Text="{Binding Dan.StudioUpozorenjeVreme}" Foreground="#EF9F27" FontSize="18" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Dan.StudioUpozorenje}" Foreground="#FAC775" FontSize="28" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Dan.StudioUpozorenje}" Foreground="#FAC775" FontSize="24" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
             </DockPanel>
         </Border>
 
@@ -92,14 +92,14 @@
             <Border Style="{StaticResource StudioKartica}">
                 <StackPanel>
                     <TextBlock Text="{p:Prevod Sledi}" Style="{StaticResource StudioOznaka}" />
-                    <TextBlock x:Name="StudioSledi" Text="{Binding Plejer.KarticaSledi}" FontSize="24" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="StudioSledi" Text="{Binding Plejer.KarticaSledi}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding Plejer.KarticaSlediVreme}" FontSize="16" Foreground="{StaticResource Krem}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Border>
             <Border Grid.Column="2" Style="{StaticResource StudioKartica}">
                 <StackPanel>
                     <TextBlock Text="{p:Prevod Sledeća emisija}" Style="{StaticResource StudioOznaka}" />
-                    <TextBlock x:Name="StudioEmisija" Text="{Binding Dan.StudioEmisija, TargetNullValue='—'}" FontSize="24" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="StudioEmisija" Text="{Binding Dan.StudioEmisija, TargetNullValue='—'}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding Dan.StudioEmisijaVreme}" FontSize="16" Foreground="{StaticResource Krem}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Border>
