@@ -103,39 +103,54 @@ public static class EkranTest
         var sat = Stopwatch.StartNew();
         if (scenario == "studio")
         {
-            Spisak.Tvrdi(DanStrana.ZaKoliko(TimeSpan.FromSeconds(153)) == "2:33"
-                && DanStrana.ZaKoliko(TimeSpan.FromSeconds(3768)) == "1:02:48"
-                && DanStrana.ZaKoliko(TimeSpan.FromSeconds(-5)) == "0:00", "odbrojavanje do stavke nije dobro napisano");
             vm.OtvoriDan(TabDana.Dan);
             await Cekaj(() => Svi<PregledEtar>(sadrzaj).Any(e => e.IsVisible));
-            var studio = (StudioPrikaz)prozor.FindName("Studio");
-            Spisak.Tvrdi(!studio.IsVisible, "Studio ne sme da bude podrazumevan");
+            var etar = Svi<PregledEtar>(sadrzaj).Single(e => e.IsVisible);
+            var lcd = (LcdTekst)etar.FindName("PreostaloVreme");
+            var metar = (NivoMetar)prozor.FindName("Nivo");
+            var spektar = (Spektar)prozor.FindName("SpektarTrake");
+            var satTrake = (LcdTekst)prozor.FindName("SatGornjeTrake");
+            var graphiteJantar = (Brush)prozor.FindResource("GraphiteJantar");
+            var gornjaTraka = (FrameworkElement)prozor.FindName("GornjaTraka");
+            double visinaClassic = gornjaTraka.ActualHeight, visinaLcd = lcd.ActualHeight;
             vm.Plejer.NaEtruPesma = "Guardian";
             vm.Plejer.NaEtruIzvodjac = "Fates Warning";
-            vm.Plejer.PreostaloTekst = "02:41";
-            vm.Plejer.Odnos = 0.58;
-            vm.Plejer.KarticaSledi = "Jingl · Hit dana";
-            vm.Plejer.KarticaSlediVreme = Rec.T("Sledi u {0}", "18:59:45");
+            vm.Plejer.PreostaloTekst = "02:13";
+            vm.Plejer.Odnos = 0.64;
+            vm.Plejer.KarticaSledi = "Rush - Animate";
+            vm.Plejer.KarticaSlediVreme = Rec.T("Sledi u {0}", "17:34:15");
 
-            var dugme = Svi<Button>(sadrzaj).Single(b => b.Name == "DugmeStudio");
-            Klikni(dugme);
-            await Cekaj(() => studio.IsVisible);
-            Spisak.Tvrdi(studio.IsVisible && Podesavanja.Ucitaj().StudioUEtru && !vm.PrikaziGraphite, "Studio nije uključen i sačuvan");
-            // A day loaded from the data folder refreshes these values on its own, so they are set right before the check.
-            vm.Dan.StudioUpozorenje = Rec.T("{0} kreće za {1}", Rec.T("Hit dana"), "2:33").ToUpper();
-            vm.Dan.StudioUpozorenjeVreme = "18:59:45";
-            vm.Dan.StudioEmisija = "Metronom";
-            vm.Dan.StudioEmisijaVreme = Rec.T("{0} · za {1}", "20:00", "1:02:48");
-            studio.UpdateLayout();
-            Spisak.Tvrdi(studio.FindName("StudioUpozorenje") is Border { IsVisible: true },
-                "upozorenje pred hit se ne vidi");
+            var prozorIzgleda = new PodesavanjaProzor { Owner = prozor };
+            prozorIzgleda.Show();
+            var izbor = (ComboBox)prozorIzgleda.FindName("IzgledUEtru");
+            var sacuvaj = (Button)prozorIzgleda.FindName("DugmeSacuvaj");
+            izbor.SelectedIndex = 1;
+            Klikni(sacuvaj);
+            prozor.UpdateLayout();
+            double visinaGraphite = gornjaTraka.ActualHeight, lcdGraphite = lcd.ActualHeight;
+
+            izbor.SelectedIndex = 2;
+            Klikni(sacuvaj);
+            prozor.UpdateLayout();
+            var studioJantar = (Brush)prozor.FindResource("GraphiteJantar");
+            Spisak.Tvrdi(Podesavanja.Ucitaj() is { StudioUEtru: true, GraphiteUEtru: false } && vm.PrikaziGraphite, "Studio nije primenjen i sačuvan");
+            Spisak.Tvrdi(metar.Segmentni && spektar.Segmentni && satTrake.Boja == studioJantar
+                && studioJantar is SolidColorBrush { Color: var boja } && boja != ((SolidColorBrush)graphiteJantar).Color,
+                "Studio mora da ima raspored Graphite-a, a svoje boje");
+            Spisak.Tvrdi(Math.Abs(gornjaTraka.ActualHeight - visinaGraphite) < 0.5 && Math.Abs(lcd.ActualHeight - lcdGraphite) < 0.5
+                && Math.Abs(visinaGraphite - visinaClassic) < 0.5,
+                $"Studio menja veličinu (traka {visinaClassic}/{visinaGraphite}/{gornjaTraka.ActualHeight}, LCD {visinaLcd}/{lcdGraphite}/{lcd.ActualHeight})");
+            prozorIzgleda.Hide();
+            metar.PostaviNivo(0.78, 0.72);
+            spektar.PostaviStubice(Enumerable.Range(0, 31).Select(i => Math.Clamp(0.72 - i / 72.0 + 0.17 * Math.Sin(i), 0, 1)).ToArray());
             Slika("bronxamp-u-etru-studio");
-            vm.OtvoriSastaviDan();
-            Spisak.Tvrdi(!studio.IsVisible, "Studio je prešao na drugi ekran");
-            vm.OtvoriDan(TabDana.Dan);
-            Spisak.Tvrdi(studio.IsVisible, "Studio nije vraćen na U etru");
-            Klikni((Button)studio.FindName("DugmeObicanPrikaz"));
-            Spisak.Tvrdi(!studio.IsVisible && !Podesavanja.Ucitaj().StudioUEtru, "Običan prikaz nije vraćen");
+
+            prozorIzgleda.Show();
+            izbor.SelectedIndex = 0;
+            Klikni(sacuvaj);
+            Spisak.Tvrdi(!metar.Segmentni && satTrake.Boja == null && ReferenceEquals(prozor.FindResource("GraphiteJantar"), graphiteJantar)
+                && Podesavanja.Ucitaj() is { StudioUEtru: false, GraphiteUEtru: false }, "Classic nije vraćen posle Studija");
+            prozorIzgleda.Close();
             return;
         }
 

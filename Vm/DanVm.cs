@@ -343,23 +343,6 @@ public sealed partial class DanStrana : Strana
     [ObservableProperty] private string? _karticaZadato;
     [ObservableProperty] private string _karticaZadatoVreme = "";
     [ObservableProperty] private string _krajPrograma = "00:00:00";
-
-    /// <summary>Studio look: a big warning a few minutes before the next fixed item (hit, show, block).</summary>
-    [ObservableProperty] private string? _studioUpozorenje;
-    [ObservableProperty] private string _studioUpozorenjeVreme = "";
-    /// <summary>Studio look: the next show of the day and how far away it is.</summary>
-    [ObservableProperty] private string? _studioEmisija;
-    [ObservableProperty] private string _studioEmisijaVreme = "";
-
-    /// <summary>How long before a fixed item the Studio look starts warning about it.</summary>
-    public const int StudioUpozorenjeSekundi = 180;
-
-    /// <summary>"2:33", or "1:02:48" past an hour.</summary>
-    public static string ZaKoliko(TimeSpan za)
-    {
-        if (za < TimeSpan.Zero) za = TimeSpan.Zero;
-        return za.TotalHours >= 1 ? $"{(int)za.TotalHours}:{za.Minutes:00}:{za.Seconds:00}" : $"{za.Minutes}:{za.Seconds:00}";
-    }
     [ObservableProperty] private PrikazDana _prikaz;
     [ObservableProperty] private bool _naprednoOtvoreno;
 
@@ -1075,8 +1058,6 @@ public sealed partial class DanStrana : Strana
         {
             Ostatak.Clear();
             KarticaZadato = null;
-            StudioUpozorenje = null;
-            StudioEmisija = null;
             OnPropertyChanged(nameof(PrikaziOstatak));
             OpisDana = "";
             Stanje = Rec.T("Dan nije složen.");
@@ -1944,8 +1925,6 @@ public sealed partial class DanStrana : Strana
         var s0 = _dan.Stavke.Count > 0 ? _dan.Stavke[^1] : null;
         KrajPrograma = s0?.Pocetak.AddSeconds(s0.Fajl.Trajanje).ToString("HH:mm:ss") ?? "00:00:00";
 
-        OsveziStudio(ostalo, sada);
-
         if (ostalo.FirstOrDefault() is not { } sledeca)
         {
             KarticaZadato = null;
@@ -1957,34 +1936,6 @@ public sealed partial class DanStrana : Strana
         string doKad = za.TotalHours >= 1 ? $"{(int)za.TotalHours}:{za.Minutes:00}:{za.Seconds:00}" : $"{Math.Max(0, za.Minutes):00}:{Math.Max(0, za.Seconds):00}";
         KarticaZadato = sledeca.NazivZadatog ?? Opis(sledeca);
         KarticaZadatoVreme = Rec.T("{0} za {1}", KarticaZadato, doKad);
-    }
-
-    private void OsveziStudio(List<StavkaDana> ostalo, DateTime sada)
-    {
-        // Only for an item still ahead: a day shown but not started keeps its 08:59:45 start in the list all evening.
-        if (ostalo.FirstOrDefault(s => s.Zadato!.Value > sada) is { } prva
-            && (prva.Zadato!.Value - sada).TotalSeconds <= StudioUpozorenjeSekundi)
-        {
-            string naziv = prva.NazivZadatog is { } n ? Rec.T(n) : Opis(prva);
-            StudioUpozorenje = Rec.T("{0} kreće za {1}", naziv, ZaKoliko(prva.Zadato.Value - sada)).ToUpper();
-            StudioUpozorenjeVreme = prva.Zadato.Value.ToString("HH:mm:ss");
-        }
-        else
-        {
-            StudioUpozorenje = null;
-            StudioUpozorenjeVreme = "";
-        }
-
-        if (ostalo.FirstOrDefault(s => s.Vrsta is VrstaStavke.Emisija or VrstaStavke.JinglEmisije && s.Zadato!.Value > sada) is { } emisija)
-        {
-            StudioEmisija = emisija.NazivZadatog is { } n ? Rec.T(n) : Opis(emisija);
-            StudioEmisijaVreme = Rec.T("{0} · za {1}", emisija.Zadato!.Value.ToString("HH:mm"), ZaKoliko(emisija.Zadato.Value - sada));
-        }
-        else
-        {
-            StudioEmisija = null;
-            StudioEmisijaVreme = "";
-        }
     }
 
     private void Otkucaj()
@@ -2037,8 +1988,6 @@ public sealed partial class DanStrana : Strana
         Aktivan = false;
         OpisStanja = "";
         KarticaZadato = null;
-        StudioUpozorenje = null;
-        StudioEmisija = null;
         Ostatak.Clear();
         OnPropertyChanged(nameof(PrikaziOstatak));
         _plejer.ZamenaSledi = null;

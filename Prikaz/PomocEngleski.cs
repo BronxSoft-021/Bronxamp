@@ -82,7 +82,7 @@ public static class PomocEngleski
         ("Settings",
         [
             "To change the skin, open Settings → General → On air appearance. Select Graphite for graphite panels, an amber clock, a segmented spectrum in the top bar and a segmented stereo meter. Select Classic to return to the original appearance. Click Save or OK. Playback continues.",
-            "The Studio view is made to be read from across the room: while the day is on, the list gives way to a big clock, a big countdown to the end of the track, the title and artist, what comes next and the next show. About 3 minutes before the hit, a show or a block a yellow bar appears, for example \"HIT OF THE DAY IN 2:33\". Turn it on with \"Studio view\" on the On air screen or in Settings (On air appearance → Studio); \"Normal view\" brings the list back.",
+            "Studio is the third skin: the same layout and sizes as Graphite, with blue-black panels and an ice-blue clock, digits and spectrum. Choose it in the same place: Settings → General → On air appearance → Studio.",
             "Open Settings with the gear at the bottom left. \"Save\" applies changes and keeps the window open. \"OK\" saves and closes it. \"Cancel\" closes it and discards changes since the last save.",
             "Language: Serbian or English. It changes at once, without restarting the program.",
             "Music folders: \"Add folder\" and \"Remove\"; the files on disk stay. \"Scan again\" reads everything again, and \"Restore removed\" brings back the albums and songs you took out of the library.",

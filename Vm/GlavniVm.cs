@@ -73,10 +73,10 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PrikaziGraphite))]
-    [NotifyPropertyChangedFor(nameof(PrikaziStudio))]
     private Strana? _strana;
 
-    public bool PrikaziGraphite => Strana == Dan && Dan.NaDanu && Podesavanja.GraphiteUEtru;
+    /// <summary>The skinned On air screen (Graphite or Studio: same layout, own palette).</summary>
+    public bool PrikaziGraphite => Strana == Dan && Dan.NaDanu && (Podesavanja.GraphiteUEtru || Podesavanja.StudioUEtru);
 
     public void PodesiIzgledEtar(bool graphite)
     {
@@ -84,16 +84,12 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         OnPropertyChanged(nameof(PrikaziGraphite));
     }
 
-    /// <summary>The Studio look covers the On air page while the day is on: big clock, countdown, next item.</summary>
-    public bool PrikaziStudio => Strana == Dan && Dan.NaDanu && Podesavanja.StudioUEtru;
-
+    /// <summary>Studio is the Graphite layout with its own palette.</summary>
     public void PodesiStudio(bool studio)
     {
-        if (Podesavanja.StudioUEtru == studio) return;
         Podesavanja.StudioUEtru = studio;
         if (studio) Podesavanja.GraphiteUEtru = false;
-        Podesavanja.Sacuvaj();
-        OnPropertyChanged(nameof(PrikaziStudio));
+        IzgledEtar.PrimeniBoje(studio);
         OnPropertyChanged(nameof(PrikaziGraphite));
     }
 
@@ -116,6 +112,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         _ui = ui;
         _emisijeStrana = new EmisijeStrana(NavEmisije);
         Podesavanja = Podesavanja.Ucitaj();
+        IzgledEtar.PrimeniBoje(Podesavanja.StudioUEtru);
         Baza = new Baza(Putanje.Baza);
         Katalog = new Katalog(Baza);
         Skener = new Skener(Baza, Katalog, () => Podesavanja.Normalizuj);
@@ -127,7 +124,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         Dan.Poruka += PrikaziPoruku;
         Dan.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(DanStrana.NaDanu)) { OnPropertyChanged(nameof(PrikaziGraphite)); OnPropertyChanged(nameof(PrikaziStudio)); }
+            if (e.PropertyName == nameof(DanStrana.NaDanu)) OnPropertyChanged(nameof(PrikaziGraphite));
             if (e.PropertyName == nameof(DanStrana.Tab) && Strana == Dan) Aktiviraj(NavProgram[MestoUMeniju(Dan.Tab)]);
         };
         Plejer.Poruka += PrikaziPoruku;

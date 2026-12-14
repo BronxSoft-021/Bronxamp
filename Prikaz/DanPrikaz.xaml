@@ -631,16 +631,13 @@
                 <Button x:Name="DugmeObrisiSve" DockPanel.Dock="Right" Content="Obriši sve" Style="{StaticResource Dugme}" Click="NaObrisiSve"
                         Padding="12,5" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0"
                         ToolTip="Briše sve iz liste (kao u klasičnim plejerima). Dok dan traje, pesma koja svira i odsvirano ostaju." />
-                <Button x:Name="DugmeStudio" DockPanel.Dock="Right" Content="Studio prikaz" Style="{StaticResource Dugme}" Click="NaStudio"
-                        Padding="12,5" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0"
-                        ToolTip="Veliki sat, odbrojavanje i šta sledi, da se vidi i sa udaljenosti. „Običan prikaz“ vraća listu." />
                 <StackPanel>
                     <TextBlock Text="{Binding Stanje}" Foreground="{StaticResource Tekst}" FontSize="14" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding OpisDana}" Foreground="{StaticResource Mutan}" FontSize="12.5" Margin="0,2,0,0"
                                Visibility="{Binding OpisDana, Converter={StaticResource Ima}}" />
                 </StackPanel>
             </DockPanel>
-            <Border Grid.Row="2" Background="#141618" BorderBrush="{StaticResource GraphiteLinija}" BorderThickness="1"
+            <Border Grid.Row="2" Background="#141618" BorderBrush="{DynamicResource GraphiteLinija}" BorderThickness="1"
                     IsHitTestVisible="False" Visibility="{Binding Path=(p:IzgledEtar.Graphite), RelativeSource={RelativeSource Self}, Converter={StaticResource BoolUVidljivost}}" />
             <ListView x:Name="ListaDana" Grid.Row="2" Style="{StaticResource ListaKolona}" ItemsSource="{Binding Stavke}" ItemContainerStyle="{StaticResource RedDana}" SelectionMode="Extended"
                       AllowDrop="True" PreviewMouseLeftButtonDown="NaPocetakPrevlacenja" PreviewMouseMove="NaPrevlacenje" Drop="NaSpustanje"

@@ -22,8 +22,8 @@
             <Setter Property="Background" Value="{StaticResource LcdTrake}" />
             <Style.Triggers>
                 <Trigger Property="p:IzgledEtar.Graphite" Value="True">
-                    <Setter Property="Background" Value="{StaticResource GraphiteLcd}" />
-                    <Setter Property="BorderBrush" Value="{StaticResource GraphiteLinija}" />
+                    <Setter Property="Background" Value="{DynamicResource GraphiteLcd}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource GraphiteLinija}" />
                     <Setter Property="BorderThickness" Value="1" />
                 </Trigger>
             </Style.Triggers>
@@ -31,7 +31,7 @@
         <Style x:Key="LcdGornjeTrake" TargetType="p:LcdTekst">
             <Style.Triggers>
                 <Trigger Property="p:IzgledEtar.Graphite" Value="True">
-                    <Setter Property="Boja" Value="{StaticResource GraphiteJantar}" />
+                    <Setter Property="Boja" Value="{DynamicResource GraphiteJantar}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -173,7 +173,7 @@
                 <Setter Property="Background" Value="{StaticResource Pozadina}" />
                 <Style.Triggers>
                     <Trigger Property="p:IzgledEtar.Graphite" Value="True">
-                        <Setter Property="Background" Value="{StaticResource GraphitePozadina}" />
+                        <Setter Property="Background" Value="{DynamicResource GraphitePozadina}" />
                     </Trigger>
                 </Style.Triggers>
             </Style>
@@ -217,7 +217,7 @@
                     <Style.Triggers>
                         <Trigger Property="p:IzgledEtar.Graphite" Value="True">
                             <Setter Property="CornerRadius" Value="6" />
-                            <Setter Property="BorderBrush" Value="{StaticResource GraphiteLinija}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource GraphiteLinija}" />
                         </Trigger>
                     </Style.Triggers>
                 </Style>
@@ -238,7 +238,7 @@
                     <ColumnDefinition Width="2*" />
                 </Grid.ColumnDefinitions>
 
-                <Border x:Name="GraphiteGornjaPodloga" Grid.ColumnSpan="5" Background="{StaticResource GraphitePanel}" IsHitTestVisible="False"
+                <Border x:Name="GraphiteGornjaPodloga" Grid.ColumnSpan="5" Background="{DynamicResource GraphitePanel}" IsHitTestVisible="False"
                         Visibility="{Binding Path=(p:IzgledEtar.Graphite), RelativeSource={RelativeSource Self}, Converter={StaticResource BoolUVidljivost}}" />
 
                 <Border x:Name="PodlogaSata" Style="{StaticResource PodlogaLcdGornjeTrake}" CornerRadius="8" Padding="12,5" VerticalAlignment="Center" Margin="10,0" MinWidth="158">
@@ -274,8 +274,8 @@
                                             <Setter Property="VerticalAlignment" Value="Bottom" />
                                             <Setter Property="Opacity" Value="0.85" />
                                             <Setter Property="Segmentni" Value="True" />
-                                            <Setter Property="Boja" Value="#BD7622" />
-                                            <Setter Property="BojaVrha" Value="{StaticResource GraphiteJantar}" />
+                                            <Setter Property="Boja" Value="{DynamicResource GraphiteSpektar}" />
+                                            <Setter Property="BojaVrha" Value="{DynamicResource GraphiteJantar}" />
                                         </Trigger>
                                     </Style.Triggers>
                                 </Style>
@@ -324,7 +324,7 @@
                                 <Style TargetType="p:TrakaNapretka">
                                     <Style.Triggers>
                                         <Trigger Property="p:IzgledEtar.Graphite" Value="True">
-                                            <Setter Property="BojaPopune" Value="{StaticResource GraphiteJantar}" />
+                                            <Setter Property="BojaPopune" Value="{DynamicResource GraphiteJantar}" />
                                         </Trigger>
                                     </Style.Triggers>
                                 </Style>
@@ -614,10 +614,6 @@
                     </p:Udubljenje>
                 </DockPanel>
             </Border>
-
-            <!-- Studio look: covers the On air page and the right panel while the day is on -->
-            <p:StudioPrikaz x:Name="Studio" Grid.Column="1" Grid.ColumnSpan="2"
-                            Visibility="{Binding PrikaziStudio, Converter={StaticResource BoolUVidljivost}}" />
         </Grid>
 
         <!-- ===== The song picked in the list, or the one playing ===== -->
@@ -674,7 +670,7 @@
                                 <Style.Triggers>
                                     <Trigger Property="p:IzgledEtar.Graphite" Value="True">
                                         <Setter Property="Segmentni" Value="True" />
-                                        <Setter Property="Boja" Value="{StaticResource GraphiteJantar}" />
+                                        <Setter Property="Boja" Value="{DynamicResource GraphiteJantar}" />
                                     </Trigger>
                                 </Style.Triggers>
                             </Style>

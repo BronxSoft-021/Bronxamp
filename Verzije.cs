@@ -37,12 +37,14 @@ public static class Verzije
     [
         new Verzija("", "14. 12. 2026.",
         [
-            new("Studio prikaz ekrana U etru: veliki sat, veliko odbrojavanje do kraja pesme, šta sledi i sledeća emisija, a oko 3 minuta pre hita ili emisije žuto upozorenje. Uključuje se dugmetom „Studio prikaz“ ili u Podešavanjima.",
-                "Studio view of the On air screen: a big clock, a big countdown to the end of the track, what comes next and the next show, plus a yellow warning about 3 minutes before the hit or a show. Turn it on with \"Studio view\" or in Settings."),
+            new("Studio izgled ekrana U etru: isti raspored i iste veličine kao Graphite, sa plavo-crnim panelima i ledeno plavim satom, brojevima i spektrom. Bira se u Podešavanjima (Izgled ekrana U etru → Studio).",
+                "Studio look of the On air screen: the same layout and sizes as Graphite, with blue-black panels and an ice-blue clock, digits and spectrum. Choose it in Settings (On air appearance → Studio)."),
             new("Graphite izgled ekrana U etru: grafitni paneli, jantarni sat i brojevi, segmentni spektar u gornjoj traci i segmentni stereo metar. Bira se u Podešavanjima (Izgled ekrana U etru → Graphite).",
                 "Graphite look of the On air screen: graphite panels, an amber clock and digits, a segmented spectrum in the top bar and a segmented stereo meter. Choose it in Settings (On air appearance → Graphite)."),
         ],
         [
+            new("Studio više nije poseban, veći ekran preko liste dana. Sada je koža kao Classic i Graphite: menja samo boje i površine, a raspored i veličine ostaju isti.",
+                "Studio is no longer a separate, larger screen over the day list. It is now a skin like Classic and Graphite: only colors and surfaces change, the layout and sizes stay the same."),
             new("Studio prikaz je zbijeniji i ne zauzima ceo ekran. Upozorenje „… kreće za“ i sledeća emisija prikazuju samo ono što tek dolazi, pa učitan a nepokrenut dan uveče više ne piše „Početak programa kreće za 0:00“.",
                 "The Studio view is more compact and no longer fills the whole screen. The \"… in\" warning and the next show only show what is still ahead, so a loaded but unstarted day no longer says \"Start of programme in 0:00\" in the evening."),
         ]),

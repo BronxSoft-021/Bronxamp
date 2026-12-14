@@ -6,6 +6,8 @@
     <SolidColorBrush x:Key="GraphiteLinija" Color="#51565D" />
     <SolidColorBrush x:Key="GraphiteJantar" Color="#FFB642" />
     <SolidColorBrush x:Key="GraphiteLcd" Color="#111315" />
+    <SolidColorBrush x:Key="GraphiteLcdPregled" Color="#121416" />
+    <SolidColorBrush x:Key="GraphiteSpektar" Color="#BD7622" />
     <LinearGradientBrush x:Key="GraphitePanel" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#34383E" Offset="0" />
         <GradientStop Color="#24272C" Offset="0.35" />
@@ -733,17 +735,17 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="Okvir" Background="{StaticResource GraphiteDugme}"
-                                    BorderBrush="{StaticResource GraphiteLinija}" BorderThickness="1" CornerRadius="5">
+                            <Border x:Name="Okvir" Background="{DynamicResource GraphiteDugme}"
+                                    BorderBrush="{DynamicResource GraphiteLinija}" BorderThickness="1" CornerRadius="5">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Okvir" Property="BorderBrush" Value="{StaticResource GraphiteJantar}" />
+                                    <Setter TargetName="Okvir" Property="BorderBrush" Value="{DynamicResource GraphiteJantar}" />
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
                                     <Setter TargetName="Okvir" Property="Background" Value="#232528" />
-                                    <Setter Property="Foreground" Value="{StaticResource GraphiteJantar}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource GraphiteJantar}" />
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
                                     <Setter TargetName="Okvir" Property="Opacity" Value="0.45" />
@@ -761,8 +763,8 @@
         <Setter Property="BorderBrush" Value="{StaticResource Linija}" />
         <Style.Triggers>
             <Trigger Property="p:IzgledEtar.Graphite" Value="True">
-                <Setter Property="Background" Value="{StaticResource GraphitePanel}" />
-                <Setter Property="BorderBrush" Value="{StaticResource GraphiteLinija}" />
+                <Setter Property="Background" Value="{DynamicResource GraphitePanel}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource GraphiteLinija}" />
             </Trigger>
         </Style.Triggers>
     </Style>
