@@ -18,6 +18,30 @@
         <p:JednakoUBool x:Key="Jednako" />
         <BooleanToVisibilityConverter x:Key="BoolUVidljivost" />
 
+        <Style x:Key="PodlogaLcdGornjeTrake" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource LcdTrake}" />
+            <Style.Triggers>
+                <Trigger Property="p:IzgledEtar.Graphite" Value="True">
+                    <Setter Property="Background" Value="{StaticResource GraphiteLcd}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource GraphiteLinija}" />
+                    <Setter Property="BorderThickness" Value="1" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="LcdGornjeTrake" TargetType="p:LcdTekst">
+            <Style.Triggers>
+                <Trigger Property="p:IzgledEtar.Graphite" Value="True">
+                    <Setter Property="Boja" Value="{StaticResource GraphiteJantar}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="LcdProteklo" TargetType="p:LcdTekst" BasedOn="{StaticResource LcdGornjeTrake}">
+            <Setter Property="Boja" Value="#F0A23B" />
+        </Style>
+        <Style x:Key="LcdPreostalo" TargetType="p:LcdTekst" BasedOn="{StaticResource LcdGornjeTrake}">
+            <Setter Property="Boja" Value="#FFD27A" />
+        </Style>
+
         <DataTemplate DataType="{x:Type vm:ZidStrana}">
             <p:ZidPrikaz />
         </DataTemplate>
@@ -143,7 +167,17 @@
         </TaskbarItemInfo>
     </Window.TaskbarItemInfo>
 
-    <Grid x:Name="Koren" Background="{StaticResource Pozadina}">
+    <Grid x:Name="Koren" p:IzgledEtar.Graphite="{Binding PrikaziGraphite}">
+        <Grid.Style>
+            <Style TargetType="Grid">
+                <Setter Property="Background" Value="{StaticResource Pozadina}" />
+                <Style.Triggers>
+                    <Trigger Property="p:IzgledEtar.Graphite" Value="True">
+                        <Setter Property="Background" Value="{StaticResource GraphitePozadina}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+        </Grid.Style>
         <Grid.RowDefinitions>
             <RowDefinition Height="28" />
             <RowDefinition Height="104" />
@@ -174,8 +208,20 @@
         </Grid>
 
         <!-- ===== Clock, on air, next: one bar, tinted by the cover ===== -->
-        <Border x:Name="GornjaTraka" Grid.Row="1" Margin="12,9,12,9" CornerRadius="12" ClipToBounds="True"
-                BorderBrush="#26FFFFFF" BorderThickness="1" MouseLeftButtonDown="NaPrevlacenjeProzora">
+        <Border x:Name="GornjaTraka" Grid.Row="1" Margin="12,9,12,9" ClipToBounds="True"
+                BorderThickness="1" MouseLeftButtonDown="NaPrevlacenjeProzora">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="CornerRadius" Value="12" />
+                    <Setter Property="BorderBrush" Value="#26FFFFFF" />
+                    <Style.Triggers>
+                        <Trigger Property="p:IzgledEtar.Graphite" Value="True">
+                            <Setter Property="CornerRadius" Value="6" />
+                            <Setter Property="BorderBrush" Value="{StaticResource GraphiteLinija}" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <Border.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                     <GradientStop x:Name="BojaLevo" Offset="0" Color="#2A262E" />
@@ -192,10 +238,13 @@
                     <ColumnDefinition Width="2*" />
                 </Grid.ColumnDefinitions>
 
-                <Border x:Name="PodlogaSata" Background="{StaticResource LcdTrake}" CornerRadius="8" Padding="12,5" VerticalAlignment="Center" Margin="10,0" MinWidth="158">
+                <Border x:Name="GraphiteGornjaPodloga" Grid.ColumnSpan="5" Background="{StaticResource GraphitePanel}" IsHitTestVisible="False"
+                        Visibility="{Binding Path=(p:IzgledEtar.Graphite), RelativeSource={RelativeSource Self}, Converter={StaticResource BoolUVidljivost}}" />
+
+                <Border x:Name="PodlogaSata" Style="{StaticResource PodlogaLcdGornjeTrake}" CornerRadius="8" Padding="12,5" VerticalAlignment="Center" Margin="10,0" MinWidth="158">
                     <StackPanel>
-                        <p:LcdTekst Tekst="{Binding Plejer.SatTekst}" Velicina="24" HorizontalAlignment="Center" />
-                        <p:LcdTekst Tekst="{Binding Plejer.PreostaloTekst}" Velicina="17" HorizontalAlignment="Center" Margin="0,4,0,0" ToolTip="Koliko još traje" />
+                        <p:LcdTekst x:Name="SatGornjeTrake" Style="{StaticResource LcdGornjeTrake}" Tekst="{Binding Plejer.SatTekst}" Velicina="24" HorizontalAlignment="Center" />
+                        <p:LcdTekst Style="{StaticResource LcdGornjeTrake}" Tekst="{Binding Plejer.PreostaloTekst}" Velicina="17" HorizontalAlignment="Center" Margin="0,4,0,0" ToolTip="Koliko još traje" />
                     </StackPanel>
                 </Border>
 
@@ -208,15 +257,45 @@
                             <RowDefinition Height="12" />
                         </Grid.RowDefinitions>
 
-                        <p:Prah Grid.RowSpan="2" Aktivan="{Binding Plejer.Svira}" Opacity="0.6" />
+                        <p:Prah x:Name="PrahGornjeTrake" Grid.RowSpan="2" Aktivan="{Binding Plejer.Svira}" Opacity="0.6"
+                                Visibility="{Binding Path=(p:IzgledEtar.Graphite), RelativeSource={RelativeSource Self}, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
 
                         <!-- spektar po hercima (20 Hz - 20 kHz, tercama), preko cele trake iza naslova;
                              oznake frekvencija samo dok svira, da prazna traka ne liči na pokvaren lenjir -->
-                        <p:Spektar x:Name="SpektarTrake" Margin="8,6,8,0" Opacity="0.55" BrojStubica="31" Oznake="{Binding Plejer.Svira}"
-                                   Aktivan="{Binding Plejer.Svira}" Boja="#3FAF6D" BojaVrha="#E8B33A" />
+                        <p:Spektar x:Name="SpektarTrake" Margin="8,6,8,0" BrojStubica="31" Oznake="{Binding Plejer.Svira}" Aktivan="{Binding Plejer.Svira}">
+                            <p:Spektar.Style>
+                                <Style TargetType="p:Spektar">
+                                    <Setter Property="Opacity" Value="0.55" />
+                                    <Setter Property="Boja" Value="#3FAF6D" />
+                                    <Setter Property="BojaVrha" Value="#E8B33A" />
+                                    <Style.Triggers>
+                                        <Trigger Property="p:IzgledEtar.Graphite" Value="True">
+                                            <Setter Property="Height" Value="27" />
+                                            <Setter Property="VerticalAlignment" Value="Bottom" />
+                                            <Setter Property="Opacity" Value="0.85" />
+                                            <Setter Property="Segmentni" Value="True" />
+                                            <Setter Property="Boja" Value="#BD7622" />
+                                            <Setter Property="BojaVrha" Value="{StaticResource GraphiteJantar}" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </p:Spektar.Style>
+                        </p:Spektar>
 
                         <!-- naslov i izvođač tačno po sredini, sa senkom da se čitaju preko spektra -->
-                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="112,0,112,4">
+                        <StackPanel HorizontalAlignment="Center">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="VerticalAlignment" Value="Center" />
+                                    <Setter Property="Margin" Value="112,0,112,4" />
+                                    <Style.Triggers>
+                                        <Trigger Property="p:IzgledEtar.Graphite" Value="True">
+                                            <Setter Property="VerticalAlignment" Value="Top" />
+                                            <Setter Property="Margin" Value="112,6,112,0" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
                             <StackPanel.Effect>
                                 <DropShadowEffect BlurRadius="8" ShadowDepth="0" Color="Black" Opacity="0.9" />
                             </StackPanel.Effect>
@@ -230,17 +309,27 @@
 
                         <!-- proteklo levo, preostalo desno, na LCD podlozi -->
                         <Border HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,4"
-                                x:Name="PodlogaProteklo" Background="{StaticResource LcdTrake}" CornerRadius="5" Padding="8,4" ToolTip="Proteklo">
-                            <p:LcdTekst Tekst="{Binding Plejer.VremeTekst}" Velicina="20" Boja="#F0A23B" />
+                                x:Name="PodlogaProteklo" Style="{StaticResource PodlogaLcdGornjeTrake}" CornerRadius="5" Padding="8,4" ToolTip="Proteklo">
+                            <p:LcdTekst Style="{StaticResource LcdProteklo}" Tekst="{Binding Plejer.VremeTekst}" Velicina="20" />
                         </Border>
                         <Border HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,4"
-                                x:Name="PodlogaPreostalo" Background="{StaticResource LcdTrake}" CornerRadius="5" Padding="8,4" ToolTip="Preostalo">
-                            <p:LcdTekst Tekst="{Binding Plejer.PreostaloTekst}" Velicina="20" Boja="#FFD27A" />
+                                x:Name="PodlogaPreostalo" Style="{StaticResource PodlogaLcdGornjeTrake}" CornerRadius="5" Padding="8,4" ToolTip="Preostalo">
+                            <p:LcdTekst Style="{StaticResource LcdPreostalo}" Tekst="{Binding Plejer.PreostaloTekst}" Velicina="20" />
                         </Border>
 
                         <p:TrakaNapretka Grid.Row="1" x:Name="Napredak" Height="10" VisinaLinije="4" VerticalAlignment="Center"
                                          Margin="8,0,8,0" Odnos="{Binding Plejer.Odnos}" SamoDesniKlik="{Binding Dan.Aktivan}"
-                                         ToolTip="Desni klik: skoči na to mesto u pesmi" />
+                                         ToolTip="Desni klik: skoči na to mesto u pesmi">
+                            <p:TrakaNapretka.Style>
+                                <Style TargetType="p:TrakaNapretka">
+                                    <Style.Triggers>
+                                        <Trigger Property="p:IzgledEtar.Graphite" Value="True">
+                                            <Setter Property="BojaPopune" Value="{StaticResource GraphiteJantar}" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </p:TrakaNapretka.Style>
+                        </p:TrakaNapretka>
                     </Grid>
                 </Border>
 
@@ -276,7 +365,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- ===== Left menu ===== -->
-            <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Linija}" BorderThickness="0,0,1,0">
+            <Border Style="{StaticResource PanelUEtru}" BorderThickness="0,0,1,0">
                 <DockPanel x:Name="BocniMeni" Margin="18,12,18,12">
                     <Button x:Name="DugmeMenija" DockPanel.Dock="Top" Style="{StaticResource DugmeGlavno}" Click="NaPromenuMenija"
                             Height="34" Padding="4,0" FontWeight="SemiBold" Margin="0,0,0,10">
@@ -422,7 +511,7 @@
             </Grid>
 
             <!-- ===== Right panel ===== -->
-            <Border x:Name="PanelReda" Grid.Column="2" ClipToBounds="True" Background="{StaticResource Panel}" BorderBrush="{StaticResource Linija}" BorderThickness="1,0,0,0">
+            <Border x:Name="PanelReda" Grid.Column="2" ClipToBounds="True" Style="{StaticResource PanelUEtru}" BorderThickness="1,0,0,0">
                 <DockPanel Margin="18,22,18,18">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <TextBlock x:Name="NaslovReda" Text="{Binding Plejer.SlediNaslov}" Style="{StaticResource NaslovSekcije}"
@@ -495,7 +584,7 @@
             </Border>
 
             <!-- During a day the next song is up top already, so this side shows the day ahead -->
-            <Border x:Name="OstatakDana" Grid.Column="2" ClipToBounds="True" Background="{StaticResource Panel}" BorderBrush="{StaticResource Linija}" BorderThickness="1,0,0,0"
+            <Border x:Name="OstatakDana" Grid.Column="2" ClipToBounds="True" Style="{StaticResource PanelUEtru}" BorderThickness="1,0,0,0"
                     Visibility="{Binding Dan.PrikaziOstatak, Converter={StaticResource BoolUVidljivost}}">
                 <DockPanel Margin="18,22,18,18">
                     <TextBlock DockPanel.Dock="Top" Text="OSTATAK DANA" Style="{StaticResource NaslovSekcije}" Margin="0,0,0,10" />
@@ -525,6 +614,10 @@
                     </p:Udubljenje>
                 </DockPanel>
             </Border>
+
+            <!-- Studio look: covers the On air page and the right panel while the day is on -->
+            <p:StudioPrikaz x:Name="Studio" Grid.Column="1" Grid.ColumnSpan="2"
+                            Visibility="{Binding PrikaziStudio, Converter={StaticResource BoolUVidljivost}}" />
         </Grid>
 
         <!-- ===== The song picked in the list, or the one playing ===== -->
@@ -550,7 +643,7 @@
         </Border>
 
         <!-- ===== Buttons, totals, volume ===== -->
-        <Border Grid.Row="4" Background="{StaticResource Panel}" Padding="12,2,12,6">
+        <Border Grid.Row="4" Style="{StaticResource PanelUEtru}" Padding="12,2,12,6">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                     <Button x:Name="DugmePusti" Style="{StaticResource DugmeDole}" Content="&#xE768;" Command="{Binding Plejer.PustiCommand}" ToolTip="Pusti" />
@@ -575,7 +668,18 @@
                     <p:NivoMetar x:Name="Nivo" Grid.Column="1" Height="20" VerticalAlignment="Center"
                                  Aktivan="{Binding Plejer.Svira}"
                                  BojaUpozorenja="{StaticResource Upozorenje}"
-                                 ToolTip="Nivo zvuka: zeleno do −3 dB, blagi prelaz u crveno od −3 do 0 dB" />
+                                 ToolTip="Nivo zvuka: crveno od −3 do 0 dB">
+                        <p:NivoMetar.Style>
+                            <Style TargetType="p:NivoMetar">
+                                <Style.Triggers>
+                                    <Trigger Property="p:IzgledEtar.Graphite" Value="True">
+                                        <Setter Property="Segmentni" Value="True" />
+                                        <Setter Property="Boja" Value="{StaticResource GraphiteJantar}" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </p:NivoMetar.Style>
+                    </p:NivoMetar>
                 </Grid>
             </DockPanel>
         </Border>

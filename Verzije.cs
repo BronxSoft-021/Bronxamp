@@ -35,6 +35,12 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new Verzija("", "14. 12. 2026.",
+        [
+            new("Studio prikaz ekrana U etru: veliki sat, veliko odbrojavanje do kraja pesme, šta sledi i sledeća emisija, a oko 3 minuta pre hita ili emisije žuto upozorenje. Uključuje se dugmetom „Studio prikaz“ ili u Podešavanjima.",
+                "Studio view of the On air screen: a big clock, a big countdown to the end of the track, what comes next and the next show, plus a yellow warning about 3 minutes before the hit or a show. Turn it on with \"Studio view\" or in Settings."),
+        ],
+        []),
         new("", "14. 12. 2026.",
         [],
         [

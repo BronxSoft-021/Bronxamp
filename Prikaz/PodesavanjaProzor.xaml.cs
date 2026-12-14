@@ -37,6 +37,7 @@ public partial class PodesavanjaProzor : Window
         SourceInitialized += (_, _) => Sistem.ProzorStil.ZaobljeneIvice(this);
 
         var p = _vm.Podesavanja;
+        IzgledUEtru.SelectedIndex = p.StudioUEtru ? 2 : p.GraphiteUEtru ? 1 : 0;
         IcalAdresa.Password = _sacuvanaIcalAdresa = GoogleIcal.UcitajAdresu();
         TestKalendara.IsEnabled = _sacuvanaIcalAdresa.Length > 0;
         Closed += (_, _) => _testKalendara?.Cancel();
@@ -462,6 +463,8 @@ public partial class PodesavanjaProzor : Window
 
         if (!string.Equals(p.FolderJinglovi, PutanjaJinglova.Text, StringComparison.OrdinalIgnoreCase))
             _vm.Dan.PostaviFolderJinglovi(PutanjaJinglova.Text);
+        _vm.PodesiIzgledEtar(IzgledUEtru.SelectedItem is ComboBoxItem { Tag: "Graphite" });
+        _vm.PodesiStudio(IzgledUEtru.SelectedItem is ComboBoxItem { Tag: "Studio" });
         p.Sacuvaj();
         _vm.Plejer.PripremiSledecu();
         return true;

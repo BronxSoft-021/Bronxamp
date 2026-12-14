@@ -192,6 +192,8 @@ public partial class DanPrikaz : UserControl
 
     private void NaObrisiSve(object sender, RoutedEventArgs e) => Strana?.UkloniSve();
 
+    private void NaStudio(object sender, RoutedEventArgs e) => App.Vm.PodesiStudio(true);
+
     private void DodajJingl(DanStrana strana, DanRed posle)
     {
         var izbor = new IzborJingla(strana.SviJinglovi) { Owner = Window.GetWindow(this) };

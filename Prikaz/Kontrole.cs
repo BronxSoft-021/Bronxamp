@@ -29,6 +29,15 @@ public sealed class Spektar : FrameworkElement
     public static readonly DependencyProperty OznakeProperty = DependencyProperty.Register(
         nameof(Oznake), typeof(bool), typeof(Spektar), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty SegmentniProperty = DependencyProperty.Register(
+        nameof(Segmentni), typeof(bool), typeof(Spektar), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public bool Segmentni
+    {
+        get => (bool)GetValue(SegmentniProperty);
+        set => SetValue(SegmentniProperty, value);
+    }
+
     /// <summary>The bars cover 20 Hz to 20 kHz on a logarithmic scale, as hearing does (31 bars = one third of an octave each).</summary>
     public const double NajnizaHz = 20, NajvisaHz = 20000;
 
@@ -158,6 +167,11 @@ public sealed class Spektar : FrameworkElement
         if (visina <= 0) return;
         if (Oznake) CrtajOznake(dc, visina);
         double stubic = Math.Max(1, sirina * 0.62);
+        if (Segmentni)
+        {
+            CrtajSegmente(dc, n, sirina, visina, stubic);
+            return;
+        }
         double zaobljenje = Math.Min(stubic / 2, 1.6);
 
         // Taller bars run into the hot colour, so the spectrum itself has a few shades (not the text colour).
@@ -190,6 +204,28 @@ public sealed class Spektar : FrameworkElement
             {
                 double hv = Math.Max(2, _vrhovi[i] * visina);
                 dc.DrawRoundedRectangle(kapica, null, new Rect(i * sirina, visina - hv - 2, stubic, 2), 1, 1);
+            }
+        }
+    }
+
+    private static readonly Brush UgasenSpektar = Zamrzni(new SolidColorBrush(Color.FromArgb(65, 170, 121, 63)));
+
+    private void CrtajSegmente(DrawingContext dc, int brojStubica, double korak, double visina, double sirina)
+    {
+        const int brojSegmenata = 6;
+        double visinaReda = visina / brojSegmenata;
+        double visinaSegmenta = visinaReda * 0.7;
+        var vrh = BojaVrha ?? Boja;
+
+        for (int i = 0; i < brojStubica; i++)
+        {
+            int popuna = i < _stubici.Length ? (int)Math.Ceiling(_stubici[i] * brojSegmenata) : 0;
+            int kapica = i < _vrhovi.Length ? (int)Math.Ceiling(_vrhovi[i] * brojSegmenata) - 1 : -1;
+            for (int j = 0; j < brojSegmenata; j++)
+            {
+                var boja = j == kapica ? vrh : j < popuna ? Boja : UgasenSpektar;
+                double y = visina - (j + 1) * visinaReda;
+                dc.DrawRectangle(boja, null, new Rect(i * korak, y, sirina, visinaSegmenta));
             }
         }
     }
@@ -347,6 +383,19 @@ public sealed class NivoMetar : FrameworkElement
         nameof(BojaCrvena), typeof(Brush), typeof(NivoMetar),
         new FrameworkPropertyMetadata(Kist("#E2504E"), FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty SegmentniProperty = DependencyProperty.Register(
+        nameof(Segmentni), typeof(bool), typeof(NivoMetar),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public bool Segmentni
+    {
+        get => (bool)GetValue(SegmentniProperty);
+        set => SetValue(SegmentniProperty, value);
+    }
+
+    private static readonly Brush UgasenSegment = Kist("#37332D");
+    private static readonly Brush UgasenCrveniSegment = Kist("#522626");
+
     private static Brush Kist(string hex)
     {
         var kist = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
@@ -491,6 +540,25 @@ public sealed class NivoMetar : FrameworkElement
         double razmak = Math.Max(2, visina * 0.12);
         double red = (visina - razmak) / 2;
         var (od, kraj) = CrvenaZona();
+        if (Segmentni)
+        {
+            int broj = Math.Clamp((int)(sirina / 6), 2, 56);
+            double korak = sirina / broj;
+            for (int k = 0; k < 2; k++)
+            {
+                int vrhSegment = Math.Clamp((int)Math.Ceiling(_vrh[k] * broj) - 1, -1, broj - 1);
+                for (int i = 0; i < broj; i++)
+                {
+                    double prag = (i + 0.5) / broj;
+                    bool crveno = (i + 1.0) / broj > od;
+                    Brush boja = _nivo[k] >= prag || i == vrhSegment
+                        ? crveno ? BojaCrvena : Boja
+                        : crveno ? UgasenCrveniSegment : UgasenSegment;
+                    dc.DrawRectangle(boja, null, new Rect(i * korak, k * (red + razmak), korak - 1, red));
+                }
+            }
+            return;
+        }
         var podloga = new SolidColorBrush(Color.FromArgb(34, 255, 255, 255));
         var zona = new SolidColorBrush(Color.FromArgb(40, BojaKiste(BojaCrvena).R, BojaKiste(BojaCrvena).G, BojaKiste(BojaCrvena).B));
         var vrhBoja = new SolidColorBrush(Color.FromArgb(210, 255, 255, 255));
@@ -541,6 +609,16 @@ public sealed class TrakaNapretka : FrameworkElement
     private static readonly Brush Pozadina = Zamrzni(new SolidColorBrush(Color.FromRgb(0x2A, 0x2A, 0x33)));
     private static readonly Brush Popuna = Zamrzni(new SolidColorBrush(Color.FromRgb(0xE8, 0x76, 0x3A)));
 
+    public static readonly DependencyProperty BojaPopuneProperty = DependencyProperty.Register(
+        nameof(BojaPopune), typeof(Brush), typeof(TrakaNapretka),
+        new FrameworkPropertyMetadata(Popuna, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public Brush BojaPopune
+    {
+        get => (Brush)GetValue(BojaPopuneProperty);
+        set => SetValue(BojaPopuneProperty, value);
+    }
+
     private double? _prevlacenje;
 
     public event Action<double>? Premotano;
@@ -588,7 +666,7 @@ public sealed class TrakaNapretka : FrameworkElement
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, ActualWidth, ActualHeight));
         dc.DrawRectangle(Pozadina, null, new Rect(0, y, ActualWidth, VisinaLinije));
         double odnos = Math.Clamp(_prevlacenje ?? Odnos, 0, 1);
-        dc.DrawRectangle(Popuna, null, new Rect(0, y, ActualWidth * odnos, VisinaLinije));
+        dc.DrawRectangle(BojaPopune, null, new Rect(0, y, ActualWidth * odnos, VisinaLinije));
     }
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
@@ -623,6 +701,17 @@ public sealed class LcdTekst : Grid
     public static readonly DependencyProperty TekstProperty = DependencyProperty.Register(
         nameof(Tekst), typeof(string), typeof(LcdTekst), new PropertyMetadata("", (d, e) => ((LcdTekst)d).Osvezi()));
 
+    public static readonly DependencyProperty VelicinaProperty = DependencyProperty.Register(
+        nameof(Velicina), typeof(double), typeof(LcdTekst), new PropertyMetadata(40d, PromeniStil));
+
+    public static readonly DependencyProperty BojaProperty = DependencyProperty.Register(
+        nameof(Boja), typeof(Brush), typeof(LcdTekst), new PropertyMetadata(null, PromeniStil));
+
+    private static void PromeniStil(DependencyObject objekat, DependencyPropertyChangedEventArgs _)
+    {
+        if (objekat is LcdTekst { IsLoaded: true } tekst) tekst.Stil();
+    }
+
     private readonly TextBlock _duh = new();
     private readonly TextBlock _cifre = new();
 
@@ -639,9 +728,18 @@ public sealed class LcdTekst : Grid
         set => SetValue(TekstProperty, value);
     }
 
-    public double Velicina { get; set; } = 40;
+    public double Velicina
+    {
+        get => (double)GetValue(VelicinaProperty);
+        set => SetValue(VelicinaProperty, value);
+    }
+
     public bool Bold { get; set; } = true;
-    public Brush? Boja { get; set; }
+    public Brush? Boja
+    {
+        get => (Brush?)GetValue(BojaProperty);
+        set => SetValue(BojaProperty, value);
+    }
 
     private void Stil()
     {

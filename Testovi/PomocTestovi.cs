@@ -41,6 +41,7 @@ public static class PomocTestovi
         try
         {
             Rec.Jezik = "sr";
+            Tvrdi(PomocProzor.Pronadji("graphite").Any(r => r.Odlomak.Contains("Izgled ekrana U etru")), "pomoć za skin");
             foreach (var upit in new[] { "ne cujem slusalice", "не чујем слушалице" })
                 Tvrdi(PomocProzor.Pronadji(upit).Any(r => r.Odlomak.StartsWith("Ne čujem slušalice")), upit);
             Tvrdi(PomocProzor.Pronadji("ubaci pre izabranog").Any(r => r.Odlomak.Contains("Ubaci pre izabranog")), "ručno ubacivanje");
@@ -49,6 +50,7 @@ public static class PomocTestovi
             Tvrdi(PomocProzor.Pronadji("dodaj album").Any(r => r.Odlomak.Contains("dugmad na vrhu")), "pomoć za dodavanje foldera");
             Tvrdi(PomocProzor.Pronadji("jingl emisije").Any(r => r.Odlomak.Contains("buduće epizode")), "pomoć za džinglove emisija");
             Rec.Jezik = "en";
+            Tvrdi(PomocProzor.Pronadji("graphite").Any(r => r.Odlomak.Contains("On air appearance")), "English help for the skin");
             Tvrdi(PomocProzor.Pronadji("Google Calendar will not load").Any(r => r.Odlomak.StartsWith("Google Calendar will not load")), "engleski upit");
             Tvrdi(PomocProzor.Pronadji("check files").Any(r => r.Odlomak.Contains("the day stays stopped")), "English help for the file check");
             Tvrdi(PomocProzor.Pronadji("gap").Any(r => r.Odlomak.Contains("waits for its set time")), "English help for filling a gap manually");

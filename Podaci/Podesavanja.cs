@@ -41,6 +41,9 @@ public sealed class Podesavanja
 
     /// <summary>"sr" or "en". The key of the text, not the text itself: see <see cref="Prikaz.Rec"/>.</summary>
     public string Jezik { get; set; } = "sr";
+    public bool GraphiteUEtru { get; set; }
+    /// <summary>Studio look of the On air screen: big clock, big countdown, no list.</summary>
+    public bool StudioUEtru { get; set; }
 
     /// <summary>Limiter on the mixer: keeps peaks below full scale so the stream cannot clip.</summary>
     public bool Limiter { get; set; }

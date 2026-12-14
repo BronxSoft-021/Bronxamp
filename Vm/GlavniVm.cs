@@ -71,7 +71,31 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
     public ObservableCollection<NavStavka> PiluleStatistike { get; } = [];
     public ObservableCollection<NavStavka> NavEmisije { get; } = [];
 
-    [ObservableProperty] private Strana? _strana;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PrikaziGraphite))]
+    [NotifyPropertyChangedFor(nameof(PrikaziStudio))]
+    private Strana? _strana;
+
+    public bool PrikaziGraphite => Strana == Dan && Dan.NaDanu && Podesavanja.GraphiteUEtru;
+
+    public void PodesiIzgledEtar(bool graphite)
+    {
+        Podesavanja.GraphiteUEtru = graphite;
+        OnPropertyChanged(nameof(PrikaziGraphite));
+    }
+
+    /// <summary>The Studio look covers the On air page while the day is on: big clock, countdown, next item.</summary>
+    public bool PrikaziStudio => Strana == Dan && Dan.NaDanu && Podesavanja.StudioUEtru;
+
+    public void PodesiStudio(bool studio)
+    {
+        if (Podesavanja.StudioUEtru == studio) return;
+        Podesavanja.StudioUEtru = studio;
+        if (studio) Podesavanja.GraphiteUEtru = false;
+        Podesavanja.Sacuvaj();
+        OnPropertyChanged(nameof(PrikaziStudio));
+        OnPropertyChanged(nameof(PrikaziGraphite));
+    }
 
     /// <summary>The pills above the page in this part of the program. Null where there are none.</summary>
     [ObservableProperty] private ObservableCollection<NavStavka>? _pilule;
@@ -103,6 +127,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         Dan.Poruka += PrikaziPoruku;
         Dan.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName == nameof(DanStrana.NaDanu)) { OnPropertyChanged(nameof(PrikaziGraphite)); OnPropertyChanged(nameof(PrikaziStudio)); }
             if (e.PropertyName == nameof(DanStrana.Tab) && Strana == Dan) Aktiviraj(NavProgram[MestoUMeniju(Dan.Tab)]);
         };
         Plejer.Poruka += PrikaziPoruku;

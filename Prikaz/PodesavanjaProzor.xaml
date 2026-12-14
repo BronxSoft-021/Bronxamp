@@ -39,6 +39,12 @@
                                 <ComboBoxItem Tag="sr" Content="Srpski" />
                                 <ComboBoxItem Tag="en" Content="English" />
                             </ComboBox>
+                            <TextBlock Text="{p:Prevod IZGLED EKRANA U ETRU}" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
+                            <ComboBox x:Name="IzgledUEtru" Style="{StaticResource PadajuciSpisak}" AutomationProperties.Name="{p:Prevod Izgled ekrana U etru}">
+                                <ComboBoxItem Content="Classic" />
+                                <ComboBoxItem Content="Graphite" Tag="Graphite" />
+                                <ComboBoxItem Content="Studio" Tag="Studio" />
+                            </ComboBox>
                             <TextBlock Text="EMISIJE" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Upozori ako je pesma puštana u istoj emisiji u poslednjih" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />

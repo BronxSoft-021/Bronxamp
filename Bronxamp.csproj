@@ -14,8 +14,8 @@
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
-    <Izdanje>1.1.118.118.14.12.2026</Izdanje>
-    <Version>1.1.118.118</Version>
+    <Izdanje>1.1.119.118.14.12.2026</Izdanje>
+    <Version>1.1.119.118</Version>
     <InformationalVersion>$(Izdanje)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>BronxSoft Bronxamp</Product>

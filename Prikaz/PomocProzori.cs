@@ -196,6 +196,8 @@ public sealed class PomocProzor : TamniDijalog
         ]),
         ("Podešavanja",
         [
+            "Za skin otvori Podešavanja → Opšte → Izgled ekrana U etru. Izaberi Graphite za grafitne panele, jantarni sat, segmentni spektar u gornjoj traci i segmentni stereo metar ili Classic za dosadašnji izgled. Klikni Sačuvaj ili OK. Muzika nastavlja da svira.",
+            "Studio prikaz je za gledanje sa udaljenosti: dok dan traje, umesto liste stoje veliki sat, veliko odbrojavanje do kraja pesme, naslov i izvođač, šta sledi i sledeća emisija. Oko 3 minuta pre hita, emisije ili bloka pojavi se žuta traka, na primer „HIT DANA KREĆE ZA 2:33“. Uključuje se dugmetom „Studio prikaz“ na ekranu U etru ili u Podešavanjima (Izgled ekrana U etru → Studio), a „Običan prikaz“ vraća listu.",
             "Otvori Podešavanja preko zupčanika levo dole. „Sačuvaj“ primenjuje izmene i ostavlja prozor otvoren. „OK“ sačuva i zatvori, a „Otkaži“ zatvara bez čuvanja izmena od poslednjeg čuvanja.",
             "Jezik: srpski ili engleski. Menja se odmah, bez pokretanja programa iznova.",
             "Folderi sa muzikom: „Dodaj folder“ i „Ukloni“; fajlovi na disku ostaju. „Skeniraj ponovo“ ponovo čita sve, a „Vrati uklonjeno“ vraća albume i pesme koje si sklonio iz biblioteke.",

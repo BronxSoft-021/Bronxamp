@@ -109,10 +109,12 @@ public static class RedTestovi
         p.Sacuvaj();
         var ucitano = Podesavanja.Ucitaj();
         Tvrdi(ucitano.Prelaz == 2.5 && ucitano.Slusalice == "Š" && ucitano.Levo == null, "podešavanja se ne čuvaju");
+        Tvrdi(!ucitano.GraphiteUEtru && !Podesavanja.IzJson("{}").GraphiteUEtru, "Classic je podrazumevani izgled");
 
         p.Levo = 240;
+        p.GraphiteUEtru = true;
         p.Sacuvaj();
-        Tvrdi(Podesavanja.Ucitaj().Levo == 240, "pozicija prozora se ne čuva");
+        Tvrdi(Podesavanja.Ucitaj() is { Levo: 240, GraphiteUEtru: true }, "pozicija prozora ili skin se ne čuva");
 
         Tvrdi(Verzije.Sve[0].Broj == Verzije.BrojPrograma, $"Verzije.cs {Verzije.Sve[0].Broj}, program {Verzije.BrojPrograma}");
         Tvrdi(typeof(Verzije).Assembly.GetName().Version?.ToString() == string.Join(".", Verzije.BrojPrograma.Split('.').Take(4)),

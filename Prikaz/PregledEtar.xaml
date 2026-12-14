@@ -9,6 +9,22 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="9" />
             <Setter Property="Padding" Value="12,8" />
+            <Style.Triggers>
+                <Trigger Property="p:IzgledEtar.Graphite" Value="True">
+                    <Setter Property="Background" Value="{StaticResource GraphitePanel}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource GraphiteLinija}" />
+                    <Setter Property="CornerRadius" Value="6" />
+                    <Setter Property="Padding" Value="13,10" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="LCDKartica" TargetType="Border" BasedOn="{StaticResource Kartica}">
+            <Setter Property="Background" Value="#1B1A18" />
+            <Style.Triggers>
+                <Trigger Property="p:IzgledEtar.Graphite" Value="True">
+                    <Setter Property="Background" Value="#121416" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
         <Style x:Key="Oznaka" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource Mutan}" />
@@ -24,19 +40,61 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Border Style="{StaticResource Kartica}" Margin="0,0,6,0" BorderBrush="#CD773E">
-                <StackPanel>
+                <DockPanel>
+                    <Image DockPanel.Dock="Left" Source="{Binding Omot}" Width="58" Height="58" Stretch="UniformToFill"
+                           Margin="0,0,10,0" VerticalAlignment="Center">
+                        <Image.Style>
+                            <Style TargetType="Image">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <Trigger Property="p:IzgledEtar.Graphite" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </Trigger>
+                                    <Trigger Property="Source" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
+                    <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="{p:Prevod Svira sada}" Style="{StaticResource Oznaka}" />
                     <TextBlock x:Name="TrenutniNaslov" Text="{Binding NaEtruPesma}" ToolTip="{Binding NaEtruPesma}"
                                FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
                     <TextBlock Text="{Binding NaEtruIzvodjac}" ToolTip="{Binding NaEtruIzvodjac}"
                                Foreground="{StaticResource Krem}" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
+                    </StackPanel>
+                </DockPanel>
             </Border>
-            <Border Grid.Column="1" Style="{StaticResource Kartica}" Margin="0,0,6,0" Background="#1B1A18">
+            <Border Grid.Column="1" Style="{StaticResource LCDKartica}" Margin="0,0,6,0">
                 <StackPanel>
                     <TextBlock Text="{p:Prevod Do kraja pesme}" Style="{StaticResource Oznaka}" />
-                    <p:LcdTekst x:Name="PreostaloVreme" Tekst="{Binding PreostaloTekst}" Velicina="24" Boja="#FFD27A"
-                                HorizontalAlignment="Left" Margin="0,3,0,5" />
+                    <Viewbox StretchDirection="DownOnly" Margin="0,3,0,5">
+                        <Viewbox.Style>
+                            <Style TargetType="Viewbox">
+                                <Setter Property="HorizontalAlignment" Value="Left" />
+                                <Style.Triggers>
+                                    <Trigger Property="p:IzgledEtar.Graphite" Value="True">
+                                        <Setter Property="HorizontalAlignment" Value="Center" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Viewbox.Style>
+                        <p:LcdTekst x:Name="PreostaloVreme" Tekst="{Binding PreostaloTekst}">
+                        <p:LcdTekst.Style>
+                            <Style TargetType="p:LcdTekst">
+                                <Setter Property="Velicina" Value="24" />
+                                <Setter Property="Boja" Value="#FFD27A" />
+                                <Style.Triggers>
+                                    <Trigger Property="p:IzgledEtar.Graphite" Value="True">
+                                        <Setter Property="Velicina" Value="36" />
+                                        <Setter Property="Boja" Value="{StaticResource GraphiteJantar}" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </p:LcdTekst.Style>
+                        </p:LcdTekst>
+                    </Viewbox>
                     <ProgressBar Value="{Binding Odnos, Mode=OneWay}" Maximum="1" Height="3"
                                  Foreground="#E6783D" Background="#34313A" BorderThickness="0" IsHitTestVisible="False" />
                 </StackPanel>
