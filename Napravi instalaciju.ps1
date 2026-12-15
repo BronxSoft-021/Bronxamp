@@ -3,8 +3,7 @@ param([string]$Compiler, [switch]$Probna, [string]$PublishDir, [switch]$NoRestor
 $ErrorActionPreference = 'Stop'
 $project = Join-Path $PSScriptRoot 'Bronxamp.csproj'
 $metadata = ([xml](Get-Content -LiteralPath $project -Raw)).Project.PropertyGroup
-$version = $metadata.Izdanje
-$versionInfo = $metadata.Version
+$version = $metadata.Version
 $dist = Join-Path $PSScriptRoot 'dist'
 $oznaka = if ($Probna) { "$version-Proba" } else { $version }
 $publish = if ($PublishDir) { $PublishDir } else { Join-Path $dist ("publish-$oznaka-" + [Guid]::NewGuid().ToString('N')) }
@@ -33,7 +32,7 @@ dotnet publish $project -c Release -r win-x64 --self-contained -nologo -o $publi
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)." }
 
 $script = Join-Path $PSScriptRoot 'instalacija\Bronxamp.iss'
-& $Compiler "/DAppVersion=$version" "/DAppVersionInfo=$versionInfo" "/DPublishDir=$publish" "/O$dist" @innoOpcije $script
+& $Compiler "/DAppVersion=$version" "/DAppVersionInfo=$version" "/DPublishDir=$publish" "/O$dist" @innoOpcije $script
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed ($LASTEXITCODE)." }
 
 Write-Host "Setup: $dist\Bronxamp-$oznaka-Setup-win-x64.exe"

@@ -107,9 +107,9 @@ music" into **Search help**.
 
 ### Version numbers
 
-The current format is **1.F.Y.Z.DD.MM.YYYY**. F is the development phase. Y counts new features and Z counts
-fixes and refinements across all phases. The last three fields are the release date. Earlier editions keep
-their published version numbers.
+The current format is **1.F.Y.Z**. F is the development phase. Y counts new features and Z counts
+fixes and refinements across all phases. Earlier editions keep their published version
+numbers, some of which end with the release date.
 
 ### Building from source
 
@@ -246,8 +246,8 @@ Pritisni **F1** ili klikni **?** pri dnu bočnog menija i u polje **Pretraži po
 
 ### Brojevi verzija
 
-Aktuelni format je **1.F.Y.Z.DD.MM.GGGG**. F je razvojna faza. Y broji nove funkcije, a Z dorade i ispravke
-kroz sve faze. Poslednja tri polja čine datum izdanja. Prethodna izdanja zadržavaju svoje objavljene oznake.
+Aktuelni format je **1.F.Y.Z**. F je razvojna faza. Y broji nove funkcije, a Z dorade i ispravke
+kroz sve faze. Prethodna izdanja zadržavaju svoje objavljene oznake, od kojih se neke završavaju datumom.
 
 ### Pravljenje iz koda
 

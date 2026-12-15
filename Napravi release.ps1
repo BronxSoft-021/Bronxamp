@@ -3,8 +3,8 @@ param([string]$Compiler)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-$verzija = ([xml](Get-Content -LiteralPath 'Bronxamp.csproj' -Raw)).Project.PropertyGroup.Izdanje
-if (-not $verzija) { throw 'Nema <Izdanje> u Bronxamp.csproj.' }
+$verzija = ([xml](Get-Content -LiteralPath 'Bronxamp.csproj' -Raw)).Project.PropertyGroup.Version
+if (-not $verzija) { throw 'Nema <Version> u Bronxamp.csproj.' }
 $commit = git rev-parse HEAD
 if ($LASTEXITCODE -ne 0) { throw 'Git commit nije dostupan.' }
 

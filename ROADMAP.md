@@ -36,7 +36,7 @@ Implemented in **1.1.118.112.13.12.2026**:
 
 ### Release numbering
 
-`1.F.Y.Z.DD.MM.YYYY` uses the development phase in `F`. The feature and fix counters `Y` and `Z` continue across phases.
+`1.F.Y.Z` uses the development phase in `F`. The feature and fix counters `Y` and `Z` continue across phases.
 
 ### Help and translation check
 
@@ -80,7 +80,7 @@ Urađeno u izdanju **1.1.118.112.13.12.2026**:
 
 ### Oznake izdanja
 
-Format `1.F.Y.Z.DD.MM.GGGG` koristi `F` za razvojnu fazu. Brojači novih funkcija i dorada, `Y` i `Z`, nastavljaju se kroz faze.
+Format `1.F.Y.Z` koristi `F` za razvojnu fazu. Brojači novih funkcija i dorada, `Y` i `Z`, nastavljaju se kroz faze.
 
 ### Provera pomoći i prevoda
 

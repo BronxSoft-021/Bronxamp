@@ -117,15 +117,16 @@ public static class RedTestovi
         Tvrdi(Podesavanja.Ucitaj() is { Levo: 240, GraphiteUEtru: true }, "pozicija prozora ili skin se ne čuva");
 
         Tvrdi(Verzije.Sve[0].Broj == Verzije.BrojPrograma, $"Verzije.cs {Verzije.Sve[0].Broj}, program {Verzije.BrojPrograma}");
-        Tvrdi(typeof(Verzije).Assembly.GetName().Version?.ToString() == string.Join(".", Verzije.BrojPrograma.Split('.').Take(4)),
-            "Windows verzija sadrži prva četiri polja oznake izdanja");
+        Tvrdi(typeof(Verzije).Assembly.GetName().Version?.ToString() == Verzije.BrojPrograma, "Windows verzija i oznaka su iste");
+        Tvrdi(Verzije.Sve[0].Broj.Split('.').Length == 4, "oznaka je 1.F.Y.Z, bez datuma");
         Tvrdi(Verzije.Sve[0].Broj.Split('.')[1] == Verzije.Sve[0].RazvojnaFaza.ToString(System.Globalization.CultureInfo.InvariantCulture),
             "oznaka sadrži razvojnu fazu");
-        Tvrdi(Verzije.Sve.Any(v => v.Broj == "1.0.115.105.12.12.2026"), "prethodno javno izdanje zadržava oznaku");
+        Tvrdi(new[] { "1.0.115.105.12.12.2026", "1.1.118.112.13.12.2026", "1.1.118.113.13.12.2026", "1.1.118.118.14.12.2026" }
+            .All(o => Verzije.Sve.Any(v => v.Broj == o)), "prethodna javna izdanja zadržavaju oznaku");
         var brojevi = Verzije.Sve.Select(v => Verzije.Brojevi(v.Broj)).ToList();
         Tvrdi(brojevi.SequenceEqual(brojevi.OrderDescending()), "najnovija verzija mora biti na vrhu");
-        Tvrdi(Verzije.DatumIzdanja("11. 12. 2026.") == "11.12.2026" && Verzije.DatumIzdanja("5. 1. 2027.") == "05.01.2027", "datum u broju verzije");
-        Tvrdi(Verzije.Brojevi("1.2.118.112.05.01.2027") == (118, 112)
+        Tvrdi(Verzije.Brojevi("1.1.120.121") == (120, 121)
+            && Verzije.Brojevi("1.2.118.112.05.01.2027") == (118, 112)
             && Verzije.Brojevi("1.0.115.105.05.01.2027") == (115, 105)
             && Verzije.Brojevi("1.1112.115.104") == (115, 104), "brojači nove i prethodne oznake");
         var primer = new PromenaVerzije("Izmena", "Change");

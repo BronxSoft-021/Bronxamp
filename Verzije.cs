@@ -27,7 +27,7 @@ public sealed record Verzija(string Faza, string Datum, PromenaVerzije[] Nove, P
 }
 
 /// <summary>
-/// What the "Šta je novo" window shows, newest first. Current editions use 1.F.Y.Z.DD.MM.YYYY.
+/// What the "Šta je novo" window shows, newest first. Current editions use 1.F.Y.Z.
 /// F is the development phase. Y counts features and Z counts fixes across all phases.
 /// Historic editions keep their published identifiers.
 /// </summary>
@@ -35,6 +35,12 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("", "15. 12. 2026.",
+        [],
+        [
+            new("Oznaka verzije je kraća: 1.F.Y.Z, bez datuma. F je razvojna faza, Y broji nove funkcije, a Z dorade. Datum i dalje piše uz svaku verziju u ovom spisku.",
+                "The version number is shorter: 1.F.Y.Z, without the date. F is the development phase, Y counts new features and Z counts fixes. The date is still shown next to each version in this list."),
+        ]),
         new Verzija("", "14. 12. 2026.",
         [
             new("Studio izgled ekrana U etru: isti raspored i iste veličine kao Graphite, sa plavo-crnim panelima i ledeno plavim satom, brojevima i spektrom. Bira se u Podešavanjima (Izgled ekrana U etru → Studio).",
@@ -61,13 +67,13 @@ public static class Verzije
                 "The empty library points to \"+ Add album\" in the toolbar. Use \"Add from disk\" for sources in Build the day."),
             new("Naziv kanala u donjoj traci je veći i ima više prostora.",
                 "The channel label in the status bar is larger and has more room."),
-        ]),
+        ]) { ObjavljenaOznaka = "1.1.118.118.14.12.2026" },
         new("", "13. 12. 2026.",
         [],
         [
             new("Pomoć na srpskom i engleskom prati ekran U etru, kanale, proveru fajlova, džinglove emisija, normalizaciju i statistiku.",
                 "Serbian and English Help now cover the On air view, channels, file checks, show jingles, normalization and statistics."),
-        ]),
+        ]) { ObjavljenaOznaka = "1.1.118.113.13.12.2026" },
         new Verzija("", "13. 12. 2026.",
         [
             new("Pregled U etru prikazuje trenutnu i sledeću pesmu, odbrojavanje, vezu sa serverom i poslednju proveru zvuka na adresi slušaoca.",
@@ -92,13 +98,13 @@ public static class Verzije
                 "Added automated Windows checks for GitHub and removed the stale label from the setup helper."),
             new("Oznaka izdanja sada uključuje broj razvojne faze u formatu 1.F.Y.Z.DD.MM.GGGG.",
                 "The release label now includes the development phase in the format 1.F.Y.Z.DD.MM.YYYY."),
-        ]) { PocetakRazvojneFaze = 1 },
+        ]) { PocetakRazvojneFaze = 1, ObjavljenaOznaka = "1.1.118.112.13.12.2026" },
         new("", "12. 12. 2026.",
         [],
         [
             new("Ispravljena oznaka izdanja na 1.0.Y.Z.DD.MM.GGGG.",
                 "Corrected the release label to 1.0.Y.Z.DD.MM.YYYY."),
-        ]),
+        ]) { ObjavljenaOznaka = "1.0.115.105.12.12.2026" },
         new Verzija("", "11. 12. 2026.",
         [
             new("Emisija od više pesama (album, koncert) dobija jingl na svakih 5 ili 6 pesama, ravnomerno: 10 pesama jedan na sredini, 16 pesama posle pete i jedanaeste. Do 8 pesama ide bez jingla, a emisija od jednog fajla ostaje cela.",
@@ -941,19 +947,12 @@ public static class Verzije
             v.RazvojnaFaza = faza;
             v.Broj = v.ObjavljenaOznaka ?? (v.Faza.Length > 0
                 ? $"0.{novih}.{dorada}"
-                : FormattableString.Invariant($"1.{v.RazvojnaFaza}.{novih}.{dorada}.{DatumIzdanja(v.Datum)}"));
+                : FormattableString.Invariant($"1.{v.RazvojnaFaza}.{novih}.{dorada}"));
         }
         return sve;
     }
 
     public static string Trenutna => Sve[0].Oznaka;
-
-    /// <summary>"11. 12. 2026." gives "11.12.2026".</summary>
-    public static string DatumIzdanja(string datum)
-    {
-        var d = datum.Split('.', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        return FormattableString.Invariant($"{int.Parse(d[0]):D2}.{int.Parse(d[1]):D2}.{int.Parse(d[2]):D4}");
-    }
 
     /// <summary>The public release label embedded by the build.</summary>
     public static string BrojPrograma => Assembly.GetExecutingAssembly()
