@@ -1,6 +1,24 @@
-# Bronxamp 1.1.118.118.14.12.2026
+# Bronxamp 1.1.120.121
 
 ## English
+
+### New skins for the On air screen
+
+Choose a skin in **Settings → General → On air appearance**. Playback continues while you switch. The skin applies only to the On air screen.
+
+- **Graphite:** graphite panels, an amber clock and digits, a segmented spectrum and a segmented stereo meter.
+- **Studio:** the same layout and sizes as Graphite, with blue-black panels and an ice-blue clock, digits and spectrum.
+- **Classic:** the original look, still the default.
+
+![On air screen with the Studio skin](https://raw.githubusercontent.com/BronxSoft-021/Bronxamp/v1.1.120.121/dizajn/on-air-studio-en.png)
+
+![On air screen with the Graphite skin](https://raw.githubusercontent.com/BronxSoft-021/Bronxamp/v1.1.120.121/dizajn/on-air-graphite-en.png)
+
+### Shorter version number
+
+Versions are now `1.F.Y.Z`, without the date. Releases already published with a date keep their number.
+
+The sections below cover the earlier Phase 1 releases.
 
 ### Schedule and broadcasting fixes
 
@@ -21,7 +39,7 @@ Press **F1** to open Help. Serbian and English now cover channel setup, listener
 - **Manual start checks the schedule.** Missing and unreadable files are flagged before playback begins. Saved schedules with legacy crossfade timings use gapless timing in On air.
 - **Scheduled tracks use existing loudness measurements and appear in statistics.** This applies to new plays, including recordings loaded directly from disk. Existing text logs remain available as archives.
 - **Show jingles and calendar import are simpler.** A manual jingle choice can be reused for later episodes. Google Calendar import uses the private iCal address. The old OAuth route and the unused AAC choice were removed.
-- **The version includes the development phase.** In `1.F.Y.Z.DD.MM.YYYY`, `F` is the phase and both change counters continue across releases.
+- **The version includes the development phase.** In `1.F.Y.Z`, `F` is the phase and both change counters continue across releases.
 
 ![On air overview in English](https://raw.githubusercontent.com/BronxSoft-021/Bronxamp/v1.1.118.112.13.12.2026/dizajn/on-air-phase-1-en.png)
 
@@ -34,6 +52,24 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 ---
 
 ## Srpski
+
+### Novi izgledi ekrana U etru
+
+Izgled se bira u **Podešavanja → Opšte → Izgled ekrana U etru**. Muzika pri promeni nastavlja da svira. Izgled važi samo na ekranu U etru.
+
+- **Graphite:** grafitni paneli, jantarni sat i brojevi, segmentni spektar i segmentni stereo metar.
+- **Studio:** isti raspored i iste veličine kao Graphite, sa plavo-crnim panelima i ledeno plavim satom, brojevima i spektrom.
+- **Classic:** dosadašnji izgled, i dalje podrazumevan.
+
+![Ekran U etru u izgledu Studio](https://raw.githubusercontent.com/BronxSoft-021/Bronxamp/v1.1.120.121/dizajn/on-air-studio-sr.png)
+
+![Ekran U etru u izgledu Graphite](https://raw.githubusercontent.com/BronxSoft-021/Bronxamp/v1.1.120.121/dizajn/on-air-graphite-sr.png)
+
+### Kraća oznaka verzije
+
+Oznaka je sada `1.F.Y.Z`, bez datuma. Izdanja koja su već objavljena sa datumom zadržavaju svoju oznaku.
+
+Delovi ispod opisuju ranija izdanja prve faze.
 
 ### Ispravke satnice i emitovanja
 
@@ -54,7 +90,7 @@ Pritisni **F1** da otvoriš Pomoć. Srpsko i englesko uputstvo sada pokrivaju po
 - **Ručni start proverava šemu.** Nedostupni fajlovi i fajlovi koji ne mogu da se otvore označavaju se pre pokretanja. Stare šeme koje sadrže vremena sa preklopom sada se preračunavaju za etar bez preklopa.
 - **Zakazane pesme koriste postojeća merenja glasnoće i ulaze u statistiku.** Ovo važi za nova puštanja, uključujući snimke dodate direktno sa diska. Stari tekstualni dnevnici ostaju arhiva.
 - **Džinglovi emisija i kalendar su jednostavniji.** Ručni izbor džingla može da se koristi u budućim epizodama. Google kalendar se uvozi preko privatne iCal adrese. Uklonjeni su stari OAuth tok i AAC izbor koji nije imao svoj enkoder.
-- **Oznaka verzije uključuje razvojnu fazu.** U formatu `1.F.Y.Z.DD.MM.GGGG`, `F` je razvojna faza, a brojači izmena nastavljaju se kroz izdanja.
+- **Oznaka verzije uključuje razvojnu fazu.** U formatu `1.F.Y.Z`, `F` je razvojna faza, a brojači izmena nastavljaju se kroz izdanja.
 
 ![Pregled U etru na srpskom](https://raw.githubusercontent.com/BronxSoft-021/Bronxamp/v1.1.118.112.13.12.2026/dizajn/on-air-phase-1-sr.png)
 

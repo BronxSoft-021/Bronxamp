@@ -4,7 +4,7 @@ Music player and internet radio automation for Windows.
 
 **[Download the latest setup or portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/latest)** · [What changed](RELEASE-NOTES.md) · [Development roadmap](ROADMAP.md)
 
-**1.1.118.118.14.12.2026** · Phase 1
+**1.1.120.121** · Phase 1
 
 **[English](#english) · [Srpski](#srpski)**
 
@@ -27,6 +27,10 @@ Press **F1** to open Help and search the instructions in the selected language.
 **On air** shows the current and next tracks, the countdown and an audio check from the listener URL.
 
 ![On air overview](dizajn/on-air-phase-1-en.png)
+
+The On air screen has three skins: Classic, Graphite and **Studio**.
+
+![On air with the Studio skin](dizajn/on-air-studio-en.png)
 
 **Broadcast channels** keep source credentials and listener audio checks separate for each Icecast or SHOUTcast destination.
 
@@ -166,6 +170,10 @@ Pritisni **F1** da otvoriš Pomoć i pretražiš uputstvo na izabranom jeziku.
 **U etru** na jednom mestu prikazuje trenutnu i sledeću pesmu, odbrojavanje i rezultat provere zvuka na adresi slušaoca.
 
 ![Pregled U etru](dizajn/on-air-phase-1-sr.png)
+
+Ekran U etru ima tri izgleda: Classic, Graphite i **Studio**.
+
+![U etru u izgledu Studio](dizajn/on-air-studio-sr.png)
 
 **Kanali za emitovanje** odvojeno čuvaju podatke za prijavu i adresu slušaoca za svaki Icecast ili SHOUTcast kanal.
 
