@@ -101,6 +101,18 @@ public partial class PregledEtar : UserControl
         if (_provera == null) await Proveri(_adresa);
     }
 
+    private void NaDnevnikRada(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is not { } vlasnik) return;
+        if (vlasnik.OwnedWindows.OfType<DnevnikRadaPrikaz>().FirstOrDefault() is { } otvoreni)
+        {
+            if (otvoreni.WindowState == WindowState.Minimized) otvoreni.WindowState = WindowState.Normal;
+            otvoreni.Activate();
+            return;
+        }
+        new DnevnikRadaPrikaz { Owner = vlasnik }.Show();
+    }
+
     private async Task Proveri(Uri adresa)
     {
         using var provera = new CancellationTokenSource();
@@ -128,6 +140,11 @@ public partial class PregledEtar : UserControl
 
     private void Zabelezi(string ishod)
     {
+        if (_ishod != ishod)
+        {
+            bool imaZvuka = ishod == ProveraStrimaProzor.KljucIshoda(RezultatStrima.Zvuk);
+            DnevnikRada.Upisi(imaZvuka ? VrstaZapisaRada.Dogadjaj : VrstaZapisaRada.Greska, Rec.T(ishod));
+        }
         _ishod = ishod;
         _provereno = DateTimeOffset.Now;
         _sledecaProvera = DateTimeOffset.UtcNow.AddSeconds(30);
@@ -142,8 +159,9 @@ public partial class PregledEtar : UserControl
         if (_provera == null && _ishod != null)
             StanjeZvuka.Foreground = _ishod == ProveraStrimaProzor.KljucIshoda(RezultatStrima.Zvuk)
                 ? Brushes.LightGreen : FindResource("Upozorenje") as Brush;
-        VremeProvere.Text = _provereno is { } vreme ? Rec.T("Poslednja provera u {0}", vreme.ToString("HH:mm:ss")) : "";
-        VremeProvere.Visibility = _provereno.HasValue ? Visibility.Visible : Visibility.Collapsed;
+        StanjeZvuka.ToolTip = _provereno is { } vreme
+            ? $"{StanjeZvuka.Text}\n{Rec.T("Poslednja provera u {0}", vreme.ToString("HH:mm:ss"))}"
+            : StanjeZvuka.Text;
         ProveriZvuk.Content = Rec.T(_adresa == null ? "Podesi adresu" : "Proveri zvuk");
         ProveriZvuk.IsEnabled = _provera == null;
     }

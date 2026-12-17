@@ -460,6 +460,8 @@ public sealed class ZvukPlejer : IDisposable
         {
             var greska = Bass.LastError.ToString();
             Dnevnik.Upisi($"Ne mogu da otvorim \"{stavka.Putanja}\": {greska}");
+            DnevnikRada.Upisi(VrstaZapisaRada.Greska,
+                Prikaz.Rec.T("Datoteka „{0}“ ne može da se otvori ({1}).", Path.GetFileName(stavka.Putanja), greska));
             NijeOtvoreno?.Invoke(stavka, greska);
             return null;
         }

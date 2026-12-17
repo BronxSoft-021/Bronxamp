@@ -45,7 +45,10 @@ public static class Glasnoca
         int ruckica = Bass.CreateStream(putanja, 0, 0, BassFlags.Decode | BassFlags.Float | BassFlags.Prescan);
         if (ruckica == 0)
         {
-            Dnevnik.Upisi($"Merenje glasnoće \"{putanja}\": {Bass.LastError}");
+            var greska = Bass.LastError;
+            Dnevnik.Upisi($"Merenje glasnoće \"{putanja}\": {greska}");
+            DnevnikRada.Upisi(VrstaZapisaRada.Greska,
+                Prikaz.Rec.T("Merenje glasnoće za „{0}“ nije uspelo ({1}).", Path.GetFileName(putanja), greska));
             return null;
         }
 

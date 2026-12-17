@@ -2,129 +2,34 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:p="clr-namespace:Bronxamp.Prikaz">
-    <UserControl.Resources>
-        <Style x:Key="Kartica" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource Povrsina}" />
-            <Setter Property="BorderBrush" Value="{StaticResource Linija}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="9" />
-            <Setter Property="Padding" Value="12,8" />
-            <Style.Triggers>
-                <Trigger Property="p:IzgledEtar.Graphite" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource GraphitePanel}" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource GraphiteLinija}" />
-                    <Setter Property="CornerRadius" Value="6" />
-                    <Setter Property="Padding" Value="13,10" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="LCDKartica" TargetType="Border" BasedOn="{StaticResource Kartica}">
-            <Setter Property="Background" Value="#1B1A18" />
-            <Style.Triggers>
-                <Trigger Property="p:IzgledEtar.Graphite" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource GraphiteLcdPregled}" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="Oznaka" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource Mutan}" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        </Style>
-    </UserControl.Resources>
-    <StackPanel>
+    <Border Style="{StaticResource PanelUEtru}" BorderThickness="1" CornerRadius="6" Padding="10,5">
         <Grid>
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="0.85*" MaxWidth="240" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="0.74*" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Border Style="{StaticResource Kartica}" Margin="0,0,6,0" BorderBrush="#CD773E">
+            <DockPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                <Ellipse DockPanel.Dock="Left" Fill="{Binding BojaEmitovanja}" Width="7" Height="7"
+                         VerticalAlignment="Center" Margin="0,0,7,0" />
+                <TextBlock x:Name="StanjeServera" Text="{Binding StatusEmitovanja}" ToolTip="{Binding StatusEmitovanja}"
+                           TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+            </DockPanel>
+            <Border Grid.Column="1" BorderBrush="{DynamicResource GraphiteLinija}" BorderThickness="1,0,0,0"
+                    Padding="10,0,0,0" VerticalAlignment="Center" Margin="0,0,10,0">
                 <DockPanel>
-                    <Image DockPanel.Dock="Left" Source="{Binding Omot}" Width="58" Height="58" Stretch="UniformToFill"
-                           Margin="0,0,10,0" VerticalAlignment="Center">
-                        <Image.Style>
-                            <Style TargetType="Image">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <Trigger Property="p:IzgledEtar.Graphite" Value="True">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </Trigger>
-                                    <Trigger Property="Source" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Image.Style>
-                    </Image>
-                    <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="{p:Prevod Svira sada}" Style="{StaticResource Oznaka}" />
-                    <TextBlock x:Name="TrenutniNaslov" Text="{Binding NaEtruPesma}" ToolTip="{Binding NaEtruPesma}"
-                               FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
-                    <TextBlock Text="{Binding NaEtruIzvodjac}" ToolTip="{Binding NaEtruIzvodjac}"
-                               Foreground="{StaticResource Krem}" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
+                    <Ellipse DockPanel.Dock="Left" Fill="{Binding Foreground, ElementName=StanjeZvuka}" Width="7" Height="7"
+                             VerticalAlignment="Center" Margin="0,0,7,0" />
+                    <TextBlock x:Name="StanjeZvuka" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
+                               AutomationProperties.Name="{p:Prevod Zvuk na adresi slušaoca}" />
                 </DockPanel>
             </Border>
-            <Border Grid.Column="1" Style="{StaticResource LCDKartica}" Margin="0,0,6,0">
-                <StackPanel>
-                    <TextBlock Text="{p:Prevod Do kraja pesme}" Style="{StaticResource Oznaka}" />
-                    <Viewbox StretchDirection="DownOnly" Margin="0,3,0,5">
-                        <Viewbox.Style>
-                            <Style TargetType="Viewbox">
-                                <Setter Property="HorizontalAlignment" Value="Left" />
-                                <Style.Triggers>
-                                    <Trigger Property="p:IzgledEtar.Graphite" Value="True">
-                                        <Setter Property="HorizontalAlignment" Value="Center" />
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Viewbox.Style>
-                        <p:LcdTekst x:Name="PreostaloVreme" Tekst="{Binding PreostaloTekst}">
-                        <p:LcdTekst.Style>
-                            <Style TargetType="p:LcdTekst">
-                                <Setter Property="Velicina" Value="24" />
-                                <Setter Property="Boja" Value="#FFD27A" />
-                                <Style.Triggers>
-                                    <Trigger Property="p:IzgledEtar.Graphite" Value="True">
-                                        <Setter Property="Velicina" Value="36" />
-                                        <Setter Property="Boja" Value="{DynamicResource GraphiteJantar}" />
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </p:LcdTekst.Style>
-                        </p:LcdTekst>
-                    </Viewbox>
-                    <ProgressBar Value="{Binding Odnos, Mode=OneWay}" Maximum="1" Height="3"
-                                 Foreground="#E6783D" Background="#34313A" BorderThickness="0" IsHitTestVisible="False" />
-                </StackPanel>
-            </Border>
-            <Border Grid.Column="2" Style="{StaticResource Kartica}">
-                <StackPanel>
-                    <TextBlock Text="{p:Prevod Sledi}" Style="{StaticResource Oznaka}" />
-                    <TextBlock x:Name="SledeciNaslov" Text="{Binding KarticaSledi}" ToolTip="{Binding KarticaSledi}"
-                               FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
-                    <TextBlock Text="{Binding KarticaSlediVreme}" Foreground="{StaticResource Krem}" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-            </Border>
+            <Button x:Name="ProveriZvuk" Grid.Column="2" Click="NaProveru" Style="{StaticResource Dugme}"
+                    Padding="9,4" VerticalAlignment="Center" />
+            <Button x:Name="DugmeDnevnikRada" Grid.Column="3" Content="{p:Prevod Dnevnik rada}"
+                    ToolTip="{p:Prevod Dnevnik rada (eksperimentalno)}" Click="NaDnevnikRada"
+                    Style="{StaticResource Dugme}" Padding="9,4" Margin="6,0,0,0" VerticalAlignment="Center" />
         </Grid>
-        <Border Style="{StaticResource Kartica}" Margin="0,6,0,0">
-            <WrapPanel>
-                <StackPanel Width="190" Margin="0,0,10,0" VerticalAlignment="Center">
-                    <TextBlock Text="{p:Prevod Veza sa serverom}" Style="{StaticResource Oznaka}" />
-                    <DockPanel>
-                        <Ellipse DockPanel.Dock="Left" Fill="{Binding BojaEmitovanja}" Width="7" Height="7" Margin="0,0,7,0" />
-                        <TextBlock x:Name="StanjeServera" Text="{Binding StatusEmitovanja}" ToolTip="{Binding StatusEmitovanja}"
-                                   TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
-                    </DockPanel>
-                </StackPanel>
-                <StackPanel Width="265" Margin="0,0,10,0" VerticalAlignment="Center">
-                    <TextBlock Text="{p:Prevod Zvuk na adresi slušaoca}" Style="{StaticResource Oznaka}" />
-                    <TextBlock x:Name="StanjeZvuka" TextWrapping="Wrap" FontWeight="SemiBold" />
-                    <TextBlock x:Name="VremeProvere" Style="{StaticResource Oznaka}" />
-                </StackPanel>
-                <Button x:Name="ProveriZvuk" Click="NaProveru" Style="{StaticResource DugmeGlavno}" Padding="11,5" VerticalAlignment="Center" />
-            </WrapPanel>
-        </Border>
-    </StackPanel>
+    </Border>
 </UserControl>

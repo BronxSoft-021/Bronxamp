@@ -105,8 +105,7 @@ public static class EkranTest
         {
             vm.OtvoriDan(TabDana.Dan);
             await Cekaj(() => Svi<PregledEtar>(sadrzaj).Any(e => e.IsVisible));
-            var etar = Svi<PregledEtar>(sadrzaj).Single(e => e.IsVisible);
-            var lcd = (LcdTekst)etar.FindName("PreostaloVreme");
+            var lcd = (LcdTekst)prozor.FindName("PreostaloVreme");
             var metar = (NivoMetar)prozor.FindName("Nivo");
             var spektar = (Spektar)prozor.FindName("SpektarTrake");
             var satTrake = (LcdTekst)prozor.FindName("SatGornjeTrake");
@@ -154,6 +153,29 @@ public static class EkranTest
             return;
         }
 
+        if (scenario == "dnevnik-rada")
+        {
+            vm.OtvoriDan(TabDana.Dan);
+            await Cekaj(() => Svi<Button>(sadrzaj).Any(b => b.Name == "DugmeDnevnikRada" && b.IsVisible));
+            Klikni(Svi<Button>(sadrzaj).Single(b => b.Name == "DugmeDnevnikRada" && b.IsVisible));
+            var dnevnik = prozor.OwnedWindows.OfType<DnevnikRadaPrikaz>().Single();
+            var redovi = (ListBox)dnevnik.FindName("Zapisi");
+            Dnevnik.Greska("Probna greška dnevnika", new DirectoryNotFoundException("Fokus test"));
+            DnevnikRada.Upisi(VrstaZapisaRada.Detalj, "Probni detalj");
+            bool Ima(string tekst) => redovi.Items.OfType<string>().Any(r => r.Contains(tekst));
+            await Cekaj(() => Ima("Fokus test"));
+            Spisak.Tvrdi(!Ima("Probni detalj"), "detalji su vidljivi pre uključivanja filtera");
+            ((CheckBox)dnevnik.FindName("Detalji")).IsChecked = true;
+            Spisak.Tvrdi(Ima("Probni detalj"), "filter ne prikazuje detalje");
+            Klikni((Button)dnevnik.FindName("Oznaci"));
+            Spisak.Tvrdi(Ima("Trenutak označio operater."), "oznaka nije prikazana");
+            var sada = DateTimeOffset.Now;
+            Spisak.Tvrdi(DnevnikRada.PoslednjihDesetMinuta(sada).Any(z => z.Vrsta == VrstaZapisaRada.Oznaka)
+                && DnevnikRada.PoslednjihDesetMinuta(sada.AddMinutes(11)).Length == 0, "kopiranje ne primenjuje interval od 10 minuta");
+            Slikaj((FrameworkElement)dnevnik.Content, Path.Combine(folder, "bronxamp-dnevnik-rada.png"));
+            dnevnik.Close();
+            return;
+        }
         if (scenario == "ikona-kod-sata")
         {
             var zatvori = (Button)prozor.FindName("DugmeZatvori");
@@ -178,8 +200,7 @@ public static class EkranTest
         {
             vm.OtvoriDan(TabDana.Dan);
             await Cekaj(() => Svi<PregledEtar>(sadrzaj).Any(e => e.IsVisible));
-            var etar = Svi<PregledEtar>(sadrzaj).Single(e => e.IsVisible);
-            var lcd = (LcdTekst)etar.FindName("PreostaloVreme");
+            var lcd = (LcdTekst)prozor.FindName("PreostaloVreme");
             var metar = (NivoMetar)prozor.FindName("Nivo");
             var spektar = (Spektar)prozor.FindName("SpektarTrake");
             var satTrake = (LcdTekst)prozor.FindName("SatGornjeTrake");
@@ -187,7 +208,7 @@ public static class EkranTest
             var prahTrake = (Prah)prozor.FindName("PrahGornjeTrake");
             var napredak = (TrakaNapretka)prozor.FindName("Napredak");
             var jantar = (Brush)prozor.FindResource("GraphiteJantar");
-            Spisak.Tvrdi(lcd.Velicina == 24 && !metar.Segmentni && !spektar.Segmentni && satTrake.Boja == null
+            Spisak.Tvrdi(lcd.Velicina == 20 && !metar.Segmentni && !spektar.Segmentni && satTrake.Boja == null
                 && !podlogaTrake.IsVisible && prahTrake.IsVisible, "Classic mora da bude podrazumevan");
             vm.Plejer.NaEtruPesma = "Guardian";
             vm.Plejer.NaEtruIzvodjac = "Fates Warning";
@@ -202,7 +223,7 @@ public static class EkranTest
             var sacuvaj = (Button)prozorIzgleda.FindName("DugmeSacuvaj");
             izbor.SelectedIndex = 1;
             Klikni(sacuvaj);
-            Spisak.Tvrdi(metar.Segmentni && lcd.Velicina == 36 && Podesavanja.Ucitaj().GraphiteUEtru,
+            Spisak.Tvrdi(metar.Segmentni && lcd.Velicina == 20 && Podesavanja.Ucitaj().GraphiteUEtru,
                 "Graphite nije primenjen i sačuvan");
             Spisak.Tvrdi(spektar.Segmentni && satTrake.Boja == jantar && napredak.BojaPopune == jantar
                 && podlogaTrake.IsVisible && !prahTrake.IsVisible, "gornja traka nije prešla na Graphite");
@@ -311,13 +332,33 @@ public static class EkranTest
             var etar = Svi<PregledEtar>(sadrzaj).Single(pregled => pregled.IsVisible);
             TextBlock Polje(string ime) => (TextBlock)etar.FindName(ime);
             Spisak.Tvrdi(Polje("StanjeZvuka").Text == "Adresa za slušanje nije podešena.", "nedostaje uputstvo za podešavanje adrese");
+            var prikazDana = Svi<DanPrikaz>(sadrzaj).Single(p => p.IsVisible);
+            var tabela = (ListView)prikazDana.FindName("ListaDana");
+            var (sirina, visina) = (prozor.Width, prozor.Height);
+            prozor.Width = prozor.MinWidth;
+            prozor.Height = prozor.MinHeight;
+            prozor.UpdateLayout();
+            double Sredina(FrameworkElement element) => element.TranslatePoint(new Point(0, element.ActualHeight / 2), etar).Y;
+            Spisak.Tvrdi(Math.Abs(Sredina(Polje("StanjeServera")) - Sredina(Polje("StanjeZvuka"))) < 2
+                && Math.Abs(Sredina(Polje("StanjeZvuka")) - Sredina((Button)etar.FindName("DugmeDnevnikRada"))) < 2
+                && etar.ActualHeight < 50, "status i komande nisu u jednom redu");
+            Spisak.Tvrdi(tabela.ActualWidth > 700 && tabela.ActualHeight > 135
+                && !((FrameworkElement)prozor.FindName("PanelReda")).IsVisible
+                && !((FrameworkElement)prozor.FindName("PanelPesme")).IsVisible
+                && !((FrameworkElement)prozor.FindName("TrakaBiblioteke")).IsVisible, "šema nije dobila dovoljno mesta u najmanjem prozoru");
+            vm.Dan.Ceka = true;
+            Spisak.Tvrdi(!((Button)prikazDana.FindName("DugmePokreni")).IsVisible
+                && ((Button)prikazDana.FindName("DugmeZaustaviDan")).IsVisible, "prikazane su pogrešne komande aktivnog dana");
+            vm.Dan.Ceka = false;
+            prozor.Width = sirina;
+            prozor.Height = visina;
 
             vm.Plejer.NaEtruPesma = "Guardian";
             vm.Plejer.NaEtruIzvodjac = "Fates Warning";
             vm.Plejer.PreostaloTekst = "02:52";
             vm.Plejer.Odnos = 0.62;
-            Spisak.Tvrdi(Polje("TrenutniNaslov").Text == "Guardian" &&
-                ((LcdTekst)etar.FindName("PreostaloVreme")).Tekst == "02:52", "pregled ne prikazuje pesmu ili preostalo vreme");
+            Spisak.Tvrdi(((TextBlock)prozor.FindName("TrenutniNaslov")).Text == "Guardian" &&
+                ((LcdTekst)prozor.FindName("PreostaloVreme")).Tekst == "02:52", "gornja traka ne prikazuje pesmu ili preostalo vreme");
 
             using var listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();
@@ -332,7 +373,7 @@ public static class EkranTest
             vm.Plejer.BojaEmitovanja = Brushes.LightGreen;
             await StreamTest.PosluziUzorak(listener, File.ReadAllBytes(ton), rok.Token);
             await Cekaj(() => Polje("StanjeZvuka").Text == "Na adresi za slušanje ima zvuka.");
-            Spisak.Tvrdi(Polje("VremeProvere").Text.StartsWith("Poslednja provera"), "nedostaje vreme provere");
+            Spisak.Tvrdi((Polje("StanjeZvuka").ToolTip as string)?.Contains("Poslednja provera") == true, "nedostaje vreme provere");
             var pocetak = DateTime.Now.AddMinutes(-4);
             var stavke = new[]
             {
@@ -343,7 +384,7 @@ public static class EkranTest
             vm.Dan.Prikazi(new SlozenDan { Pocetak = pocetak, Kraj = pocetak.AddSeconds(1126), Stavke = stavke.ToList() });
             vm.Plejer.KarticaSledi = "Rush - Animate";
             vm.Plejer.KarticaSlediVreme = Rec.T("Sledi u {0}", DateTime.Now.AddSeconds(172).ToString("HH:mm:ss"));
-            Spisak.Tvrdi(Polje("SledeciNaslov").Text == "Rush - Animate", "nedostaje sledeća pesma");
+            Spisak.Tvrdi(((TextBlock)prozor.FindName("SledeciNaslov")).Text == "Rush - Animate", "nedostaje sledeća pesma");
             Slika("bronxamp-u-etru-proba");
             Rec.Jezik = "en";
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -1507,7 +1548,7 @@ public static class EkranTest
             // drag and drop holds the window's thread for as long as it lasts.
             var listaDana = (ListView)Nadji<DanPrikaz>(prozor)!.FindName("ListaDana");
             Spisak.Tvrdi(listaDana.SelectionMode == SelectionMode.Extended, "lista dana ne dozvoljava više redova");
-            Spisak.Tvrdi(Nadji<DanPrikaz>(prozor)!.FindName("DugmeObrisiSve") is Button, "nema dugmeta Obriši sve");
+            Spisak.Tvrdi(Nadji<DanPrikaz>(prozor)!.FindName("DugmeOpcijeDana") is Button, "nema menija sa opcijama programa");
             listaDana.ScrollIntoView(dan.Stavke[0]);
             await Task.Delay(400);
             var redovi = Svi<ListViewItem>(listaDana).Where(r => r.IsVisible).OrderBy(r => r.TransformToAncestor(prozor).Transform(new Point()).Y).ToList();
@@ -1603,7 +1644,7 @@ public static class EkranTest
         Spisak.Tvrdi(dan.Tab == TabDana.Dan, "dan se gleda na ekranu Na etru");
         vm.OtvoriDan(TabDana.Dan);
         await Task.Delay(500);
-        Spisak.Tvrdi(((FrameworkElement)prozor.FindName("OstatakDana")).IsVisible, "ostatak dana se ne vidi dok dan traje");
+        Spisak.Tvrdi(!((FrameworkElement)prozor.FindName("OstatakDana")).IsVisible, "bočni panel zauzima širinu šeme u etru");
         Spisak.Tvrdi(vm.Plejer.KarticaSledi?.Contains("Stavka") == true, $"kartica Sledi: {vm.Plejer.KarticaSledi}");
         Spisak.Tvrdi(vm.Plejer.NaEtruNaslov.Contains("Stavka"), $"Na etru: {vm.Plejer.NaEtruNaslov}");
         Spisak.Tvrdi(vm.Izabrana.Naslov.Length > 0, "panel izabrane pesme je prazan");

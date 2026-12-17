@@ -263,6 +263,8 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     private void NaPesmaPocela(ZvukStavka stavka)
     {
         if (stavka.Oznaka is not Pesma pesma) return;
+        if (!Zakljucan)
+            DnevnikRada.Upisi(VrstaZapisaRada.Detalj, Rec.T("Pušteno: {0}", pesma.Izvodjac.Length > 0 ? $"{pesma.Izvodjac} - {pesma.Naslov}" : pesma.Naslov));
         if (Red.Sledeca == pesma) Red.Napred();
         OznaciTekucu(pesma);
         _gresakaZaredom = 0;

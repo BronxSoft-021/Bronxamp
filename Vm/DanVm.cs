@@ -1030,6 +1030,7 @@ public sealed partial class DanStrana : Strana
             if (IzabranDan?.Datum != dan.Datum || !MozeIzmena) return;
             slozen.Sacuvaj(Putanje.Dani);
             Prikazi(slozen);
+            DnevnikRada.Upisi(VrstaZapisaRada.Dogadjaj, Rec.T("Šema je složena za {0:dd.MM.yyyy}.", dan.Datum));
             _ = OsveziTrajanja();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -1734,6 +1735,7 @@ public sealed partial class DanStrana : Strana
         _dan.Sacuvaj(Putanje.Dani);
         _budan.Ukljuci();
         _sat.Start();
+        DnevnikRada.Upisi(VrstaZapisaRada.Dogadjaj, Rec.T("Program dana je pokrenut."));
 
         OsveziOstatak();
         await PustiPoSatu(sada);
@@ -1761,6 +1763,8 @@ public sealed partial class DanStrana : Strana
             Zavrsi(Rec.T("Za danas više nema šta da svira."));
             return;
         }
+        if (!Ceka)
+            DnevnikRada.Upisi(VrstaZapisaRada.Dogadjaj, Rec.T("Čeka se {0:dd.MM. u HH:mm:ss}.", sledeca.Pocetak));
         Ceka = true;
         Stanje = Rec.T("Čeka se {0:dd.MM. u HH:mm:ss}.", sledeca.Pocetak);
         var ostalo = sledeca.Pocetak - sada;
@@ -1875,6 +1879,10 @@ public sealed partial class DanStrana : Strana
         TokDana.Preracunaj(_dan.Stavke, i, _pustenoU, _dan.Prelaz);
         var zabelezeno = stavka.Zadato is { } z ? $"  [zadato {z:HH:mm:ss}, {(sada - z).TotalSeconds:+0;-0;0} s]" : "";
         UpisiUDnevnik($"{NazivVrste(stavka.Vrsta),-13} {Opis(stavka)}{zabelezeno}");
+        var opis = stavka.Zadato is { } termin
+            ? Rec.T("Pušteno: {0}. Zadato {1:HH:mm:ss}. Odstupanje {2:+0;-0;0} s.", Opis(stavka), termin, (sada - termin).TotalSeconds)
+            : Rec.T("Pušteno: {0}", Opis(stavka));
+        DnevnikRada.Upisi(stavka.Zadato.HasValue ? VrstaZapisaRada.Dogadjaj : VrstaZapisaRada.Detalj, opis);
 
         var kraj = _pustenoU.AddSeconds(stavka.Fajl.Trajanje);
         var izbaci = TokDana.ZaPreskakanje(_dan.Stavke, i, kraj, _dan.Prelaz, _dan.Tolerancija);
@@ -1884,6 +1892,7 @@ public sealed partial class DanStrana : Strana
             {
                 var s = _dan.Stavke[k];
                 UpisiUDnevnik($"PRESKOČENO  {Opis(s)} (zbog vremena)");
+                DnevnikRada.Upisi(VrstaZapisaRada.Detalj, Rec.T("Preskočeno zbog satnice: {0}", Opis(s)));
                 _dan.Stavke.RemoveAt(k);
                 Stavke.RemoveAt(k);
             }
@@ -1928,17 +1937,17 @@ public sealed partial class DanStrana : Strana
         var s0 = _dan.Stavke.Count > 0 ? _dan.Stavke[^1] : null;
         KrajPrograma = s0?.Pocetak.AddSeconds(s0.Fajl.Trajanje).ToString("HH:mm:ss") ?? "00:00:00";
 
-        if (ostalo.FirstOrDefault() is not { } sledeca)
+        if (ostalo.FirstOrDefault(s => Aktivan || s.Pocetak > sada) is not { } sledeca)
         {
             KarticaZadato = null;
             return;
         }
 
-        double sekundi = Math.Round((sledeca.Pocetak - sledeca.Zadato!.Value).TotalSeconds);
-        var za = sledeca.Zadato.Value - sada;
-        string doKad = za.TotalHours >= 1 ? $"{(int)za.TotalHours}:{za.Minutes:00}:{za.Seconds:00}" : $"{Math.Max(0, za.Minutes):00}:{Math.Max(0, za.Seconds):00}";
-        KarticaZadato = sledeca.NazivZadatog ?? Opis(sledeca);
-        KarticaZadatoVreme = Rec.T("{0} za {1}", KarticaZadato, doKad);
+        var za = sledeca.Pocetak - sada;
+        KarticaZadato = sledeca.NazivZadatog is { } naziv ? Rec.T(naziv) : Opis(sledeca);
+        KarticaZadatoVreme = za > TimeSpan.Zero
+            ? Rec.T("{0} za {1}", KarticaZadato, Vreme.Kratko(Math.Ceiling(za.TotalSeconds)))
+            : Rec.T("{0} čeka kraj trenutne stavke.", KarticaZadato);
     }
 
     private void Otkucaj()
@@ -2003,6 +2012,7 @@ public sealed partial class DanStrana : Strana
         foreach (var r in Stavke) r.Tekuca = false;
         Stanje = Rec.T(poruka);
         UpisiUDnevnik($"KRAJ  {poruka}");
+        DnevnikRada.Upisi(VrstaZapisaRada.Dogadjaj, Rec.T(poruka));
     }
 
     [RelayCommand]

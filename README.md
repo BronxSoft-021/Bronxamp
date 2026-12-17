@@ -4,7 +4,7 @@ Music player and internet radio automation for Windows.
 
 **[Download the latest setup or portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/latest)** · [What changed](RELEASE-NOTES.md) · [Development roadmap](ROADMAP.md)
 
-**1.1.120.123** · Phase 1
+**1.1.121.125** · Phase 1
 
 **[English](#english) · [Srpski](#srpski)**
 
@@ -26,7 +26,7 @@ Press **F1** to open Help and search the instructions in the selected language.
 
 **On air** shows the current and next tracks, the countdown and an audio check from the listener URL.
 
-![On air overview](dizajn/on-air-phase-1-en.png)
+![Compact On air screen with stream status and schedule](dizajn/on-air-compact-en.png)
 
 The On air screen has three skins: Classic, Graphite and **Studio**.
 
@@ -169,7 +169,7 @@ Pritisni **F1** da otvoriš Pomoć i pretražiš uputstvo na izabranom jeziku.
 
 **U etru** na jednom mestu prikazuje trenutnu i sledeću pesmu, odbrojavanje i rezultat provere zvuka na adresi slušaoca.
 
-![Pregled U etru](dizajn/on-air-phase-1-sr.png)
+![Kompaktni ekran U etru sa statusom strima i programskom šemom](dizajn/on-air-compact-sr.png)
 
 Ekran U etru ima tri izgleda: Classic, Graphite i **Studio**.
 

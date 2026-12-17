@@ -8,8 +8,17 @@ public static class Dnevnik
     private static readonly object Brava = new();
     private const long NajvecaVelicina = 2 * 1024 * 1024;
 
-    public static void Greska(string gde, Exception? ex = null) =>
+    public static void Greska(string gde, Exception? ex = null)
+    {
+        var opis = ex switch
+        {
+            DirectoryNotFoundException or FileNotFoundException => $"{gde}: {ex.Message}",
+            null => gde,
+            _ => $"{gde}: {ex.GetType().Name}",
+        };
+        DnevnikRada.Upisi(VrstaZapisaRada.Greska, opis);
         Upisi(ex == null ? gde : $"{gde}: {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+    }
 
     public static void Upisi(string poruka)
     {

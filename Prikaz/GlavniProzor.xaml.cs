@@ -221,7 +221,7 @@ public partial class GlavniProzor : Window
     private void NaTaster(object sender, KeyEventArgs e)
     {
         bool uPolju = Keyboard.FocusedElement is TextBox;
-        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control && Pretraga.IsVisible)
         {
             Pretraga.Focus();
             Pretraga.SelectAll();
@@ -300,6 +300,7 @@ public partial class GlavniProzor : Window
             };
         }
         _ikonaKodSata.Visible = true;
+        OwnedWindows.OfType<DnevnikRadaPrikaz>().FirstOrDefault()?.Close();
         Hide();
     }
 
@@ -308,13 +309,17 @@ public partial class GlavniProzor : Window
     private void NaPrvoPokretanje(object sender, RoutedEventArgs e) =>
         new PrvoPokretanjeProzor(_vm) { Owner = this }.ShowDialog();
 
-    private void NaDodajAlbum(object sender, RoutedEventArgs e)
+    private void NaDodajAlbum(object sender, RoutedEventArgs e) => DodajAlbum();
+
+    internal void DodajAlbum()
     {
         var dijalog = new OpenFolderDialog { Title = "Izaberi folder sa albumom ili muzikom", Multiselect = true };
         if (dijalog.ShowDialog(this) == true) _ = _vm.DodajMuzikuAsync(dijalog.FolderNames);
     }
 
-    private void NaDodajPesme(object sender, RoutedEventArgs e)
+    private void NaDodajPesme(object sender, RoutedEventArgs e) => DodajPesme();
+
+    internal void DodajPesme()
     {
         var dijalog = new OpenFileDialog
         {

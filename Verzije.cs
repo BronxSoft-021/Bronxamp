@@ -36,6 +36,17 @@ public static class Verzije
     public static readonly Verzija[] Sve = Numerisi(
     [
         new("", "17. 12. 2026.",
+        [
+            new("Eksperimentalni Dnevnik rada u ekranu U etru prikazuje događaje i greške uživo. Možeš da označiš trenutak i kopiraš poslednjih 10 minuta.",
+                "The experimental Activity log on the On air screen shows live events and errors. You can mark a moment and copy the last 10 minutes."),
+        ],
+        [
+            new("Kompaktniji ekran U etru prikazuje status strima u jednom redu i daje programskoj šemi celu širinu radnog prostora.",
+                "The compact On air screen shows stream status on one line and gives the programme schedule the full workspace width."),
+            new("Tokom reprodukcije gornja traka odbrojava do očekivanog početka sledećeg zakazanog bloka.",
+                "During playback, the top bar counts down to the expected start of the next scheduled block."),
+        ]),
+        new("", "17. 12. 2026.",
         [],
         [
             new("Gornja traka odbrojava do sledeće stavke i dok Bronxamp čeka zakazani početak.",

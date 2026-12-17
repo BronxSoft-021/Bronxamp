@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Runtime.InteropServices;
 using System.Text;
 using Bronxamp.Podaci;
+using Bronxamp.Prikaz;
 using ManagedBass;
 using ManagedBass.Enc;
 using ManagedBass.Mix;
@@ -471,6 +472,18 @@ public sealed class StreamEmisija : IDisposable
 
     private void Postavi(StreamStanje stanje, string? poruka)
     {
+        if (Stanje != stanje || Poruka != poruka)
+        {
+            var (vrsta, opis) = stanje switch
+            {
+                StreamStanje.NaEtru => (VrstaZapisaRada.Dogadjaj, "Povezan na server"),
+                StreamStanje.Greska => (VrstaZapisaRada.Greska, poruka ?? "Greška"),
+                StreamStanje.Povezuje when CekaZvuk => (VrstaZapisaRada.Dogadjaj, "Čeka muziku"),
+                StreamStanje.Povezuje => (VrstaZapisaRada.Detalj, "Povezivanje…"),
+                _ => (VrstaZapisaRada.Dogadjaj, poruka ?? "Nije povezan"),
+            };
+            DnevnikRada.Upisi(vrsta, Rec.T(opis));
+        }
         Stanje = stanje;
         Poruka = poruka;
         Promenjeno?.Invoke();

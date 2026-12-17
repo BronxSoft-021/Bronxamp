@@ -193,13 +193,17 @@
         </Grid.RowDefinitions>
 
         <StackPanel Margin="0,0,8,0" Visibility="{Binding NaDanu, Converter={StaticResource BoolUVidljivost}}">
-        <p:PregledEtar DataContext="{Binding Plejer}" Margin="0,0,0,12" />
+        <p:PregledEtar DataContext="{Binding Plejer}" Margin="0,0,0,8" />
         <!-- U etru: filters and the day's buttons -->
-        <DockPanel Margin="0,0,0,14">
+        <DockPanel Margin="0,0,0,8">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="DugmePokreni" Content="Pokreni dan" Style="{StaticResource DugmeGlavno}" Command="{Binding PokreniCommand}" Padding="14,6" Margin="0,0,8,0"
-                        IsEnabled="{Binding MozePokretanje}" />
-                <Button Content="Zaustavi" Style="{StaticResource Dugme}" Click="NaZaustavi" Padding="14,6" IsEnabled="{Binding MozeZaustavljanje}" />
+                        IsEnabled="{Binding MozePokretanje}" Visibility="{Binding DanTraje, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
+                <Button x:Name="DugmeZaustaviDan" Content="Zaustavi" Style="{StaticResource Dugme}" Click="NaZaustavi"
+                        Padding="14,6" Margin="0,0,8,0" IsEnabled="{Binding MozeZaustavljanje}"
+                        Visibility="{Binding DanTraje, Converter={StaticResource BoolUVidljivost}}" />
+                <Button x:Name="DugmeOpcijeDana" Content="⋯" Style="{StaticResource Dugme}" Click="NaOpcijeDana"
+                        Padding="10,4" ToolTip="{p:Prevod Opcije programa dana}" AutomationProperties.Name="{p:Prevod Opcije programa dana}" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <RadioButton Content="Ceo dan" Style="{StaticResource TabPrikaza}" Margin="0,0,16,0"
@@ -623,23 +627,12 @@
 
         <Grid Grid.Row="1" Visibility="{Binding NaDanu, Converter={StaticResource BoolUVidljivost}}">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <DockPanel Margin="0,0,8,8">
-                <Button x:Name="DugmeObrisiSve" DockPanel.Dock="Right" Content="Obriši sve" Style="{StaticResource Dugme}" Click="NaObrisiSve"
-                        Padding="12,5" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0"
-                        ToolTip="Briše sve iz liste (kao u klasičnim plejerima). Dok dan traje, pesma koja svira i odsvirano ostaju." />
-                <StackPanel>
-                    <TextBlock Text="{Binding Stanje}" Foreground="{StaticResource Tekst}" FontSize="14" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding OpisDana}" Foreground="{StaticResource Mutan}" FontSize="12.5" Margin="0,2,0,0"
-                               Visibility="{Binding OpisDana, Converter={StaticResource Ima}}" />
-                </StackPanel>
-            </DockPanel>
-            <Border Grid.Row="2" Background="#141618" BorderBrush="{DynamicResource GraphiteLinija}" BorderThickness="1"
+            <Border Background="#141618" BorderBrush="{DynamicResource GraphiteLinija}" BorderThickness="1"
                     IsHitTestVisible="False" Visibility="{Binding Path=(p:IzgledEtar.Graphite), RelativeSource={RelativeSource Self}, Converter={StaticResource BoolUVidljivost}}" />
-            <ListView x:Name="ListaDana" Grid.Row="2" Style="{StaticResource ListaKolona}" ItemsSource="{Binding Stavke}" ItemContainerStyle="{StaticResource RedDana}" SelectionMode="Extended"
+            <ListView x:Name="ListaDana" Style="{StaticResource ListaKolona}" ItemsSource="{Binding Stavke}" ItemContainerStyle="{StaticResource RedDana}" SelectionMode="Extended"
                       AllowDrop="True" PreviewMouseLeftButtonDown="NaPocetakPrevlacenja" PreviewMouseMove="NaPrevlacenje" Drop="NaSpustanje"
                       PreviewMouseRightButtonUp="NaDesniKlik" PreviewKeyDown="NaTasterDana">
                 <ListView.View>
@@ -655,9 +648,15 @@
                     </GridView>
                 </ListView.View>
             </ListView>
-            <TextBlock Grid.Row="2" Text="Dan još nije složen. Otvori Sastavi dan." Foreground="{StaticResource Mutan}" FontSize="16"
+            <TextBlock Text="Dan još nije složen. Otvori Sastavi dan." Foreground="{StaticResource Mutan}" FontSize="16"
                        HorizontalAlignment="Center" VerticalAlignment="Center"
                        Visibility="{Binding Stavke.Count, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
+            <StackPanel Grid.Row="1" Margin="0,6,0,0">
+                <TextBlock Text="{Binding OpisDana}" Foreground="{StaticResource Mutan}" FontSize="12.5"
+                           TextTrimming="CharacterEllipsis" Visibility="{Binding Stavke.Count, Converter={StaticResource Ima}}" />
+                <TextBlock Text="{Binding Stanje}" Foreground="{StaticResource Mutan}" FontSize="12.5" TextTrimming="CharacterEllipsis"
+                           Visibility="{Binding DanTraje, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
+            </StackPanel>
         </Grid>
 
         <!-- Jinglovi -->

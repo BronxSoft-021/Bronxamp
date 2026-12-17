@@ -73,10 +73,12 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PrikaziGraphite))]
+    [NotifyPropertyChangedFor(nameof(PrikazUEtru))]
     private Strana? _strana;
 
     /// <summary>The skinned On air screen (Graphite or Studio: same layout, own palette).</summary>
-    public bool PrikaziGraphite => Strana == Dan && Dan.NaDanu && (Podesavanja.GraphiteUEtru || Podesavanja.StudioUEtru);
+    public bool PrikaziGraphite => PrikazUEtru && (Podesavanja.GraphiteUEtru || Podesavanja.StudioUEtru);
+    public bool PrikazUEtru => Strana == Dan && Dan.NaDanu;
 
     public void PodesiIzgledEtar(bool graphite)
     {
@@ -124,7 +126,11 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         Dan.Poruka += PrikaziPoruku;
         Dan.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(DanStrana.NaDanu)) OnPropertyChanged(nameof(PrikaziGraphite));
+            if (e.PropertyName == nameof(DanStrana.NaDanu))
+            {
+                OnPropertyChanged(nameof(PrikazUEtru));
+                OnPropertyChanged(nameof(PrikaziGraphite));
+            }
             if (e.PropertyName == nameof(DanStrana.Tab) && Strana == Dan) Aktiviraj(NavProgram[MestoUMeniju(Dan.Tab)]);
         };
         Plejer.Poruka += PrikaziPoruku;

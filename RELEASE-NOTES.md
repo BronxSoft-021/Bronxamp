@@ -1,6 +1,14 @@
-# Bronxamp 1.1.120.123
+# Bronxamp 1.1.121.125
 
 ## English
+
+### Compact On air screen and live diagnostics
+
+- The top bar shows the current track, time remaining and next item. The stream checks and **Activity log** share one row, giving the programme schedule the full workspace.
+- Open **Activity log** to watch events and errors during the current run, mark a moment and copy the last 10 minutes.
+- The countdown during playback follows the expected start of the next scheduled block. The display shows when the block is waiting for the current item to finish.
+
+![Compact On air screen](https://raw.githubusercontent.com/BronxSoft-021/Bronxamp/v1.1.121.125/dizajn/on-air-compact-en.png)
 
 ### Countdown and system tray
 
@@ -57,6 +65,14 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 ---
 
 ## Srpski
+
+### Kompaktni ekran U etru i praćenje rada
+
+- Gornja traka prikazuje trenutnu pesmu, preostalo vreme i sledeću stavku. Provere strima i **Dnevnik rada** dele jedan red, pa programska šema ima celu širinu radnog prostora.
+- Otvori **Dnevnik rada** da uživo pratiš događaje i greške iz te sesije, obeležiš trenutak i kopiraš poslednjih 10 minuta.
+- Odbrojavanje tokom reprodukcije prati očekivani početak sledećeg zakazanog bloka. Traka pokazuje i kada blok čeka kraj trenutne stavke.
+
+![Kompaktni ekran U etru](https://raw.githubusercontent.com/BronxSoft-021/Bronxamp/v1.1.121.125/dizajn/on-air-compact-sr.png)
 
 ### Odbrojavanje i ikonica pored sata
 

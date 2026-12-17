@@ -68,6 +68,21 @@ public partial class DanPrikaz : UserControl
         };
     }
 
+    private void NaOpcijeDana(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is not GlavniProzor glavni || Strana is not { } strana) return;
+        var meni = new ContextMenu
+        {
+            PlacementTarget = DugmeOpcijeDana,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+        };
+        meni.Items.Add(KontekstMeni.Stavka("+ Dodaj album", glavni.DodajAlbum));
+        meni.Items.Add(KontekstMeni.Stavka("+ Dodaj pesme", glavni.DodajPesme));
+        meni.Items.Add(new Separator());
+        meni.Items.Add(KontekstMeni.Stavka("Obriši sve", strana.UkloniSve));
+        meni.IsOpen = true;
+    }
+
     private void NaVesti(object sender, RoutedEventArgs e)
     {
         if (Strana is not { } strana) return;
@@ -190,7 +205,6 @@ public partial class DanPrikaz : UserControl
         }
     }
 
-    private void NaObrisiSve(object sender, RoutedEventArgs e) => Strana?.UkloniSve();
 
     private void DodajJingl(DanStrana strana, DanRed posle)
     {

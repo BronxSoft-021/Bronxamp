@@ -299,7 +299,7 @@
                             <StackPanel.Effect>
                                 <DropShadowEffect BlurRadius="8" ShadowDepth="0" Color="Black" Opacity="0.9" />
                             </StackPanel.Effect>
-                            <TextBlock Text="{Binding Plejer.NaEtruPesma}" FontSize="18" FontWeight="SemiBold"
+                            <TextBlock x:Name="TrenutniNaslov" Text="{Binding Plejer.NaEtruPesma}" FontSize="18" FontWeight="SemiBold"
                                        Foreground="{StaticResource Tekst}" TextTrimming="CharacterEllipsis"
                                        TextAlignment="Center" HorizontalAlignment="Center" />
                             <TextBlock Text="{Binding Plejer.NaEtruIzvodjac}" FontSize="12.5"
@@ -314,7 +314,7 @@
                         </Border>
                         <Border HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,4"
                                 x:Name="PodlogaPreostalo" Style="{StaticResource PodlogaLcdGornjeTrake}" CornerRadius="5" Padding="8,4" ToolTip="Preostalo">
-                            <p:LcdTekst Style="{StaticResource LcdPreostalo}" Tekst="{Binding Plejer.PreostaloTekst}" Velicina="20" />
+                            <p:LcdTekst x:Name="PreostaloVreme" Style="{StaticResource LcdPreostalo}" Tekst="{Binding Plejer.PreostaloTekst}" Velicina="20" />
                         </Border>
 
                         <p:TrakaNapretka Grid.Row="1" x:Name="Napredak" Height="10" VisinaLinije="4" VerticalAlignment="Center"
@@ -337,7 +337,7 @@
 
                 <Border x:Name="KarticaSledi" Grid.Column="4" Background="Transparent" Padding="16,6">
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Plejer.KarticaSledi}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="SledeciNaslov" Text="{Binding Plejer.KarticaSledi}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding Plejer.KarticaSlediVreme}" FontSize="12.5" Opacity="0.8" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding Dan.KarticaZadatoVreme}" FontSize="12.5" Opacity="0.8" TextTrimming="CharacterEllipsis"
                                    Visibility="{Binding Dan.KarticaZadato, Converter={StaticResource Ima}}" />
@@ -356,6 +356,9 @@
                             <Setter Property="Width" Value="330" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding Dan.RadniRasporedOtvoren}" Value="True">
+                                    <Setter Property="Width" Value="0" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding PrikazUEtru}" Value="True">
                                     <Setter Property="Width" Value="0" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -428,7 +431,8 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <DockPanel Margin="0,0,8,16">
+                <DockPanel x:Name="TrakaBiblioteke" Margin="0,0,8,16"
+                           Visibility="{Binding PrikazUEtru, Converter={StaticResource Ima}, ConverterParameter=obrnuto}">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
                                 Visibility="{Binding PrikaziTabove, Converter={StaticResource Ima}}">
                         <RadioButton Content="Omoti" Style="{StaticResource TabPrikaza}" IsChecked="{Binding Prikaz, Converter={StaticResource Jednako}, ConverterParameter=Omoti}" />
@@ -511,7 +515,8 @@
             </Grid>
 
             <!-- ===== Right panel ===== -->
-            <Border x:Name="PanelReda" Grid.Column="2" ClipToBounds="True" Style="{StaticResource PanelUEtru}" BorderThickness="1,0,0,0">
+            <Border x:Name="PanelReda" Grid.Column="2" ClipToBounds="True" Style="{StaticResource PanelUEtru}" BorderThickness="1,0,0,0"
+                    Visibility="{Binding PrikazUEtru, Converter={StaticResource Ima}, ConverterParameter=obrnuto}">
                 <DockPanel Margin="18,22,18,18">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <TextBlock x:Name="NaslovReda" Text="{Binding Plejer.SlediNaslov}" Style="{StaticResource NaslovSekcije}"
@@ -584,8 +589,21 @@
             </Border>
 
             <!-- During a day the next song is up top already, so this side shows the day ahead -->
-            <Border x:Name="OstatakDana" Grid.Column="2" ClipToBounds="True" Style="{StaticResource PanelUEtru}" BorderThickness="1,0,0,0"
-                    Visibility="{Binding Dan.PrikaziOstatak, Converter={StaticResource BoolUVidljivost}}">
+            <Border x:Name="OstatakDana" Grid.Column="2" ClipToBounds="True" BorderThickness="1,0,0,0">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource PanelUEtru}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding Dan.PrikaziOstatak}" Value="True" />
+                                    <Condition Binding="{Binding PrikazUEtru}" Value="False" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
                 <DockPanel Margin="18,22,18,18">
                     <TextBlock DockPanel.Dock="Top" Text="OSTATAK DANA" Style="{StaticResource NaslovSekcije}" Margin="0,0,0,10" />
                     <Border DockPanel.Dock="Bottom" Background="{StaticResource Lcd}" CornerRadius="9" Padding="16,12" Margin="0,12,0,0">
@@ -617,7 +635,9 @@
         </Grid>
 
         <!-- ===== The song picked in the list, or the one playing ===== -->
-        <Border x:Name="PanelPesme" Grid.Row="3" Height="60" Background="{StaticResource Panel}" BorderBrush="{StaticResource Linija}" BorderThickness="0,1,0,0" Padding="12,6">
+        <Border x:Name="PanelPesme" Grid.Row="3" Height="60" Background="{StaticResource Panel}" BorderBrush="{StaticResource Linija}"
+                BorderThickness="0,1,0,0" Padding="12,6"
+                Visibility="{Binding PrikazUEtru, Converter={StaticResource Ima}, ConverterParameter=obrnuto}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />

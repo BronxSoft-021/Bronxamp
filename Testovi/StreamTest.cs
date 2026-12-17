@@ -231,6 +231,40 @@ public static class StreamTest
         while (!plejer.Svira && cekanje.Elapsed < TimeSpan.FromSeconds(4)) await Task.Delay(50);
         Tvrdi(dan.Aktivan && plejer.Tekuca?.Naslov == "Posle rupe", "emisija nije krenula u zadato vreme");
         dan.Zaustavi();
+
+        sada = pocetak;
+        dan.Prikazi(new SlozenDan
+        {
+            Pocetak = pocetak,
+            Kraj = pocetak.AddMinutes(2),
+            Stavke =
+            [
+                new() { Pocetak = pocetak, Fajl = new(wav, "", "Pesma koja traje", 60) },
+                new()
+                {
+                    Pocetak = pocetak.AddMinutes(1),
+                    Zadato = pocetak.AddSeconds(30),
+                    Fajl = new(wav, "", "Art Rock", 60),
+                },
+            ],
+        });
+        await dan.Pokreni();
+        try
+        {
+            sada = pocetak.AddSeconds(40);
+            cekanje.Restart();
+            while (dan.KarticaZadatoVreme?.EndsWith("00:20") != true && cekanje.Elapsed < TimeSpan.FromSeconds(4))
+                await Task.Delay(50);
+            Tvrdi(dan.Aktivan && dan.KarticaZadatoVreme == "Art Rock za 00:20",
+                $"odbrojavanje nije uzelo očekivani početak posle pesme: {dan.KarticaZadatoVreme}");
+
+            sada = pocetak.AddSeconds(61);
+            cekanje.Restart();
+            while (dan.KarticaZadatoVreme != "Art Rock čeka kraj trenutne stavke." && cekanje.Elapsed < TimeSpan.FromSeconds(4))
+                await Task.Delay(50);
+            Tvrdi(dan.KarticaZadatoVreme == "Art Rock čeka kraj trenutne stavke.", "istekla procena ostala je na 00:00");
+        }
+        finally { dan.Zaustavi(); }
     }
 
     /// <summary>„Testovi --stream &lt;wav&gt;“: pošalje ton na Icecast i pročita ga nazad kao slušalac.</summary>
