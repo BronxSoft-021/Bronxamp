@@ -182,6 +182,11 @@ public static class StreamTest
         Tvrdi(server.BrojIzvora == 0, "veza je otvorena pre emisije");
         Tvrdi(!plejer.TestirajEmitovanje(podesavanja.AktivniProfil!).Uspelo && plejer.EmitovanjeUToku, "test veze je promenio stanje emitovanja");
 
+        sada = sada.AddSeconds(1);
+        await Task.Delay(500);
+        Tvrdi(dan.Ceka && dan.KarticaZadatoVreme?.EndsWith("0:04:59") == true,
+            $"gornja traka nije osvežila odbrojavanje: {dan.KarticaZadatoVreme}");
+
         sada = emisija;
         var cekanje = Stopwatch.StartNew();
         string povezan = Bronxamp.Prikaz.Rec.T("Povezan na server");

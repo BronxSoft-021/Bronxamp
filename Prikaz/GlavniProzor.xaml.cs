@@ -9,6 +9,8 @@ using System.Windows.Media.Animation;
 using Bronxamp.Podaci;
 using Bronxamp.Vm;
 using Microsoft.Win32;
+using Forms = System.Windows.Forms;
+using Drawing = System.Drawing;
 
 namespace Bronxamp.Prikaz;
 
@@ -31,6 +33,8 @@ public partial class GlavniProzor : Window
     private readonly Brush _akcenat;
     private readonly Brush _bela = Brushes.White;
     private readonly Brush _tamno = new SolidColorBrush(Color.FromRgb(0x1B, 0x12, 0x06));
+    private Forms.NotifyIcon? _ikonaKodSata;
+    private Drawing.Icon? _slikaIkoneKodSata;
 
     public GlavniProzor(GlavniVm vm)
     {
@@ -67,6 +71,15 @@ public partial class GlavniProzor : Window
         SourceInitialized += NaInicijalizaciju;
         StateChanged += (_, _) => NaPromenuStanja();
         Closing += NaZatvaranje;
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible && _ikonaKodSata != null) _ikonaKodSata.Visible = false;
+        };
+        Closed += (_, _) =>
+        {
+            _ikonaKodSata?.Dispose();
+            _slikaIkoneKodSata?.Dispose();
+        };
         vm.Dan.PitajPrekid = () => Potvrda.Pitaj(this, "Dan je u toku. Prekinuti ga?", "Program dana prestaje, a pušta se ono što si izabrao.", "Prekini");
         PreviewKeyDown += NaTaster;
     }
@@ -250,13 +263,10 @@ public partial class GlavniProzor : Window
 
     private void NaZatvaranje(object? sender, CancelEventArgs e)
     {
-        // On air the X does not stop the program: a click by mistake would take the station off air.
-        // It goes down to the taskbar; to quit, the day and the broadcast are stopped first.
         if (!App.SistemSeGasi && (_vm.Dan.DanTraje || _vm.Plejer.EmitovanjeUToku))
         {
             e.Cancel = true;
-            WindowState = WindowState.Minimized;
-            _vm.PrikaziPoruku(Rec.T("Program je u etru, pa je samo spušten na traku zadataka. Za izlaz prvo zaustavi dan i prekini emitovanje, pa klikni X."));
+            SakrijKodSata();
             return;
         }
         _vm.Dan.Zaustavi();
@@ -270,6 +280,27 @@ public partial class GlavniProzor : Window
             p.Sirina = okvir.Width;
             p.Visina = okvir.Height;
         }
+    }
+
+    private void SakrijKodSata()
+    {
+        if (_ikonaKodSata == null)
+        {
+            if (Environment.ProcessPath is { } putanja)
+                _slikaIkoneKodSata = Drawing.Icon.ExtractAssociatedIcon(putanja);
+            _ikonaKodSata = new Forms.NotifyIcon
+            {
+                Icon = _slikaIkoneKodSata ?? Drawing.SystemIcons.Application,
+                Text = Title,
+            };
+            _ikonaKodSata.MouseClick += (_, e) =>
+            {
+                if (e.Button == Forms.MouseButtons.Left)
+                    Dispatcher.BeginInvoke(App.Trenutni.VratiProzor);
+            };
+        }
+        _ikonaKodSata.Visible = true;
+        Hide();
     }
 
     private void NaPodesavanja(object sender, RoutedEventArgs e) => new PodesavanjaProzor { Owner = this }.ShowDialog();

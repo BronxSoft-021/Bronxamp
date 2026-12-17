@@ -35,6 +35,14 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("", "17. 12. 2026.",
+        [],
+        [
+            new("Gornja traka odbrojava do sledeće stavke i dok Bronxamp čeka zakazani početak.",
+                "The top bar counts down to the next item while Bronxamp waits for the scheduled start."),
+            new("Dok program dana traje ili je emitovanje uključeno, X sklanja prozor među ikonice pored sata. Klik na ikonicu vraća prozor.",
+                "While the day is running or broadcasting is on, X hides the window in the system tray. Click the icon to restore it."),
+        ]),
         new("", "15. 12. 2026.",
         [],
         [

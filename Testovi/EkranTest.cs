@@ -154,6 +154,26 @@ public static class EkranTest
             return;
         }
 
+        if (scenario == "ikona-kod-sata")
+        {
+            var zatvori = (Button)prozor.FindName("DugmeZatvori");
+            prozor.WindowState = WindowState.Maximized;
+            vm.Dan.Ceka = true;
+            Klikni(zatvori);
+            Spisak.Tvrdi(!prozor.IsVisible && vm.Dan.DanTraje, "X je prekinuo dan u čekanju ili ostavio prozor otvoren");
+            App.Trenutni.VratiProzor();
+            Spisak.Tvrdi(prozor.IsVisible && prozor.WindowState == WindowState.Maximized, "prozor se nije vratio u prethodno stanje");
+
+            vm.Dan.Ceka = false;
+            vm.Plejer.EmitovanjeUToku = true;
+            Klikni(zatvori);
+            Spisak.Tvrdi(!prozor.IsVisible && vm.Plejer.EmitovanjeUToku, "X je prekinuo emitovanje ili ostavio prozor otvoren");
+            App.Trenutni.VratiProzor();
+            vm.Plejer.EmitovanjeUToku = false;
+            Klikni(zatvori);
+            Spisak.Tvrdi(!Application.Current.Windows.OfType<Window>().Contains(prozor), "X mora da zatvori neaktivan prozor");
+            return;
+        }
         if (scenario == "graphite")
         {
             vm.OtvoriDan(TabDana.Dan);

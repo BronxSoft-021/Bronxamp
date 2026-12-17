@@ -1764,8 +1764,11 @@ public sealed partial class DanStrana : Strana
         Ceka = true;
         Stanje = Rec.T("Čeka se {0:dd.MM. u HH:mm:ss}.", sledeca.Pocetak);
         var ostalo = sledeca.Pocetak - sada;
+        var odbrojavanje = $"{(int)ostalo.TotalHours}:{ostalo.Minutes:00}:{ostalo.Seconds:00}";
         OpisStanja = Rec.T(od == 0 ? "dan kreće {0:dd.MM. u HH:mm:ss} · još {1}" : "dan se nastavlja {0:dd.MM. u HH:mm:ss} · još {1}", sledeca.Pocetak,
-            $"{(int)ostalo.TotalHours}:{ostalo.Minutes:00}:{ostalo.Seconds:00}");
+            odbrojavanje);
+        KarticaZadato = sledeca.NazivZadatog ?? Opis(sledeca);
+        KarticaZadatoVreme = Rec.T("{0} za {1}", KarticaZadato, odbrojavanje);
         _plejer.ZamenaSledi = (Opis(sledeca), od == 0 ? Rec.T("Prvo ide u {0:HH:mm:ss}", sledeca.Pocetak)
             : Rec.T("Sledi u {0}", sledeca.Pocetak.ToString("HH:mm:ss")));
     }

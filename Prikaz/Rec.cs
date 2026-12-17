@@ -547,8 +547,6 @@ public sealed class Rec : INotifyPropertyChanged
         ["SHOUTcast ID strima mora biti veći od nule."] = "Enter a positive SHOUTcast stream ID.",
         ["Unesi lozinku za emitovanje."] = "Enter the broadcast password.",
         ["Gde emitujem:"] = "Broadcast to:",
-        ["Program je u etru, pa je samo spušten na traku zadataka. Za izlaz prvo zaustavi dan i prekini emitovanje, pa klikni X."]
-            = "The program is on air, so it was only minimized to the taskbar. To quit, stop the day and the broadcast first, then click X.",
         ["+ Dodaj folder ili emisiju"] = "+ Add folder or show",
         ["blok"] = "block",
         ["Kraj bloka, okvirno (11:00 je hit u 10:59:45). Prazno znači 2 sata posle početka."]

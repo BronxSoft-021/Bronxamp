@@ -1,6 +1,11 @@
-# Bronxamp 1.1.120.121
+# Bronxamp 1.1.120.123
 
 ## English
+
+### Countdown and system tray
+
+- The top bar counts down while Bronxamp waits for the scheduled start or the next item after a gap.
+- While the day is running or broadcasting is on, **X** hides the window in the system tray. Click the Bronxamp icon next to the clock to restore the window. When both are stopped, **X** closes the program.
 
 ### New skins for the On air screen
 
@@ -52,6 +57,11 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 ---
 
 ## Srpski
+
+### Odbrojavanje i ikonica pored sata
+
+- Gornja traka odbrojava dok Bronxamp čeka zakazani početak ili sledeću stavku posle rupe u rasporedu.
+- Dok program dana traje ili je emitovanje uključeno, **X** sklanja prozor među ikonice pored sata. Klikni na ikonicu Bronxampa da vratiš prozor. Kada su dan i emitovanje zaustavljeni, **X** zatvara program.
 
 ### Novi izgledi ekrana U etru
 

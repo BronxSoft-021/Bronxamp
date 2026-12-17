@@ -203,7 +203,7 @@
             <StackPanel Grid.Column="2" Orientation="Horizontal">
                 <Button Style="{StaticResource DugmeProzora}" Content="&#xE921;" Click="NaUmanji" ToolTip="Umanji" />
                 <Button x:Name="DugmeUvecaj" Style="{StaticResource DugmeProzora}" Content="&#xE922;" Click="NaUvecaj" ToolTip="Uvećaj" />
-                <Button Style="{StaticResource DugmeZatvori}" Content="&#xE8BB;" Click="NaZatvori" ToolTip="Zatvori" />
+                <Button x:Name="DugmeZatvori" Style="{StaticResource DugmeZatvori}" Content="&#xE8BB;" Click="NaZatvori" ToolTip="Zatvori" />
             </StackPanel>
         </Grid>
 
