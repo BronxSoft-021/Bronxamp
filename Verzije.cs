@@ -36,6 +36,12 @@ public static class Verzije
     public static readonly Verzija[] Sve = Numerisi(
     [
         new("", "18. 12. 2026.",
+        [],
+        [
+            new("Pregled uvoza iz Google kalendara ima jedan red po terminu, odvojeno vreme i naziv, i kolonu Izbor za termin za foldere i snimke.",
+                "The Google Calendar import preview uses one row per slot, separate time and title columns, and a Slot selection column for folders and recordings."),
+        ]),
+        new("", "18. 12. 2026.",
         [
             new("Uvoz iz Google kalendara i programska šema su u istom prozoru. Za svaki termin vidiš njegov folder. Kad fali muzike, otvori folder tog bloka ili izaberi drugi i označi pesme za dopunu.",
                 "Google Calendar import and the programme schedule share one window. Each slot shows its folder. To fill a shortage, open the block folder or choose another and select the songs to add."),

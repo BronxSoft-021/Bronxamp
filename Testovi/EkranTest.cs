@@ -473,14 +473,33 @@ public static class EkranTest
             prozor.UpdateLayout();
             var google = (GoogleKalendarPrikaz)((ContentControl)priprema.FindName("KalendarRadnogRasporeda")).Content;
             var terminZaPrikaz = new RedGoogleKalendara(termin, izvor);
-            ((ListBox)google.FindName("Lista")).ItemsSource = new[] { terminZaPrikaz };
+            var listaKalendara = (ListBox)google.FindName("Lista");
+            listaKalendara.ItemsSource = new[] { terminZaPrikaz, new RedGoogleKalendara(epizoda with
+            {
+                Naziv = "Post-Punk, Darkwave and Coldwave – extended programme",
+            }, null) };
             prozor.UpdateLayout();
             var podesavanjaKalendara = new PodesavanjaProzor { Owner = prozor };
             Spisak.Tvrdi(vesti.Title == "Schedule news" && ((TextBlock)google.FindName("Naslov")).Text == "Import from Google Calendar"
                 && Window.GetWindow(google) == prozor && ((ListView)priprema.FindName("RadnaLista")).IsVisible
                 && podesavanjaKalendara.FindName("IcalAdresa") is PasswordBox && google.FindName("IcalAdresa") == null, "dijalozi ili engleski prevod nisu dostupni");
-            Spisak.Tvrdi(Svi<Button>((ListBox)google.FindName("Lista")).Any(b => b.ToolTip is string put && put == izvor
+            Spisak.Tvrdi(Svi<Button>(listaKalendara).Any(b => b.ToolTip is string put && put == izvor
                 && b.Content is TextBlock t && t.Text == "Emisija A"), "folder nije vidljiv uz termin");
+            var redKalendara = (ListBoxItem)listaKalendara.ItemContainerGenerator.ContainerFromItem(terminZaPrikaz);
+            Spisak.Tvrdi(redKalendara.ActualHeight <= 44 && Svi<TextBlock>(redKalendara).Any(t => t.Text == "14:00–15:00")
+                && Svi<Button>(redKalendara).Any(b => Equals(b.ToolTip, Rec.T("Izaberi audio fajl")) && b.Focusable),
+                "red nije kompaktan ili nedostaje akcija za audio fajl");
+            Spisak.Tvrdi(Svi<TextBlock>(google).Any(t => t.Text == "Slot selection"), "nedostaje engleski naslov kolone");
+            ((Button)google.FindName("Primeni")).IsEnabled = true;
+            ((TextBlock)google.FindName("Stanje")).Text = Rec.T("Proveri ponuđene foldere i označi termine koje želiš u šemi.");
+            Slikaj(google, Path.Combine(folder, "kalendar-en.png"));
+            Rec.Jezik = "sr";
+            ((TextBlock)google.FindName("Stanje")).Text = Rec.T("Proveri ponuđene foldere i označi termine koje želiš u šemi.");
+            prozor.UpdateLayout();
+            Spisak.Tvrdi(Svi<TextBlock>(listaKalendara).Any(t => t.Text == "Izaberi folder")
+                && Svi<TextBlock>(google).Any(t => t.Text == "Izbor za termin"), "izbor foldera ili naslov kolone nije prešao na srpski");
+            Slikaj(google, Path.Combine(folder, "kalendar-sr.png"));
+            Rec.Jezik = "en";
             Spisak.Tvrdi(Rec.ProblemDana("Hit dana u 15:00 pada u emisiju, pa ide posle nje, u 16:12.")
                 == "The hit scheduled for 15:00 follows the show at 16:12.", "upozorenje nije prevedeno");
             podesavanjaKalendara.Close();

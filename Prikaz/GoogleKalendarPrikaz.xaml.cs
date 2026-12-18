@@ -10,9 +10,9 @@ namespace Bronxamp.Prikaz;
 public sealed partial class RedGoogleKalendara(GoogleTermin termin, string? folder) : ObservableObject
 {
     public GoogleTermin Termin { get; } = termin;
-    public string Red => $"{Termin.Pocetak:HH:mm}–{(Termin.Kraj.Date > Termin.Pocetak.Date ? "24:00" : Termin.Kraj.ToString("HH:mm"))}  {Termin.Naziv}";
+    public string VremeTermina => $"{Termin.Pocetak:HH:mm}–{(Termin.Kraj.Date > Termin.Pocetak.Date ? "24:00" : Termin.Kraj.ToString("HH:mm"))}";
     public bool ImaFolder => Folder != null;
-    public string Izvor => Folder is { } folder ? Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)) : Rec.T("Izaberi folder");
+    public string Izvor => Folder is { } folder ? Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)) : "";
     [ObservableProperty] private bool _cela;
     [ObservableProperty] private bool _ukljucen = folder != null;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ImaFolder)), NotifyPropertyChangedFor(nameof(Izvor))]

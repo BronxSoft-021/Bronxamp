@@ -1,6 +1,13 @@
-# Bronxamp 1.1.123.127
+# Bronxamp 1.1.123.128
 
 ## English
+
+### Compact calendar import
+
+- The import preview shows each slot on one row, with separate time and title columns. Long titles are available on hover.
+- **Slot selection** shows either a folder or a recording. Use the music-note button to choose an audio file. **Play in full** has its own column.
+
+![Compact calendar import preview](https://raw.githubusercontent.com/BronxSoft-021/Bronxamp/v1.1.123.128/dizajn/calendar-import-en.png)
 
 ### Calendar import, manual fills and stream diagnostics
 
@@ -74,6 +81,13 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 ---
 
 ## Srpski
+
+### Kompaktni pregled uvoza kalendara
+
+- Svaki termin staje u jedan red, a vreme i naziv imaju svoje kolone. Duži naziv vidiš kad zadržiš miš preko njega.
+- Kolona **Izbor za termin** prikazuje folder ili snimak. Audio fajl biraš dugmetom s notom. **Pusti celo** ima svoju kolonu.
+
+![Kompaktni pregled uvoza kalendara](https://raw.githubusercontent.com/BronxSoft-021/Bronxamp/v1.1.123.128/dizajn/calendar-import-sr.png)
 
 ### Uvoz kalendara, ručna dopuna i dijagnostika strima
 

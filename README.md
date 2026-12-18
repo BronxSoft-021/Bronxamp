@@ -4,7 +4,7 @@ Music player and internet radio automation for Windows.
 
 **[Download the latest setup or portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/latest)** · [What changed](RELEASE-NOTES.md) · [Development roadmap](ROADMAP.md)
 
-**1.1.123.127** · Phase 1
+**1.1.123.128** · Phase 1
 
 **[English](#english) · [Srpski](#srpski)**
 
@@ -90,10 +90,12 @@ Screenshots show a demo library.
 2. On first use, paste the private iCal address in **Settings → General** (in Google Calendar:
    **Settings → Integrate calendar → Secret address in iCal format**). Bronxamp stores it encrypted. Then click
    **Import from Google Calendar** next to the date.
-3. Review **Folder for this slot** beside each calendar entry and add the selected slots. Folder choices apply to the selected date.
+3. Review **Slot selection** beside each calendar entry and add the selected slots. Source choices apply to the selected date.
    **Schedule news** adds news at chosen times.
 4. For a shortage, click **Add songs manually**. The schedule offers the block's folder, or use **Choose another folder**.
    Check the songs and their total duration, then click **Insert selected songs here**. Review the schedule before clicking **Start the day**.
+
+![Compact calendar import preview](dizajn/calendar-import-en.png)
 
 ### In-app help
 
@@ -234,10 +236,12 @@ Slike su snimljene sa demonstracionom bibliotekom.
 2. Pri prvom povezivanju nalepi privatnu iCal adresu u **Podešavanja → Opšte** (u Google kalendaru:
    **Settings → Integrate calendar → Secret address in iCal format**). Bronxamp je čuva šifrovano. Zatim klikni
    **Uvoz iz Google kalendara** pored datuma.
-3. Proveri **Folder za ovaj termin** uz svaku stavku kalendara, pa potvrdi označene termine. Izbor foldera važi za izabrani datum.
+3. Proveri **Izbor za termin** uz svaku stavku kalendara, pa potvrdi označene termine. Izbor izvora važi za izabrani datum.
    **Podesi vesti** dodaje vesti u izabrane termine.
 4. Kad fali muzike, klikni **Ručno dodaj pesme**. Šema nudi folder tog bloka, a možeš i da klikneš **Izaberi drugi folder**.
    Označi pesme, proveri zbir trajanja i klikni **Ubaci označene pesme ovde**. Proveri šemu pre nego što klikneš **Pokreni dan**.
+
+![Kompaktni pregled uvoza kalendara](dizajn/calendar-import-sr.png)
 
 ### Pomoć u programu
 
