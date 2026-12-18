@@ -37,10 +37,13 @@ public partial class DnevnikRadaPrikaz : Window
         long revizija = DnevnikRada.Revizija;
         if (!prinudno && revizija == _revizija) return;
         _revizija = revizija;
+        bool samoGreske = SamoGreske.IsChecked == true;
         var redovi = DnevnikRada.Snimak().Reverse()
-            .Where(z => Detalji.IsChecked == true || z.Vrsta != VrstaZapisaRada.Detalj)
+            .Where(z => samoGreske ? z.Vrsta == VrstaZapisaRada.Greska
+                : Detalji.IsChecked == true || z.Vrsta != VrstaZapisaRada.Detalj)
             .Select(z => Red(z, "HH:mm:ss")).ToArray();
         Zapisi.ItemsSource = redovi;
+        Prazno.Text = Rec.T(samoGreske ? "Nema zabeleženih grešaka u ovoj sesiji." : "Još nema zapisa u ovoj sesiji.");
         Prazno.Visibility = redovi.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 

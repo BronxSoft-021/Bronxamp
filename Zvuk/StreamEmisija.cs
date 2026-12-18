@@ -252,9 +252,18 @@ public sealed class StreamEmisija : IDisposable
                 protokol = _protokol;
             }
             bool poslao = BassEnc.CastSetTitle(enkoder, tekst, null);
-            Dnevnik.Upisi($"Emitovanje: naslov „{tekst}“ — BASSenc {(poslao ? "poslao" : "NIJE poslao")} ({Bass.LastError})");
+            var greska = Bass.LastError;
+            string ishod = $"BASSenc {greska}";
+            Dnevnik.Upisi($"Emitovanje: naslov „{tekst}“ — BASSenc {(poslao ? "poslao" : "NIJE poslao")} ({greska})");
             if (!poslao && protokol != ProtokolEmitovanja.Shoutcast)
-                await PosaljiNaslovSam(tekst, enkoder, host, port, mount, korisnik, lozinka).ConfigureAwait(false);
+            {
+                var odgovor = await PosaljiNaslovSam(tekst, enkoder, host, port, mount, korisnik, lozinka).ConfigureAwait(false);
+                if (odgovor is not { } proba) return false;
+                poslao = proba.Uspeo;
+                ishod += $" / {proba.Ishod}";
+            }
+            DnevnikRada.Upisi(poslao ? VrstaZapisaRada.Detalj : VrstaZapisaRada.Greska,
+                Rec.T(poslao ? "Naslov „{0}“ je poslat serveru ({1})." : "Slanje naslova „{0}“ nije uspelo ({1}).", tekst, ishod));
             return true;
         }
         finally
@@ -264,13 +273,15 @@ public sealed class StreamEmisija : IDisposable
     }
 
     /// <summary>Fallback title update over HTTP; the status code goes to the log.</summary>
-    private async Task PosaljiNaslovSam(string tekst, int enkoder, string host, int port, string mount, string korisnik, string lozinka)
+    private async Task<(bool Uspeo, string Ishod)?> PosaljiNaslovSam(
+        string tekst, int enkoder, string host, int port, string mount, string korisnik, string lozinka)
     {
         var osnovni = string.IsNullOrEmpty(korisnik) ? lozinka : $"{korisnik}:{lozinka}";
+        string ishod = Rec.T("Adresa izvora nije podešena.");
         foreach (var m in Mountovi(mount))
         {
             lock (_katanac)
-                if (_enkoder != enkoder || Stanje != StreamStanje.NaEtru || _poslednjiNaslov != tekst) return;
+                if (_enkoder != enkoder || Stanje != StreamStanje.NaEtru || _poslednjiNaslov != tekst) return null;
             try
             {
                 var url = $"http://{HostZaVezu(host)}:{port}/admin/metadata?mode=updinfo"
@@ -279,14 +290,17 @@ public sealed class StreamEmisija : IDisposable
                 zahtev.Headers.Authorization = new AuthenticationHeaderValue(
                     "Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(osnovni)));
                 using var odgovor = await Http.SendAsync(zahtev).ConfigureAwait(false);
-                Dnevnik.Upisi($"Emitovanje: naslov za /{m}: HTTP {(int)odgovor.StatusCode}");
-                if (odgovor.IsSuccessStatusCode) return;
+                ishod = $"HTTP {(int)odgovor.StatusCode}";
+                Dnevnik.Upisi($"Emitovanje: naslov za /{m}: {ishod}");
+                if (odgovor.IsSuccessStatusCode) return (true, ishod);
             }
             catch (Exception ex)
             {
+                ishod = ex is OperationCanceledException ? Rec.T("Istek vremena") : ex.GetType().Name;
                 Dnevnik.Upisi($"Emitovanje: naslov za /{m}: {ex.Message}");
             }
         }
+        return (false, ishod);
     }
 
     /// <summary>The mount as given, and without a trailing „/source“ (Zeno uses it only for the source login).</summary>

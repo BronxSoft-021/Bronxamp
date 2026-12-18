@@ -65,6 +65,7 @@ public partial class IzvoriDanaPrikaz : UserControl
 
     private readonly DanStrana _strana;
     private readonly DateTime _datum;
+    private readonly string? _pocetniFolder;
     private readonly ObservableCollection<Red> _redovi = [];
     private int _zahtev;
     private Red? _svira;
@@ -80,10 +81,11 @@ public partial class IzvoriDanaPrikaz : UserControl
     public VrstaStavke VrstaOznacenih => TrenutnaVrsta == Vrsta.Jingl ? VrstaStavke.Jingl : VrstaStavke.Pesma;
     public event Action? IzborPromenjen;
 
-    public IzvoriDanaPrikaz(DanStrana strana)
+    public IzvoriDanaPrikaz(DanStrana strana, string? pocetniFolder = null)
     {
         _strana = strana;
         _datum = strana.DatumPregleda;
+        _pocetniFolder = pocetniFolder;
         InitializeComponent();
         Datum.Text = _datum.ToString("dd.MM.yyyy");
         Pesme.ItemsSource = _redovi;
@@ -94,7 +96,11 @@ public partial class IzvoriDanaPrikaz : UserControl
         OznakaJingla.SelectedIndex = 1;
         Loaded += (_, _) =>
         {
-            if (Folderi.Items.Count == 0) ObnoviStablo();
+            if (Folderi.Items.Count == 0)
+            {
+                ObnoviStablo(_pocetniFolder == null ? Vrsta.Muzika : null);
+                if (_pocetniFolder != null) IzaberiFolder(_pocetniFolder);
+            }
             _strana.Stavke.CollectionChanged += NaPromenuSeme;
             _strana.PreslusavanjeStalo += NaKrajPreslusavanja;
         };
@@ -135,7 +141,28 @@ public partial class IzvoriDanaPrikaz : UserControl
         if (SakrijIskoriscene.IsChecked == true) Filtriraj();
     }
 
-    private void ObnoviStablo(Vrsta otvori = Vrsta.Muzika)
+    internal void IzaberiFolder(string folder)
+    {
+        var cvor = Folderi.Items.OfType<TreeViewItem>().FirstOrDefault(i => i.Tag is IzborIzvora { Vrsta: Vrsta.Muzika } p
+            && string.Equals(p.Folder, folder, StringComparison.OrdinalIgnoreCase));
+        if (cvor == null)
+        {
+            cvor = Cvor(Vrsta.Muzika, Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)), folder);
+            Folderi.Items.Insert(0, cvor);
+        }
+        cvor.IsSelected = true;
+    }
+
+    internal void UkljuciDopunu(bool dopuna)
+    {
+        _dopuna = dopuna;
+        AkcijeIzvora.Visibility = dopuna ? Visibility.Collapsed : Visibility.Visible;
+        Termin.Visibility = !dopuna && TrenutnaVrsta is (Vrsta.Muzika or Vrsta.Emisija) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private bool _dopuna;
+
+    private void ObnoviStablo(Vrsta? otvori = Vrsta.Muzika)
     {
         Folderi.Items.Clear();
         DodajKoren(Vrsta.Muzika, Rec.T("Folderi šeme"), _strana.FolderSema, otvori);
@@ -144,7 +171,7 @@ public partial class IzvoriDanaPrikaz : UserControl
         DodajKoren(Vrsta.Emisija, Rec.T("Emisije"), _strana.FolderEmisija, otvori);
     }
 
-    private void DodajKoren(Vrsta vrsta, string naslov, string putanja, Vrsta otvori)
+    private void DodajKoren(Vrsta vrsta, string naslov, string putanja, Vrsta? otvori)
     {
         var stavka = Cvor(vrsta, naslov, putanja, vrsta == otvori);
         Folderi.Items.Add(stavka);
@@ -200,7 +227,7 @@ public partial class IzvoriDanaPrikaz : UserControl
         Izvor.Text = cvor.Header.ToString();
         var vrsta = izvor.Vrsta;
         Podfolderi.Visibility = vrsta is Vrsta.Muzika or Vrsta.Emisija ? Visibility.Visible : Visibility.Collapsed;
-        Termin.Visibility = vrsta is Vrsta.Muzika or Vrsta.Emisija ? Visibility.Visible : Visibility.Collapsed;
+        Termin.Visibility = !_dopuna && vrsta is (Vrsta.Muzika or Vrsta.Emisija) ? Visibility.Visible : Visibility.Collapsed;
         OznakaJingla.Visibility = vrsta == Vrsta.Jingl ? Visibility.Visible : Visibility.Collapsed;
         Dodaj.Visibility = vrsta == Vrsta.Jingl ? Visibility.Collapsed : Visibility.Visible;
         Kraj.Visibility = KrajOznaka.Visibility = vrsta == Vrsta.Muzika ? Visibility.Visible : Visibility.Collapsed;

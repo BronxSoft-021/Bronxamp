@@ -196,6 +196,23 @@ public static class StreamTest
         Tvrdi(server.BrojIzvora > 0 && plejer.StatusEmitovanja == povezan, "veza se nije vratila sa zvukom");
         dan.Zaustavi();
 
+        var prva = DanStrana.Privremena(new FajlDana(wav, "", "PrvaProbaNaslova", 60), "");
+        var druga = DanStrana.Privremena(new FajlDana(wav, "", "DrugaProbaNaslova", 60), "");
+        plejer.Red.Postavi([prva, druga], 0, "Proba naslova");
+        await plejer.PustiTekucu();
+        cekanje.Restart();
+        while (!server.Naslovi.Any(r => r.Contains(prva.Naslov)) && cekanje.Elapsed < TimeSpan.FromSeconds(8))
+            await Task.Delay(50);
+        Tvrdi(server.Naslovi.Any(r => r.Contains(prva.Naslov)), "server nije dobio naslov prve probne pesme");
+        plejer.Sledeca();
+        cekanje.Restart();
+        bool PoslatNaslov() => DnevnikRada.Snimak().Any(z => z.Vrsta == VrstaZapisaRada.Detalj && z.Opis.Contains(druga.Naslov));
+        while (!PoslatNaslov() && cekanje.Elapsed < TimeSpan.FromSeconds(5))
+            await Task.Delay(50);
+        Tvrdi(server.Naslovi.Any(r => r.Contains(druga.Naslov)), "server nije dobio novi naslov posle dugmeta Sledeća");
+        Tvrdi(PoslatNaslov(), "dnevnik nije zabeležio uspešno slanje naslova");
+        plejer.IsprazniRed();
+
         var kratkiTon = ZvukTestovi.NapisiWav(folder, "kratki.wav", 440, 0, 44100);
         var uvod = new FajlDana(kratkiTon, "", "Uvod", 1);
         emisija = pocetak.AddSeconds(10);
@@ -530,6 +547,7 @@ public static class StreamTest
         private readonly CancellationTokenSource _kraj = new();
         private readonly bool _zadrziNaslov;
         private readonly TaskCompletionSource _prviNaslov = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public System.Collections.Concurrent.ConcurrentQueue<string> Naslovi { get; } = new();
         private long _bajtovaZvuka;
 
         public int Port { get; }
@@ -571,10 +589,12 @@ public static class StreamTest
                 var bafer = new byte[8192];
                 int n = await tok.ReadAsync(bafer, _kraj.Token);
                 if (n <= 0) return;
-                if (_zadrziNaslov && bafer.AsSpan(0, n).StartsWith("GET "u8))
+                if (bafer.AsSpan(0, n).StartsWith("GET "u8))
                 {
+                    Naslovi.Enqueue(Encoding.ASCII.GetString(bafer, 0, n).Split('\r', 2)[0]);
                     _prviNaslov.TrySetResult();
-                    await Task.Delay(Timeout.Infinite, _kraj.Token);
+                    if (_zadrziNaslov) await Task.Delay(Timeout.Infinite, _kraj.Token);
+                    else await tok.WriteAsync("HTTP/1.0 200 OK\r\nContent-Length: 0\r\n\r\n"u8.ToArray(), _kraj.Token);
                     return;
                 }
                 await tok.WriteAsync(Encoding.ASCII.GetBytes("HTTP/1.0 200 OK\r\n\r\n"), _kraj.Token);

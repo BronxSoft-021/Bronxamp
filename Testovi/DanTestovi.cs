@@ -137,6 +137,28 @@ public static class DanTestovi
         Tvrdi(GoogleKalendar.PredloziIzvor(termini[1].Naziv, [postPunk, "#059"], []) == null
             && GoogleKalendar.Veza(termini[1].Naziv) == GoogleKalendar.Veza("Fokus by Liman Crew: Komšinice"),
             "Fokus dobija isti ključ kad se promeni naslov epizode");
+        Tvrdi(GoogleKalendar.PredloziIzvor("Dark & Heavy Metal", ["Metal", "Dark Metal", "Black Metal"], []) == "Dark Metal",
+            "dodatna reč treba da dozvoli da se predloži Dark Metal");
+        Tvrdi(GoogleKalendar.PredloziIzvor("Dark & Heavy Metal", ["Dark Metal", "Dark Heavy Metal"], []) == "Dark Heavy Metal",
+            "tačno podudaranje ima prednost");
+        Tvrdi(GoogleKalendar.PredloziIzvor("Dark & Heavy Metal", ["Dark Metal", "Dark Heavy"], []) == null,
+            "jednaki delimični predlozi traže ručni izbor");
+        Tvrdi(GoogleKalendar.PredloziIzvor("Dark & Heavy Metal", ["Metal", "Dark", "Dark Metal 2", "Dark Black Metal"], []) == null,
+            "jedna zajednička reč ili različita oznaka ne smeju da proizvedu predlog");
+        Tvrdi(GoogleKalendar.PredloziIzvor("Dark & Heavy Metal", ["Metal Dark"], []) == "Metal Dark",
+            "iste reči mogu biti u drugom redosledu");
+        Tvrdi(GoogleKalendar.PredloziIzvor("Dark & Heavy Metla", ["Dark Metal", "Black Metal"], []) == "Dark Metal",
+            "zamena redosleda slova i dodatna reč ne skrivaju najbolji folder");
+        Tvrdi(GoogleKalendar.PredloziIzvor("Altrntaive Rock", ["Alternative Rock", "Progressive Rock"], []) == "Alternative Rock",
+            "dve tipografske izmene u dugoj reči prolaze uz zajedničku reč");
+        Tvrdi(GoogleKalendar.PredloziIzvor("Relaxng", ["Relaxing", "Rock"], []) == "Relaxing",
+            "jedno izostavljeno slovo u dugom jednorečnom nazivu");
+        Tvrdi(GoogleKalendar.PredloziIzvor("Progressive Rok", ["Progressive Rock", "Progressive Roks"], []) == null,
+            "kratka reč ne daje dovoljno siguran predlog");
+        var neodlucno = GoogleKalendar.PredloziIzvor("Summer Moods", ["Summer Woods", "Summer Moons"], []);
+        Tvrdi(neodlucno == null, $"jednako bliske greške traže ručni izbor, predloženo: {neodlucno}");
+        Tvrdi(GoogleKalendar.PredloziIzvor("Alternativ Metal #059", ["Alternative Metal #060"], []) == null,
+            "drugi broj epizode ne sme da se predloži");
         return Task.CompletedTask;
     }
 

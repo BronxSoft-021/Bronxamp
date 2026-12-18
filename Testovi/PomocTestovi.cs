@@ -41,6 +41,8 @@ public static class PomocTestovi
         try
         {
             Rec.Jezik = "sr";
+            Tvrdi(PomocProzor.Pronadji("dark metal").Any(r => r.Odlomak.Contains("izaberi folder ručno")), "pomoć za delimično uparivanje");
+            Tvrdi(PomocProzor.Pronadji("ručno dodaj pesme").Any(r => r.Odlomak.Contains("Izaberi drugi folder")), "pomoć za dopunu iz foldera");
             Tvrdi(PomocProzor.Pronadji("graphite").Any(r => r.Odlomak.Contains("Izgled ekrana U etru")), "pomoć za skin");
             Tvrdi(PomocProzor.Pronadji("ikonice pored sata").Any(r => r.Odlomak.Contains("da vratiš prozor")), "pomoć za vraćanje prozora");
             Tvrdi(PomocProzor.Pronadji("dnevnik rada").Any(r => r.Odlomak.Contains("Kopiraj poslednjih 10 minuta")), "pomoć za dnevnik rada");
@@ -52,6 +54,8 @@ public static class PomocTestovi
             Tvrdi(PomocProzor.Pronadji("dodaj album").Any(r => r.Odlomak.Contains("dugmad na vrhu")), "pomoć za dodavanje foldera");
             Tvrdi(PomocProzor.Pronadji("jingl emisije").Any(r => r.Odlomak.Contains("buduće epizode")), "pomoć za džinglove emisija");
             Rec.Jezik = "en";
+            Tvrdi(PomocProzor.Pronadji("dark metal").Any(r => r.Odlomak.Contains("choose the folder manually")), "English help for partial matching");
+            Tvrdi(PomocProzor.Pronadji("add songs manually").Any(r => r.Odlomak.Contains("Choose another folder")), "English help for filling a slot from a folder");
             Tvrdi(PomocProzor.Pronadji("graphite").Any(r => r.Odlomak.Contains("On air appearance")), "English help for the skin");
             Tvrdi(PomocProzor.Pronadji("system tray").Any(r => r.Odlomak.Contains("to restore the window")), "English help for restoring the window");
             Tvrdi(PomocProzor.Pronadji("activity log").Any(r => r.Odlomak.Contains("Copy the last 10 minutes")), "English help for the activity log");

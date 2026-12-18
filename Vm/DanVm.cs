@@ -183,10 +183,14 @@ public sealed partial class JinglRed(string putanja, VrstaJingla vrsta, Action<J
 public sealed record StavkaSemafora(string Tekst, bool JeNapomena, string Kljuc);
 
 /// <summary>A hole in the working schedule, shown as its own row so a jingle or a song can be dropped on it.</summary>
-public sealed class RupaRed(DanRed? sledeci, DateTime od, double sekundi, DateTime doKad, string staje)
+public sealed class RupaRed(DanRed? prethodni, DanRed? sledeci, DateTime od, double sekundi, DateTime doKad, string staje, string? folder)
 {
+    public DanRed? Prethodni { get; } = prethodni;
     /// <summary>The row after the hole; null when the hole runs to the end of the day.</summary>
     public DanRed? Sledeci { get; } = sledeci;
+    public string? Folder { get; } = folder;
+    public bool ImaFolder => Folder != null;
+    public string DodajIzFoldera => Folder == null ? "" : Rec.T("Dodaj pesme iz „{0}“", Path.GetFileName(Path.TrimEndingDirectorySeparator(Folder)));
     public double Sekundi { get; } = sekundi;
     public bool JeRupa => true;
     public string RedniBroj => "";
@@ -1186,6 +1190,16 @@ public sealed partial class DanStrana : Strana
 
     /// <summary>Puts songs or jingles from the sources into the day, before or after a row (or at the end).</summary>
     public bool UbaciOznacenePesme(DanRed? oslonac, bool pre, IReadOnlyList<FajlDana> pesme, VrstaStavke vrsta = VrstaStavke.Pesma)
+        => UbaciOznacenePesme(oslonac, pre, pesme, vrsta, dopuna: false);
+
+    public bool DopuniRupu(RupaRed rupa, IReadOnlyList<FajlDana> pesme)
+    {
+        if (!RadneStavke.Contains(rupa) || pesme.Any(p => !(p.Trajanje > 0) || !double.IsFinite(p.Trajanje))
+            || pesme.Sum(p => p.Trajanje) > rupa.Sekundi + 0.001) return false;
+        return UbaciOznacenePesme(rupa.Sledeci, rupa.Sledeci != null, pesme, VrstaStavke.Pesma, dopuna: true);
+    }
+
+    private bool UbaciOznacenePesme(DanRed? oslonac, bool pre, IReadOnlyList<FajlDana> pesme, VrstaStavke vrsta, bool dopuna)
     {
         if (!MozeIzmena || Radi || IzabranDan is not { } dan || pesme.Count == 0
             || pesme.Any(f => !File.Exists(f.Putanja))) return false;
@@ -1208,7 +1222,7 @@ public sealed partial class DanStrana : Strana
 
         _odlozenoSlaganje.Stop();
         if (_dan == null) Prikazi(new SlozenDan { Pocetak = dan.Datum + PocetakPrograma, Kraj = dan.Datum.AddDays(1) });
-        string? blok = mesto < _dan!.Stavke.Count && pre ? _dan.Stavke[mesto].Blok
+        string? blok = mesto < _dan!.Stavke.Count && pre && !dopuna ? _dan.Stavke[mesto].Blok
             : mesto > 0 ? _dan.Stavke[mesto - 1].Blok : null;
         foreach (var pesma in pesme)
         {
@@ -1621,9 +1635,13 @@ public sealed partial class DanStrana : Strana
             {
                 var (_, sekundi, doKad) = rupe[r++];
                 var od = doKad.AddSeconds(-sekundi);
-                var staro = RadneStavke.OfType<RupaRed>().FirstOrDefault(x =>
-                    x.Sledeci == (i < Stavke.Count ? Stavke[i] : null) && Math.Abs(x.Sekundi - sekundi) < 0.5);
-                zeljeno.Add(staro ?? new RupaRed(i < Stavke.Count ? Stavke[i] : null, od, sekundi, doKad, JingloviKojiStaju(sekundi)));
+                var prethodni = i > 0 ? Stavke[i - 1] : null;
+                var sledeci = i < Stavke.Count ? Stavke[i] : null;
+                var folder = FolderZaDopunu(i, od);
+                var staro = RadneStavke.OfType<RupaRed>().FirstOrDefault(x => x.Prethodni == prethodni
+                    && x.Sledeci == sledeci && x.Pocetak == od.ToString("HH:mm:ss")
+                    && x.Folder == folder && Math.Abs(x.Sekundi - sekundi) < 0.01);
+                zeljeno.Add(staro ?? new RupaRed(prethodni, sledeci, od, sekundi, doKad, JingloviKojiStaju(sekundi), folder));
             }
             if (i < Stavke.Count) zeljeno.Add(Stavke[i]);
         }
@@ -1637,6 +1655,30 @@ public sealed partial class DanStrana : Strana
             if (bilo > i) RadneStavke.Move(bilo, i);
             else RadneStavke.Insert(i, zeljeno[i]);
         }
+    }
+
+    private string? FolderZaDopunu(int pre, DateTime od)
+    {
+        if (pre == 0 || Stavke[pre - 1].Stavka is not { Vrsta: VrstaStavke.Pesma or VrstaStavke.Jingl } prethodna)
+            return null;
+
+        if (prethodna.Blok is { } naziv)
+        {
+            var blok = Emisije.Where(e => e.JeBlok && e.Naziv == naziv
+                    && ProcitajVreme(e.Vreme) is { } vreme && DatumPregleda + vreme <= od)
+                .OrderByDescending(e => ProcitajVreme(e.Vreme)).FirstOrDefault();
+            if (blok != null && Directory.Exists(blok.Izvor)) return blok.Izvor;
+        }
+
+        for (int i = pre - 1; i >= 0 && Stavke[i].Stavka.Blok == prethodna.Blok; i--)
+        {
+            var stavka = Stavke[i].Stavka;
+            if (stavka.Vrsta == VrstaStavke.Jingl) continue;
+            if (stavka.Vrsta == VrstaStavke.Pesma && Path.GetDirectoryName(stavka.Fajl.Putanja) is { } folder
+                && Directory.Exists(folder)) return folder;
+            break;
+        }
+        return null;
     }
 
     /// <summary>For a short hole: up to three random jingles not yet in the day that together fit in it.</summary>

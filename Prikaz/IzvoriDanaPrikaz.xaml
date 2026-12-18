@@ -69,7 +69,9 @@
                         <CheckBox x:Name="Cela" Content="{p:Prevod Pusti celo}" VerticalAlignment="Center" Margin="12,0,0,0" />
                     </WrapPanel>
                     <DockPanel Margin="0,9,0,0">
-                        <Button x:Name="Dodaj" DockPanel.Dock="Right" Click="NaDodavanje" Style="{StaticResource DugmeGlavno}" IsEnabled="False" />
+                        <StackPanel x:Name="AkcijeIzvora" DockPanel.Dock="Right">
+                            <Button x:Name="Dodaj" Click="NaDodavanje" Style="{StaticResource DugmeGlavno}" IsEnabled="False" />
+                        </StackPanel>
                         <TextBlock x:Name="Zbir" Foreground="{StaticResource Mutan}" VerticalAlignment="Center" Margin="0,0,12,0" />
                     </DockPanel>
                 </StackPanel>

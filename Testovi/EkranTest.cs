@@ -167,6 +167,10 @@ public static class EkranTest
             Spisak.Tvrdi(!Ima("Probni detalj"), "detalji su vidljivi pre uključivanja filtera");
             ((CheckBox)dnevnik.FindName("Detalji")).IsChecked = true;
             Spisak.Tvrdi(Ima("Probni detalj"), "filter ne prikazuje detalje");
+            var samoGreske = (CheckBox)dnevnik.FindName("SamoGreske");
+            samoGreske.IsChecked = true;
+            Spisak.Tvrdi(Ima("Fokus test") && !Ima("Probni detalj"), "Samo greške ne izdvaja greške");
+            samoGreske.IsChecked = false;
             Klikni((Button)dnevnik.FindName("Oznaci"));
             Spisak.Tvrdi(Ima("Trenutak označio operater."), "oznaka nije prikazana");
             var sada = DateTimeOffset.Now;
@@ -462,15 +466,26 @@ public static class EkranTest
 
             Rec.Jezik = "en";
             var vesti = new VestiProzor(dan) { Owner = prozor };
-            var google = new GoogleKalendarProzor(dan) { Owner = prozor };
+            prozor.UpdateLayout();
+            await Cekaj(() => Nadji<DanPrikaz>(prozor)?.FindName("UveziGoogleKalendar") is Button);
+            var priprema = Nadji<DanPrikaz>(prozor)!;
+            Klikni((Button)priprema.FindName("UveziGoogleKalendar"));
+            prozor.UpdateLayout();
+            var google = (GoogleKalendarPrikaz)((ContentControl)priprema.FindName("KalendarRadnogRasporeda")).Content;
+            var terminZaPrikaz = new RedGoogleKalendara(termin, izvor);
+            ((ListBox)google.FindName("Lista")).ItemsSource = new[] { terminZaPrikaz };
+            prozor.UpdateLayout();
             var podesavanjaKalendara = new PodesavanjaProzor { Owner = prozor };
-            Spisak.Tvrdi(vesti.Title == "Schedule news" && google.Title == "Import from Google Calendar"
+            Spisak.Tvrdi(vesti.Title == "Schedule news" && ((TextBlock)google.FindName("Naslov")).Text == "Import from Google Calendar"
+                && Window.GetWindow(google) == prozor && ((ListView)priprema.FindName("RadnaLista")).IsVisible
                 && podesavanjaKalendara.FindName("IcalAdresa") is PasswordBox && google.FindName("IcalAdresa") == null, "dijalozi ili engleski prevod nisu dostupni");
+            Spisak.Tvrdi(Svi<Button>((ListBox)google.FindName("Lista")).Any(b => b.ToolTip is string put && put == izvor
+                && b.Content is TextBlock t && t.Text == "Emisija A"), "folder nije vidljiv uz termin");
             Spisak.Tvrdi(Rec.ProblemDana("Hit dana u 15:00 pada u emisiju, pa ide posle nje, u 16:12.")
                 == "The hit scheduled for 15:00 follows the show at 16:12.", "upozorenje nije prevedeno");
             podesavanjaKalendara.Close();
             vesti.Close();
-            google.Close();
+            Klikni((Button)priprema.FindName("DugmeNazadIzIzvora"));
             return;
         }
         if (scenario == "meni-google")
@@ -576,6 +591,40 @@ public static class EkranTest
             Spisak.Tvrdi(dan.Stavke.Count == 2 && dan.Stavke[1].Stavka.Fajl.Putanja == drugiFajl,
                 "označena pesma nije ubačena posle izabranog reda");
             Slika("izvori-i-sema");
+
+            var dopuna = ZvukTestovi.NapisiWav(muzika, "Dopuna.wav", 440, 0, 44100 * 4);
+            var vesti = prvi.Datum.AddHours(15).AddSeconds(14);
+            var najava = new FajlDana(prviFajl, "", "Vesti", 20);
+            var pocetak = vesti.AddSeconds(-14);
+            dan.Prikazi(new SlozenDan
+            {
+                Pocetak = pocetak, Kraj = vesti.AddSeconds(20), Tolerancija = 0,
+                Stavke = [
+                    new() { Fajl = sidro with { Trajanje = 10 }, Vrsta = VrstaStavke.Pesma, Pocetak = pocetak,
+                        Zadato = pocetak, Blok = "Izabrani blok" },
+                    new() { Fajl = najava, Vrsta = VrstaStavke.Vesti, Pocetak = vesti, Zadato = vesti },
+                ],
+            });
+            var rupa = dan.RadneStavke.OfType<RupaRed>().Single();
+            Spisak.Tvrdi(rupa.Folder == muzika && !dan.DopuniRupu(rupa, [sidro]), "pogrešan folder ili preduga pesma prihvaćena");
+            var radna = (ListView)priprema.FindName("RadnaLista");
+            radna.ScrollIntoView(rupa);
+            prozor.UpdateLayout();
+            var redRupe = (ListViewItem)radna.ItemContainerGenerator.ContainerFromItem(rupa);
+            Klikni(Svi<Button>(redRupe).Single(b => Equals(b.Content, rupa.DodajIzFoldera)));
+            await Cekaj(() => listaIzvora.Items.Count == 3);
+            var redDopune = listaIzvora.Items.Cast<object>().Single(r =>
+                r.GetType().GetProperty("Fajl")!.GetValue(r) is FajlDana f && f.Putanja == dopuna);
+            listaIzvora.ScrollIntoView(redDopune);
+            prozor.UpdateLayout();
+            var oznakaDopune = Nadji<CheckBox>((ListViewItem)listaIzvora.ItemContainerGenerator.ContainerFromItem(redDopune))!;
+            oznakaDopune.IsChecked = true;
+            oznakaDopune.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, oznakaDopune));
+            Klikni((Button)priprema.FindName("Dopuni"));
+            Spisak.Tvrdi(dan.Stavke[1].Stavka.Fajl.Putanja == dopuna && dan.Stavke[1].Stavka.Blok == "Izabrani blok"
+                && dan.Stavke[2].Stavka.Pocetak == vesti && !dan.RadneStavke.OfType<RupaRed>().Any(),
+                "dopuna nije ostala u bloku, razmak se nije popunio ili su vesti pomerene");
+            Spisak.Tvrdi(!dan.DopuniRupu(rupa, [dan.Stavke[1].Stavka.Fajl]), "staro upozorenje može da se dopuni ponovo");
             return;
         }
         if (scenario == "celodnevna-sema")

@@ -1,6 +1,15 @@
-# Bronxamp 1.1.121.125
+# Bronxamp 1.1.123.127
 
 ## English
+
+### Calendar import, manual fills and stream diagnostics
+
+- **Build the day** shows calendar entries and the programme schedule side by side. Each entry shows its source folder, which you can change for the selected date. Matching accepts minor typos and different word order. Equally close suggestions are left for manual selection.
+- A shortage in the schedule offers the block's folder and **Choose another folder**. Check songs and their total duration, then insert them at the shortage. The selection must fit before the next scheduled item.
+- Manual track changes and playback resumes send the current artist and title to the stream. **Activity log → Detailed** shows the outcome. **Errors only** filters the display, and copying the last 10 minutes includes the context.
+- Windows x64 downloads include the installer and a portable ZIP. Help and **What's new** cover the changes in both languages.
+
+The sections below describe earlier Phase 1 releases.
 
 ### Compact On air screen and live diagnostics
 
@@ -65,6 +74,15 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 ---
 
 ## Srpski
+
+### Uvoz kalendara, ručna dopuna i dijagnostika strima
+
+- **Sastavi dan** prikazuje termine iz kalendara i programsku šemu jedan pored drugog. Uz svaki termin vidiš izvorni folder i možeš da ga promeniš za izabrani datum. Uparivanje prihvata sitne greške u kucanju i drugačiji redosled reči. Kad su predlozi jednako dobri, folder biraš ručno.
+- Kad fali muzike, šema nudi folder tog bloka i dugme **Izaberi drugi folder**. Označi pesme, proveri zbir trajanja i ubaci ih na mesto upozorenja. Pesme moraju da stanu pre sledećeg zakazanog termina.
+- Pri ručnoj promeni pesme ili nastavku reprodukcije šalju se trenutni izvođač i naslov. Ishod se vidi u **Dnevnik rada → Detaljno**. **Samo greške** sužava prikaz, a kopiranje poslednjih 10 minuta zadržava i okolne zapise.
+- Za Windows x64 dostupni su instalater i prenosivi ZIP. Pomoć i **Šta je novo** opisuju promene na oba jezika.
+
+Delovi ispod opisuju ranija izdanja prve faze.
 
 ### Kompaktni ekran U etru i praćenje rada
 

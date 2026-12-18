@@ -36,6 +36,7 @@
                     <Setter Property="Foreground" Value="#FFE3AB" />
                 </MultiDataTrigger>
                 <DataTrigger Binding="{Binding JeRupa}" Value="True">
+                    <Setter Property="Height" Value="Auto" />
                     <Setter Property="Foreground" Value="{StaticResource Upozorenje}" />
                     <Setter Property="Background" Value="#2E2A1E" />
                     <Setter Property="ToolTip" Value="{p:Prevod Prevuci jingl ili pesmu na ovaj red da popuniš rupu.}" />
@@ -51,6 +52,41 @@
                     <Setter TargetName="Tekst" Property="FontWeight" Value="SemiBold" />
                 </DataTrigger>
             </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate x:Key="AlatiRupe">
+            <StackPanel>
+                <TextBlock Text="{Binding Ceo}" TextTrimming="CharacterEllipsis" />
+                <StackPanel IsEnabled="{Binding DataContext.MozeIzmena, RelativeSource={RelativeSource AncestorType=ListView}}">
+                    <Button Content="{Binding DodajIzFoldera}" ToolTip="{Binding Folder}"
+                            Visibility="{Binding ImaFolder, Converter={StaticResource BoolUVidljivost}}"
+                            Style="{StaticResource DugmeGlavno}" Click="NaIzvorRupe" HorizontalAlignment="Left" Margin="0,4,0,0">
+                        <Button.ContentTemplate>
+                            <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" MaxWidth="224" /></DataTemplate>
+                        </Button.ContentTemplate>
+                    </Button>
+                    <Button Content="{p:Prevod Izaberi drugi folder}" Style="{StaticResource DugmeVeze}" Tag="drugi"
+                            Click="NaIzvorRupe" HorizontalAlignment="Left" />
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="CelijaRadnogNaslova">
+            <ContentControl Content="{Binding}">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                        <Setter Property="ContentTemplate">
+                            <Setter.Value>
+                                <DataTemplate><TextBlock Text="{Binding Ceo}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                            </Setter.Value>
+                        </Setter>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding JeRupa}" Value="True">
+                                <Setter Property="ContentTemplate" Value="{StaticResource AlatiRupe}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
         </DataTemplate>
 
         <DataTemplate x:Key="CelijaAlati">
@@ -123,6 +159,10 @@
                         </StackPanel>
                     </Grid>
                 </Border>
+                <Button Content="{p:Prevod Ručno dodaj pesme}" Style="{StaticResource DugmeVeze}" Click="NaDopunuBloka"
+                        Margin="138,0,0,4" HorizontalAlignment="Left"
+                        Visibility="{Binding ImaUpozorenje, Converter={StaticResource BoolUVidljivost}}"
+                        IsEnabled="{Binding DataContext.MozeIzmena, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                 <StackPanel x:Name="Sadrzaj" Margin="138,2,8,10" Visibility="Collapsed">
                     <ItemsControl ItemsSource="{Binding Stavke}">
                         <ItemsControl.ItemTemplate>
@@ -594,7 +634,11 @@
                         <ColumnDefinition x:Name="KolonaPregrade" Width="8" />
                         <ColumnDefinition Width="*" MinWidth="205" />
                     </Grid.ColumnDefinitions>
-                    <ContentControl x:Name="IzvoriRadnogRasporeda" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+                    <Grid x:Name="LeviPanelRadnogRasporeda">
+                        <ContentControl x:Name="IzvoriRadnogRasporeda" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+                        <ContentControl x:Name="KalendarRadnogRasporeda" Visibility="Collapsed"
+                                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+                    </Grid>
                     <GridSplitter x:Name="PregradaIzvora" Grid.Column="1" Width="8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="{StaticResource Linija}" />
                     <DockPanel Grid.Column="2" Margin="8,0,0,0">
                         <TextBlock DockPanel.Dock="Top" Text="{p:Prevod Programska šema}" FontSize="18" FontWeight="SemiBold" Margin="0,10,0,8" />
@@ -602,6 +646,8 @@
                             <TextBlock x:Name="MestoUbacivanja" Foreground="{StaticResource Mutan}" TextWrapping="Wrap" />
                             <TextBlock x:Name="IshodUbacivanja" Foreground="{StaticResource Akcenat}" TextWrapping="Wrap" />
                             <WrapPanel Margin="0,8,0,0" HorizontalAlignment="Right">
+                                <Button x:Name="Dopuni" Content="{p:Prevod Ubaci označene pesme ovde}" Style="{StaticResource DugmeGlavno}"
+                                        Click="NaUbaciIzIzvora" Margin="0,0,0,4" Visibility="Collapsed" />
                                 <Button x:Name="UbaciNaKraj" Tag="kraj" Content="{p:Prevod Dodaj na kraj}" Style="{StaticResource DugmeVeze}" Click="NaUbaciIzIzvora" Margin="0,0,6,4" />
                                 <Button x:Name="UbaciPre" Tag="pre" Content="{p:Prevod Ubaci pre izabranog}" Style="{StaticResource Dugme}" Click="NaUbaciIzIzvora" Margin="0,0,6,4" />
                                 <Button x:Name="UbaciPosle" Content="{p:Prevod Ubaci posle izabranog}" Style="{StaticResource DugmeGlavno}" Click="NaUbaciIzIzvora" Margin="0,0,0,4" />
@@ -614,7 +660,7 @@
                                 <GridView AllowsColumnReorder="False" ColumnHeaderContainerStyle="{StaticResource ZaglavljeKolone}">
                                     <GridViewColumn Header="#" Width="35" DisplayMemberBinding="{Binding RedniBroj}" />
                                     <GridViewColumn Header="{p:Prevod Početak}" Width="66" DisplayMemberBinding="{Binding Pocetak}" />
-                                    <GridViewColumn Header="{p:Prevod Naslov}" Width="220" DisplayMemberBinding="{Binding Ceo}" />
+                                    <GridViewColumn Header="{p:Prevod Naslov}" Width="270" CellTemplate="{StaticResource CelijaRadnogNaslova}" />
                                     <GridViewColumn Header="{p:Prevod Vrsta}" Width="75" DisplayMemberBinding="{Binding VrstaNaziv}" />
                                     <GridViewColumn Header="{p:Prevod Trajanje}" Width="72" DisplayMemberBinding="{Binding Trajanje}" />
                                 </GridView>

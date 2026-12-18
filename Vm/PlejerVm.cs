@@ -186,6 +186,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         {
             _gresakaZaredom = 0;
             PripremiSledecu();
+            if (_zvuk.Stanje == ZvukStanje.Svira) PrijaviPocetakPesme(pesma);
         }
         OsveziStanje();
         OsveziSledi();
@@ -263,13 +264,18 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     private void NaPesmaPocela(ZvukStavka stavka)
     {
         if (stavka.Oznaka is not Pesma pesma) return;
-        if (!Zakljucan)
-            DnevnikRada.Upisi(VrstaZapisaRada.Detalj, Rec.T("Pušteno: {0}", pesma.Izvodjac.Length > 0 ? $"{pesma.Izvodjac} - {pesma.Naslov}" : pesma.Naslov));
         if (Red.Sledeca == pesma) Red.Napred();
         OznaciTekucu(pesma);
         _gresakaZaredom = 0;
         PripremiSledecu();
         OsveziStanje();
+        PrijaviPocetakPesme(pesma);
+    }
+
+    private void PrijaviPocetakPesme(Pesma pesma)
+    {
+        if (!Zakljucan)
+            DnevnikRada.Upisi(VrstaZapisaRada.Detalj, Rec.T("Pušteno: {0}", pesma.Izvodjac.Length > 0 ? $"{pesma.Izvodjac} - {pesma.Naslov}" : pesma.Naslov));
         _stream.NaslovPesme(pesma.Izvodjac, pesma.Naslov);
     }
 
@@ -331,6 +337,8 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
                 break;
             case ZvukStanje.Pauza:
                 _zvuk.Nastavi();
+                if (_zvuk.Stanje == ZvukStanje.Svira && _zvuk.Tekuca?.Oznaka is Pesma pesma)
+                    _stream.NaslovPesme(pesma.Izvodjac, pesma.Naslov);
                 break;
             default:
                 // Right after start the queue is empty: Play then takes the list on screen, as Winamp and RadioBOSS do.

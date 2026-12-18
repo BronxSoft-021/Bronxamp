@@ -91,8 +91,10 @@ public partial class DanPrikaz : UserControl
 
     private void NaGoogleKalendar(object sender, RoutedEventArgs e)
     {
-        if (Strana is { } strana)
-            new GoogleKalendarProzor(strana) { Owner = Window.GetWindow(this) }.ShowDialog();
+        if (Strana is not { MozeIzmena: true } strana) return;
+        if (IzvoriRadnogRasporeda.Content is IzvoriDanaPrikaz izvori) izvori.PrekiniPreslusavanje();
+        KalendarRadnogRasporeda.Content ??= new GoogleKalendarPrikaz(strana);
+        PrikaziRadniRaspored(strana, kalendar: true);
     }
 
     private void NaCelodnevnuSemu(object sender, RoutedEventArgs e)
@@ -308,39 +310,100 @@ public partial class DanPrikaz : UserControl
     private void NaIzvoreDana(object sender, RoutedEventArgs e)
     {
         if (Strana is not { } strana) return;
-        var izvori = new IzvoriDanaPrikaz(strana);
-        izvori.IzborPromenjen += OsveziUbacivanje;
-        IzvoriRadnogRasporeda.Content = izvori;
+        OtvoriIzvore(strana);
+    }
+
+    private void OtvoriIzvore(DanStrana strana, string? folder = null)
+    {
+        if (IzvoriRadnogRasporeda.Content is IzvoriDanaPrikaz izvori)
+        {
+            if (folder != null) izvori.IzaberiFolder(folder);
+        }
+        else
+        {
+            izvori = new IzvoriDanaPrikaz(strana, folder);
+            izvori.IzborPromenjen += OsveziUbacivanje;
+            IzvoriRadnogRasporeda.Content = izvori;
+        }
+        PrikaziRadniRaspored(strana, kalendar: false);
+    }
+
+    private void PrikaziRadniRaspored(DanStrana strana, bool kalendar)
+    {
+        KalendarRadnogRasporeda.Visibility = kalendar ? Visibility.Visible : Visibility.Collapsed;
+        IzvoriRadnogRasporeda.Visibility = kalendar ? Visibility.Collapsed : Visibility.Visible;
+        if (LeviPanelRadnogRasporeda.Visibility == Visibility.Collapsed) PostaviPanelIzvora(skupi: false);
         ObicnaPriprema.Visibility = Visibility.Collapsed;
         RadniRaspored.Visibility = Visibility.Visible;
         strana.RadniRasporedOtvoren = true;
-        if (IzvoriRadnogRasporeda.Visibility == Visibility.Collapsed) NaPanelIzvora(this, e);
         IshodUbacivanja.Text = "";
+        OsveziUbacivanje();
+    }
+
+    private void NaDopunuBloka(object sender, RoutedEventArgs e)
+    {
+        if (Strana is not { MozeIzmena: true } strana
+            || sender is not FrameworkElement { DataContext: BlokDana blok }
+            || blok.Stavke.LastOrDefault() is not { } kraj
+            || strana.RadneStavke.OfType<RupaRed>().FirstOrDefault(r => r.Prethodni == kraj) is not { } rupa) return;
+        if (rupa.Folder is { } folder && Directory.Exists(folder)) PrikaziDopunu(strana, rupa, folder);
+        else IzaberiDrugiFolder(strana, rupa);
+    }
+
+    private void NaIzvorRupe(object sender, RoutedEventArgs e)
+    {
+        if (Strana is not { MozeIzmena: true } strana || sender is not Button { DataContext: RupaRed rupa } dugme) return;
+        if ((string?)dugme.Tag != "drugi" && rupa.Folder is { } folder && Directory.Exists(folder))
+            PrikaziDopunu(strana, rupa, folder);
+        else
+            IzaberiDrugiFolder(strana, rupa);
+    }
+
+    private void IzaberiDrugiFolder(DanStrana strana, RupaRed rupa)
+    {
+        var izbor = new OpenFolderDialog { Title = Rec.T("Izaberi drugi folder"),
+            InitialDirectory = Directory.Exists(rupa.Folder) ? rupa.Folder : strana.FolderSema };
+        if (izbor.ShowDialog(Window.GetWindow(this)) == true) PrikaziDopunu(strana, rupa, izbor.FolderName);
+    }
+
+    private void PrikaziDopunu(DanStrana strana, RupaRed rupa, string folder)
+    {
+        if (!strana.RadneStavke.Contains(rupa)) return;
+        OtvoriIzvore(strana, folder);
+        RadnaLista.SelectedItem = rupa;
+        RadnaLista.ScrollIntoView(rupa);
         OsveziUbacivanje();
     }
 
     private GridLength _otvorenaSirinaIzvora = new(1.1, GridUnitType.Star);
 
     private void NaPanelIzvora(object sender, RoutedEventArgs e)
+        => PostaviPanelIzvora(LeviPanelRadnogRasporeda.Visibility == Visibility.Visible);
+
+    private void PostaviPanelIzvora(bool skupi)
     {
-        bool skupi = IzvoriRadnogRasporeda.Visibility == Visibility.Visible;
         if (skupi) _otvorenaSirinaIzvora = KolonaIzvora.Width;
-        IzvoriRadnogRasporeda.Visibility = PregradaIzvora.Visibility = skupi ? Visibility.Collapsed : Visibility.Visible;
+        LeviPanelRadnogRasporeda.Visibility = PregradaIzvora.Visibility = skupi ? Visibility.Collapsed : Visibility.Visible;
         KolonaIzvora.MinWidth = skupi ? 0 : 205;
         KolonaIzvora.Width = skupi ? new GridLength(0) : _otvorenaSirinaIzvora;
         KolonaPregrade.Width = new GridLength(skupi ? 0 : 8);
         DugmePanelIzvora.Content = Rec.T(skupi ? "Prikaži izvore" : "Skupi izvore");
         if (skupi && IzvoriRadnogRasporeda.Content is IzvoriDanaPrikaz izvori) izvori.PrekiniPreslusavanje();
+        OsveziUbacivanje();
     }
 
     private void NaZatvoriIzvore(object sender, RoutedEventArgs e) => ZatvoriIzvore();
 
     private void ZatvoriIzvore()
     {
-        if (IzvoriRadnogRasporeda?.Content is not IzvoriDanaPrikaz izvori) return;
-        izvori.IzborPromenjen -= OsveziUbacivanje;
-        izvori.PrekiniPreslusavanje();
+        if (IzvoriRadnogRasporeda == null) return;
+        if (IzvoriRadnogRasporeda.Content is IzvoriDanaPrikaz izvori)
+        {
+            izvori.IzborPromenjen -= OsveziUbacivanje;
+            izvori.PrekiniPreslusavanje();
+        }
         IzvoriRadnogRasporeda.Content = null;
+        KalendarRadnogRasporeda.Content = null;
         RadniRaspored.Visibility = Visibility.Collapsed;
         if (Strana is { } strana) strana.RadniRasporedOtvoren = false;
         ObicnaPriprema.Visibility = Visibility.Visible;
@@ -350,15 +413,23 @@ public partial class DanPrikaz : UserControl
 
     private void OsveziUbacivanje()
     {
-        if (UbaciPre == null || IzvoriRadnogRasporeda?.Content is not IzvoriDanaPrikaz izvori) return;
-        bool imaPesama = izvori.OznacenePesme.Count > 0;
+        if (Dopuni == null || RadnaLista == null) return;
+        var izvori = IzvoriRadnogRasporeda.Content as IzvoriDanaPrikaz;
+        bool prikazani = LeviPanelRadnogRasporeda.Visibility == Visibility.Visible
+            && IzvoriRadnogRasporeda.Visibility == Visibility.Visible && izvori != null;
+        bool imaPesama = prikazani && izvori!.OznacenePesme.Count > 0 && Strana is { MozeIzmena: true, Radi: false };
         var izabran = RadnaLista.SelectedItem;
+        bool dopuna = izabran is RupaRed && izvori?.VrstaOznacenih != VrstaStavke.Jingl;
+        izvori?.UkljuciDopunu(dopuna);
+        UbaciPre.Visibility = UbaciPosle.Visibility = UbaciNaKraj.Visibility = prikazani && !dopuna ? Visibility.Visible : Visibility.Collapsed;
+        Dopuni.Visibility = prikazani && dopuna ? Visibility.Visible : Visibility.Collapsed;
+        Dopuni.IsEnabled = imaPesama;
         UbaciPre.IsEnabled = UbaciPosle.IsEnabled = imaPesama && izabran != null;
         UbaciNaKraj.IsEnabled = imaPesama;
         MestoUbacivanja.Text = izabran switch
         {
             DanRed red => Rec.T("Red {0} · {1}", red.RedniBroj, red.Ceo),
-            RupaRed rupa => rupa.Ceo.Trim(),
+            RupaRed rupa => Rec.T("Preostalo za dopunu: {0}", rupa.Trajanje),
             _ => Rec.T("Prevuci jingl ili pesmu na mesto u šemi, ili označi red pa klikni Ubaci."),
         };
     }
@@ -380,7 +451,22 @@ public partial class DanPrikaz : UserControl
             DanRed red => (red, pre),
             _ => ((DanRed?)null, false),
         };
-        bool uspelo = strana.UbaciOznacenePesme(oslonac, ispred, fajlovi, vrsta);
+        if (gde is RupaRed zaDopunu && vrsta == VrstaStavke.Pesma &&
+            fajlovi.Sum(f => f.Trajanje) > zaDopunu.Sekundi + 0.001)
+        {
+            IshodUbacivanja.Text = Rec.T("Označene pesme traju {0}, a na raspolaganju je {1}.",
+                Vreme.Dugo(fajlovi.Sum(f => f.Trajanje)), zaDopunu.Trajanje);
+            return;
+        }
+        bool uspelo = gde is RupaRed cilj && vrsta == VrstaStavke.Pesma
+            ? strana.DopuniRupu(cilj, fajlovi)
+            : strana.UbaciOznacenePesme(oslonac, ispred, fajlovi, vrsta);
+        if (uspelo && gde is RupaRed stara)
+        {
+            var trenutna = strana.RadneStavke.OfType<RupaRed>().FirstOrDefault(r => r.Sledeci == stara.Sledeci);
+            RadnaLista.SelectedItem = (object?)trenutna ?? stara.Sledeci;
+            if (RadnaLista.SelectedItem is { } red) RadnaLista.ScrollIntoView(red);
+        }
         IshodUbacivanja.Text = !uspelo ? Rec.T("Ubacivanje nije moguće. Proveri fajlove i izaberi mesto između celih stavki.")
             : vrsta == VrstaStavke.Pesma ? Rec.T("Dodato pesama: {0}", fajlovi.Count) : Rec.T("Dodato jinglova: {0}", fajlovi.Count);
         OsveziUbacivanje();

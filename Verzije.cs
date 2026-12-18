@@ -35,6 +35,19 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("", "18. 12. 2026.",
+        [
+            new("Uvoz iz Google kalendara i programska šema su u istom prozoru. Za svaki termin vidiš njegov folder. Kad fali muzike, otvori folder tog bloka ili izaberi drugi i označi pesme za dopunu.",
+                "Google Calendar import and the programme schedule share one window. Each slot shows its folder. To fill a shortage, open the block folder or choose another and select the songs to add."),
+            new("Dnevnik rada ima filter Samo greške. Detaljan prikaz pokazuje ishod slanja naslova na strim.",
+                "The Activity log has an Errors only filter. Detailed mode shows the outcome of sending track titles to the stream."),
+        ],
+        [
+            new("Uvoz prepoznaje i manje razlike u pisanju i redosledu reči. Kada su predlozi jednako dobri, folder biraš ručno.",
+                "Import handles minor typos and a different word order. If suggestions are equally close, choose the folder manually."),
+            new("Izvođač i naslov šalju se i kada ručno promeniš pesmu ili nastaviš reprodukciju.",
+                "Artist and track title are sent when you change tracks manually or resume playback."),
+        ]),
         new("", "17. 12. 2026.",
         [
             new("Eksperimentalni Dnevnik rada u ekranu U etru prikazuje događaje i greške uživo. Možeš da označiš trenutak i kopiraš poslednjih 10 minuta.",

@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using Bronxamp.Podaci;
 using Bronxamp.Vm;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -11,35 +12,34 @@ public sealed partial class RedGoogleKalendara(GoogleTermin termin, string? fold
     public GoogleTermin Termin { get; } = termin;
     public string Red => $"{Termin.Pocetak:HH:mm}–{(Termin.Kraj.Date > Termin.Pocetak.Date ? "24:00" : Termin.Kraj.ToString("HH:mm"))}  {Termin.Naziv}";
     public bool ImaFolder => Folder != null;
-    public string Izvor => Folder ?? Rec.T("Izaberi folder sa muzikom za ovaj termin.");
+    public string Izvor => Folder is { } folder ? Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)) : Rec.T("Izaberi folder");
     [ObservableProperty] private bool _cela;
     [ObservableProperty] private bool _ukljucen = folder != null;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ImaFolder)), NotifyPropertyChangedFor(nameof(Izvor))]
     private string? _folder = folder;
 }
 
-public partial class GoogleKalendarProzor : Window
+public partial class GoogleKalendarPrikaz : UserControl
 {
     private readonly DanStrana _strana;
     private readonly DateTime _datum;
     private readonly CancellationTokenSource _zatvoren = new();
     private List<RedGoogleKalendara> _redovi = [];
 
-    public GoogleKalendarProzor(DanStrana strana)
+    public GoogleKalendarPrikaz(DanStrana strana)
     {
         _strana = strana;
         _datum = strana.DatumPregleda;
         InitializeComponent();
-        Datum.Text = _datum.ToString("dd.MM.yyyy");
         Loaded += async (_, _) => await UcitajSaAdrese();
-        Closed += (_, _) => _zatvoren.Cancel();
+        Unloaded += (_, _) => _zatvoren.Cancel();
     }
 
     private async void NaIcal(object sender, RoutedEventArgs e) => await UcitajSaAdrese();
 
     private async void NaPodesavanja(object sender, RoutedEventArgs e)
     {
-        new PodesavanjaProzor { Owner = this }.ShowDialog();
+        new PodesavanjaProzor { Owner = Window.GetWindow(this) }.ShowDialog();
         await UcitajSaAdrese();
     }
 
@@ -62,16 +62,21 @@ public partial class GoogleKalendarProzor : Window
             var termini = await GoogleIcal.Ucitaj(adresa, _datum, _zatvoren.Token);
             if (_zatvoren.IsCancellationRequested) return;
             string koren = _strana.FolderSema;
-            var folderi = Directory.Exists(koren) ? Directory.GetDirectories(koren) : [];
             var izabraniHit = _strana.HitNadjenSam ? null : _strana.IzabranHit?.Putanja;
-            var fajlovi = Directory.Exists(koren)
-                ? IzvorDana.Fajlovi(koren).Where(p => !string.Equals(p, izabraniHit, StringComparison.OrdinalIgnoreCase)).ToArray()
-                : [];
-            _redovi = termini.Select(t =>
+            var redovi = await Task.Run(() =>
             {
-                var folder = GoogleKalendar.PredloziIzvor(t.Naziv, folderi, fajlovi);
-                return new RedGoogleKalendara(t, folder);
-            }).ToList();
+                var folderi = Directory.Exists(koren) ? Directory.GetDirectories(koren) : [];
+                var fajlovi = Directory.Exists(koren)
+                    ? IzvorDana.Fajlovi(koren).Where(p => !string.Equals(p, izabraniHit, StringComparison.OrdinalIgnoreCase)).ToArray()
+                    : [];
+                return termini.Select(t =>
+                {
+                    _zatvoren.Token.ThrowIfCancellationRequested();
+                    return new RedGoogleKalendara(t, GoogleKalendar.PredloziIzvor(t.Naziv, folderi, fajlovi));
+                }).ToList();
+            }, _zatvoren.Token);
+            if (_zatvoren.IsCancellationRequested) return;
+            _redovi = redovi;
             Lista.ItemsSource = _redovi;
             Stanje.Text = Rec.T(_redovi.Count == 0 ? "Za ovaj datum nema termina za uvoz."
                 : "Proveri ponuđene foldere i označi termine koje želiš u šemi.");
@@ -97,8 +102,8 @@ public partial class GoogleKalendarProzor : Window
     private void NaFolder(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: RedGoogleKalendara red }) return;
-        var izbor = new OpenFolderDialog { InitialDirectory = red.Folder ?? _strana.FolderSema };
-        if (izbor.ShowDialog(this) != true) return;
+        var izbor = new OpenFolderDialog { InitialDirectory = Directory.Exists(red.Folder) ? red.Folder : _strana.FolderSema };
+        if (izbor.ShowDialog(Window.GetWindow(this)) != true) return;
         red.Folder = izbor.FolderName;
         red.Cela = false;
         red.Ukljucen = true;
@@ -108,7 +113,7 @@ public partial class GoogleKalendarProzor : Window
     {
         if (sender is not FrameworkElement { DataContext: RedGoogleKalendara red }) return;
         var izbor = new OpenFileDialog { Filter = DanPrikaz.FilterMuzike, InitialDirectory = _strana.FolderSema };
-        if (izbor.ShowDialog(this) != true) return;
+        if (izbor.ShowDialog(Window.GetWindow(this)) != true) return;
         red.Folder = izbor.FileName;
         red.Cela = true;
         red.Ukljucen = true;
@@ -120,6 +125,8 @@ public partial class GoogleKalendarProzor : Window
         int dodato = _strana.DodajTermineKalendara(_datum, oznaceni.Select(r => (r.Termin, r.Folder!, r.Cela)));
         Stanje.Text = Rec.T("Dodato: {0} od {1} označenih termina. Zauzeti počeci se preskaču.", dodato, oznaceni.Count);
         if (dodato == 0) return;
-        await _strana.Slozi();
+        Primeni.IsEnabled = false;
+        try { await _strana.Slozi(); }
+        finally { Primeni.IsEnabled = _redovi.Count > 0; }
     }
 }

@@ -13,6 +13,8 @@
                             Style="{StaticResource Dugme}" Padding="8,4" Margin="0,0,6,4" />
                     <CheckBox x:Name="Detalji" Content="{p:Prevod Detaljno}" Foreground="{StaticResource Tekst}"
                               Checked="NaFilter" Unchecked="NaFilter" VerticalAlignment="Center" Margin="4,0,8,4" />
+                    <CheckBox x:Name="SamoGreske" Content="{p:Prevod Samo greške}" Foreground="{StaticResource Tekst}"
+                              Checked="NaFilter" Unchecked="NaFilter" VerticalAlignment="Center" Margin="4,0,8,4" />
                     <TextBlock x:Name="PovratnaPoruka" Foreground="{StaticResource Mutan}" VerticalAlignment="Center" Margin="0,0,0,4" />
                 </WrapPanel>
                 <TextBlock x:Name="Prazno" DockPanel.Dock="Top" Text="{p:Prevod Još nema zapisa u ovoj sesiji.}"
