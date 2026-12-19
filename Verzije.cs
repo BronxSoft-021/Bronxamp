@@ -35,6 +35,12 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("", "19. 12. 2026.",
+        [],
+        [
+            new("Pred hit dana običan muzički blok može da izabere druge pesme iz svog foldera i kraće ili duže najavne džinglove da bi se bolje uklopio u satnicu. Emisije koje se puštaju cele zadržavaju redosled.",
+                "Before the hit of the day, a music block can choose other tracks from its own folder and select intro jingles that bring the hit closer to its scheduled time. Shows set to play in full keep their order."),
+        ]),
         new("", "18. 12. 2026.",
         [],
         [

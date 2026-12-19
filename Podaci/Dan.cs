@@ -351,7 +351,7 @@ public sealed class SlaganjeDana
 
             Popuni(d.Vreme, _u.Tolerancija);
             ZavrsiPlejliste(d.Vreme);
-            DodajHitBlok(d.Vreme);
+            DodajHitBlok(d.Vreme, uklopiNajavu: true);
         }
 
         EmitujOdlozeno();
@@ -423,11 +423,33 @@ public sealed class SlaganjeDana
         else _problemi.Add($"Nema dovoljno jinglova za hit dana, onaj u {_kraj:HH:mm} ide bez njega.");
     }
 
-    private void DodajHitBlok(DateTime? zadato)
+    private void DodajHitBlok(DateTime? zadato, bool uklopiNajavu = false)
     {
         int pre = _stavke.Count;
-        DodajJingl(zadato);
-        DodajJinglHita(_stavke.Count == pre ? zadato : null);
+        if (uklopiNajavu && zadato is { } termin && _jinglovi.Count > 0 && _jingloviHita.Count > 0)
+        {
+            var par = (from uvod in _jinglovi
+                       from najava in _jingloviHita
+                       where !string.Equals(uvod.Putanja, najava.Putanja, StringComparison.OrdinalIgnoreCase)
+                       let trajanje = uvod.Trajanje + najava.Trajanje
+                           - TokDana.Preklop(uvod.Trajanje, najava.Trajanje, _u.Prelaz)
+                           - TokDana.Preklop(najava.Trajanje, _u.HitDana!.Trajanje, _u.Prelaz)
+                       orderby Math.Abs((Max(_kraj, termin) - termin).TotalSeconds + trajanje - _u.PreHita)
+                       select (uvod, najava)).FirstOrDefault();
+            if (par.uvod != null)
+            {
+                _jinglovi.Remove(par.uvod);
+                _jingloviHita.Remove(par.najava);
+                Dodaj(VrstaStavke.Jingl, par.uvod, zadato);
+                Dodaj(VrstaStavke.JinglHit, par.najava);
+                _odJingla = 0;
+            }
+        }
+        if (_stavke.Count == pre)
+        {
+            DodajJingl(zadato);
+            DodajJinglHita(_stavke.Count == pre ? zadato : null);
+        }
         Dodaj(VrstaStavke.HitDana, _u.HitDana!, _stavke.Count == pre ? zadato : null);
         DodajJingl();
         _stavke[pre].Zadato = zadato;
@@ -488,10 +510,10 @@ public sealed class SlaganjeDana
         }
     }
 
-    private void DodajPesmu()
+    private void DodajPesmu(int indeks = 0)
     {
-        var p = _pesme[0];
-        _pesme.RemoveAt(0);
+        var p = _pesme[indeks];
+        _pesme.RemoveAt(indeks);
         Dodaj(VrstaStavke.Pesma, p);
         if (++_odJingla >= PesamaNaJingl) DodajJingl();
     }
@@ -556,6 +578,17 @@ public sealed class SlaganjeDana
     /// <summary>Songs and jingles up to a fixed time. The last stretch is fitted, so that time is met closely.</summary>
     private void Popuni(DateTime doKad, double tolerancija)
     {
+        if (_tekuciBlok is { } blok)
+        {
+            PopuniIzFoldera(doKad, tolerancija, blok.Fajlovi.Contains);
+            return;
+        }
+        if (_pesme.Count > 0 && _plejlistaOd.TryGetValue(_pesme[0], out var folder))
+        {
+            PopuniIzFoldera(doKad, tolerancija, p => _plejlistaOd.GetValueOrDefault(p) == folder);
+            return;
+        }
+
         while (_pesme.Count > 0)
         {
             double ostalo = (doKad - _kraj).TotalSeconds;
@@ -570,6 +603,105 @@ public sealed class SlaganjeDana
         }
 
         Rupa(doKad, tolerancija);
+    }
+
+    private static DateTime Max(DateTime a, DateTime b) => a > b ? a : b;
+
+    private void PopuniIzFoldera(DateTime doKad, double tolerancija, Func<FajlDana, bool> izFoldera)
+    {
+        while ((doKad - _kraj).TotalSeconds > PragUklapanja)
+        {
+            double rezervaZaJingl = _odJingla + 1 >= PesamaNaJingl && _jinglovi.Count > 0
+                ? _jinglovi.Max(j => j.Trajanje) : 0;
+            double prostor = (doKad - _kraj).TotalSeconds - rezervaZaJingl;
+            int indeks = _pesme.FindIndex(p => izFoldera(p) && p.Trajanje <= prostor);
+            if (indeks < 0) break;
+            DodajPesmu(indeks);
+        }
+
+        double ostalo = (doKad - _kraj).TotalSeconds;
+        if (ostalo > 0) UklopiFolder(_pesme.Where(izFoldera), ostalo);
+        Rupa(doKad, tolerancija);
+    }
+
+    private sealed record IzborPesme(FajlDana Pesma, IzborPesme? Prethodna);
+
+    /// <summary>Search the unused tracks of this folder, including those beyond the front of the queue.</summary>
+    private void UklopiFolder(IEnumerable<FajlDana> kandidati, double ostalo)
+    {
+        // One state per whole second and track count. The final choice is checked against actual durations.
+        int budzet = (int)Math.Min(7_200, Math.Ceiling(ostalo + _u.Prelaz));
+        const int najvisePesama = 12;
+        var kombinacije = new IzborPesme?[najvisePesama + 1, budzet + 1];
+        foreach (var pesma in kandidati)
+        {
+            double trajanje = pesma.Trajanje - TokDana.Preklop(pesma.Trajanje, pesma.Trajanje, _u.Prelaz);
+            if (!(trajanje > 0 && trajanje <= budzet)) continue;
+            int sekunde = Math.Max(1, (int)Math.Round(trajanje));
+            for (int n = najvisePesama; n >= 2; n--)
+            for (int zbir = budzet; zbir > sekunde; zbir--)
+                if (kombinacije[n, zbir] == null && kombinacije[n - 1, zbir - sekunde] is { } prethodna)
+                    kombinacije[n, zbir] = new(pesma, prethodna);
+            kombinacije[1, sekunde] ??= new(pesma, null);
+        }
+
+        var jinglovi = _jinglovi.Where(j => !_emitovaniJinglovi.Contains(j.Putanja))
+            .DistinctBy(j => j.Putanja, StringComparer.OrdinalIgnoreCase).OrderBy(j => j.Trajanje).ToArray();
+        List<(VrstaStavke Vrsta, FajlDana Fajl)> najbolji = [];
+        double najmanjeFali = ostalo;
+        for (int n = 1; n <= najvisePesama; n++)
+        for (int zbir = budzet; zbir > 0; zbir--)
+        {
+            if (kombinacije[n, zbir] is not { } izbor) continue;
+            var pesme = new FajlDana[n];
+            for (int i = n - 1; i >= 0; i--)
+            {
+                pesme[i] = izbor.Pesma;
+                izbor = izbor.Prethodna!;
+            }
+
+            var red = new List<(VrstaStavke Vrsta, FajlDana Fajl)>();
+            int odJingla = _odJingla, j = 0;
+            foreach (var pesma in pesme)
+            {
+                red.Add((VrstaStavke.Pesma, pesma));
+                if (++odJingla < PesamaNaJingl || pesma == pesme[^1] || j >= jinglovi.Length) continue;
+                red.Add((VrstaStavke.Jingl, jinglovi[j++]));
+                odJingla = 0;
+            }
+            double trajanje = 0;
+            var prethodna = _stavke.LastOrDefault();
+            double prethodnoTrajanje = prethodna?.Fajl.Trajanje ?? 0;
+            var prethodnaVrsta = prethodna?.Vrsta ?? VrstaStavke.Pesma;
+            foreach (var (vrsta, fajl) in red)
+            {
+                double preklop = TokDana.BezPreklopa(prethodnaVrsta, vrsta) ? 0
+                    : TokDana.Preklop(prethodnoTrajanje, fajl.Trajanje, _u.Prelaz);
+                if (trajanje == 0 && prethodna != null && _kraj > prethodna.Pocetak.AddSeconds(prethodnoTrajanje)) preklop = 0;
+                trajanje += fajl.Trajanje - preklop;
+                prethodnoTrajanje = fajl.Trajanje;
+                prethodnaVrsta = vrsta;
+            }
+            double fali = ostalo - trajanje;
+            if (fali < 0 || fali >= najmanjeFali) continue;
+            najmanjeFali = fali;
+            najbolji = red;
+        }
+
+        foreach (var (vrsta, fajl) in najbolji)
+        {
+            Dodaj(vrsta, fajl);
+            if (vrsta == VrstaStavke.Pesma)
+            {
+                _pesme.Remove(fajl);
+                _odJingla++;
+            }
+            else
+            {
+                _jinglovi.Remove(fajl);
+                _odJingla = 0;
+            }
+        }
     }
 
     /// <summary>

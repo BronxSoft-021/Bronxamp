@@ -1,6 +1,11 @@
-# Bronxamp 1.1.123.128
+# Bronxamp 1.1.123.129
 
 ## English
+
+### Fitting songs before the hit of the day
+
+- A music block can use unplayed songs from its own folder when the next song is too long. Bronxamp also selects intro jingles that bring the hit closer to its scheduled start.
+- Shows set to **Play in full** keep their order. If the block runs short, Bronxamp keeps the scheduled item at its set time and shows a warning for manual fill.
 
 ### Compact calendar import
 
@@ -81,6 +86,11 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 ---
 
 ## Srpski
+
+### Slaganje pesama pred hit dana
+
+- Muzički blok može da uzme neiskorišćene pesme iz svog foldera ako je sledeća pesma preduga. Bronxamp bira i najavne džinglove tako da se početak hita bolje uklopi u satnicu.
+- Emisije označene kao **Pusti celo** zadržavaju redosled. Ako fali muzike, sledeća zakazana stavka čeka svoj termin, a upozorenje ostaje za ručnu dopunu.
 
 ### Kompaktni pregled uvoza kalendara
 

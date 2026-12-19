@@ -27,6 +27,7 @@ public static class Spisak
         ("biblioteka: skeniranje, premeštanje, brisanje, skinut disk", BibliotekaTestovi.Skeniranje),
         ("dan: vesti čekaju koncert i prethode odloženom hitu", DanTestovi.OdlozeneVesti),
         ("dan: rupa uz preduge pesme zadržava termine emisije i hita", DanTestovi.RupaPreTermina),
+        ("dan: rezerva iz istog foldera pred hit", DanTestovi.RezervaPredHit),
         ("dan: iCal termini, ponavljanje i izuzeci", DanTestovi.UvozIcalKalendara),
         ("dan: uvoz Google termina i uparivanje foldera", DanTestovi.UvozGoogleKalendara),
         ("dan: ceo dan, hit dana i jinglovi", DanTestovi.CeoDan),

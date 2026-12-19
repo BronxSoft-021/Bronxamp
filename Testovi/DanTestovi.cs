@@ -60,6 +60,34 @@ public static class DanTestovi
         return Task.CompletedTask;
     }
 
+    public static Task RezervaPredHit()
+    {
+        var pocetak = Dan.AddHours(13);
+        var termin = pocetak.AddMinutes(12);
+        FajlDana Fajl(string folder, string naziv, double trajanje) => new($@"X:\{folder}\{naziv}.mp3", "", naziv, trajanje);
+        var visak = Enumerable.Range(0, 55).Select(i => Fajl("Muzika", $"Duga {i}", 850)).ToList();
+        var rezerva = Enumerable.Range(0, 6).Select(i => Fajl("Muzika", $"Rezerva {i}", 93)).ToList();
+        var album = new[] { Fajl("Album", "Prva", 400), Fajl("Album", "Druga", 410) };
+        var dan = SlaganjeDana.Slozi(new UlazDana
+        {
+            Pocetak = pocetak, Kraj = termin.AddHours(1), Tolerancija = 15,
+            HitDana = Fajl("Hit", "Hit", 135), TerminiHita = [termin, termin.AddMinutes(15)],
+            Jinglovi = [Fajl("Jinglovi", "J1", 7), Fajl("Jinglovi", "J2", 9), Fajl("Jinglovi", "J3", 45),
+                Fajl("Jinglovi", "J4", 8)],
+            JingloviHita = [Fajl("Jinglovi", "Hit J1", 8), Fajl("Jinglovi", "Hit J2", 9)],
+            Plejliste = [("Muzika", [.. visak, .. rezerva]), ("Drugi folder", [Fajl("Drugi", "Tuđa pesma", 570)])],
+            Emisije = [new("Album", termin.AddMinutes(7).TimeOfDay, album, null)],
+        }, 7);
+        var hit = dan.Stavke.First(s => s.Vrsta == VrstaStavke.HitDana && s.Pocetak > pocetak);
+        var preHita = dan.Stavke.Where(s => s.Vrsta == VrstaStavke.Pesma && s.Pocetak < hit.Pocetak).ToList();
+        Tvrdi(preHita.Select(s => s.Fajl).SequenceEqual(rezerva), "hit treba da koristi i rezervu iza prvih 48 pesama iz istog foldera");
+        Tvrdi(Math.Abs((hit.Pocetak - termin).TotalSeconds) <= 15, $"pesma hit počinje u {hit.Pocetak:HH:mm:ss}");
+        var emisija = dan.Stavke.Where(s => s.Vrsta == VrstaStavke.Emisija).ToList();
+        Tvrdi(emisija.Select(s => s.Fajl).SequenceEqual(album)
+            && emisija[1].Pocetak == emisija[0].Pocetak.AddSeconds(album[0].Trajanje), "album mora da ostane ceo i po redu");
+        return Task.CompletedTask;
+    }
+
     public static Task OdlozeneVesti()
     {
         var koncert = new EmisijaDana("Koncert", TimeSpan.FromHours(14),
