@@ -96,6 +96,7 @@ public static class EkranTest
     private static async Task Koraci(string folder, string scenario)
     {
         var vm = App.Vm;
+        vm.Dan.PitajEmitovanje = _ => false;   // a question would stop the run
         var prozor = (Window)Application.Current.MainWindow!;
         var sadrzaj = (FrameworkElement)prozor.Content;
         void Slika(string ime) => Slikaj(sadrzaj, Path.Combine(folder, ime + ".png"));
@@ -182,6 +183,9 @@ public static class EkranTest
         }
         if (scenario == "ikona-kod-sata")
         {
+            // The start-up ends by bringing the window forward; let that pass before hiding it.
+            prozor.Hide();
+            await Cekaj(() => prozor.IsVisible);
             var zatvori = (Button)prozor.FindName("DugmeZatvori");
             prozor.WindowState = WindowState.Maximized;
             vm.Dan.Ceka = true;
@@ -194,8 +198,40 @@ public static class EkranTest
             vm.Plejer.EmitovanjeUToku = true;
             Klikni(zatvori);
             Spisak.Tvrdi(!prozor.IsVisible && vm.Plejer.EmitovanjeUToku, "X je prekinuo emitovanje ili ostavio prozor otvoren");
+
+            // The icon follows the song and the connection for as long as the window is hidden.
+            var ikona = ((GlavniProzor)prozor).IkonaSata!;
+            var zelena = Color.FromRgb(0x3F, 0xB2, 0x7F);
+            var crvena = Color.FromRgb(0xD9, 0x4A, 0x3A);
+            var folderTona = Directory.CreateDirectory(Path.Combine(folder, "ikona")).FullName;
+            Pesma Pesma(string naslov)
+            {
+                var put = Path.Combine(folderTona, naslov + ".wav");
+                NapraviTon(put, 20);
+                return DanStrana.Privremena(new FajlDana(put, "Izvođač", naslov, 20), "");
+            }
+            vm.Plejer.Red.Postavi([Pesma("Prva"), Pesma("Druga")], 0, "Ikona");
+            await vm.Plejer.PustiTekucu();
+            await Cekaj(() => ikona.Tekst.StartsWith("Prva - Izvođač\n"), 5000);
+            vm.Plejer.StatusEmitovanja = "Povezan na server";
+            vm.Plejer.BojaEmitovanja = new SolidColorBrush(zelena);
+            Spisak.Tvrdi(ikona.Tekst.EndsWith("Povezan na server") && ikona.Okvir == zelena, $"ikonica dok je u etru: {ikona.Tekst}, {ikona.Okvir}");
+            vm.Plejer.Sledeca();
+            await Cekaj(() => ikona.Tekst.StartsWith("Druga - Izvođač\n"), 5000);
+            vm.Plejer.StatusEmitovanja = "Veza pukla";
+            vm.Plejer.BojaEmitovanja = new SolidColorBrush(crvena);
+            Spisak.Tvrdi(ikona.Tekst.EndsWith("Veza pukla") && ikona.Okvir == crvena, $"ikonica kad veza pukne: {ikona.Tekst}, {ikona.Okvir}");
+            vm.Plejer.EmitovanjeUToku = false;
+            Spisak.Tvrdi(ikona.Okvir == null, "okvir je ostao posle prekida emitovanja");
+            ikona.Obavesti("Bronxamp, proba", "Ovo je proba obaveštenja.", false);
+            Spisak.Tvrdi(ikona.Vidljiva && ikona.PoslednjeObavestenje == "Bronxamp, proba\nOvo je proba obaveštenja.", "obaveštenje nije poslato");
+            vm.Plejer.IsprazniRed();
+            Spisak.Tvrdi(ikona.Tekst.StartsWith(PlejerVm.ImePrograma), $"ikonica pokazuje staru pesmu: {ikona.Tekst}");
+            vm.Plejer.EmitovanjeUToku = true;
             App.Trenutni.VratiProzor();
             vm.Plejer.EmitovanjeUToku = false;
+            // Closing the window would end the app before the result is written down.
+            Application.Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             Klikni(zatvori);
             Spisak.Tvrdi(!Application.Current.Windows.OfType<Window>().Contains(prozor), "X mora da zatvori neaktivan prozor");
             return;
@@ -318,11 +354,80 @@ public static class EkranTest
 
             plan.Stavke.Remove(neispravan);
             vm.Dan.Prikazi(plan);
+            // Nothing listens on this port, so the broadcast can be on without reaching anyone.
+            vm.Podesavanja.ProfiliEmitovanja.Add(new("zatvoren", "Zatvoren port", "127.0.0.1", 1, "/proba",
+                Lozinka: Bronxamp.Sistem.Zastita.Sifruj("proba")));
+            vm.Podesavanja.AktivniProfilId = "zatvoren";
+            var pitano = new List<string>();
+            vm.Dan.PitajEmitovanje = kanal => { pitano.Add(kanal); return null; };
             await vm.Dan.Pokreni();
+            Spisak.Tvrdi(!vm.Dan.DanTraje && pitano.SequenceEqual(["Zatvoren port"]), "Otkaži kod pitanja za emitovanje je pokrenulo dan");
+
+            var sutra = DateTime.Today.AddDays(1).AddHours(9);
+            vm.Dan.Prikazi(new SlozenDan { Pocetak = sutra, Kraj = sutra.AddHours(1), Stavke = [new StavkaDana { Pocetak = sutra, Fajl = prvi.Fajl }] });
+            vm.Dan.PitajEmitovanje = _ => true;
+            await vm.Dan.Pokreni();
+            Spisak.Tvrdi(vm.Dan.Ceka && vm.Plejer.EmitujKadKreneDan && !vm.Plejer.EmitovanjeUToku, "sutrašnji dan treba da uključi emitovanje tek kad krene");
+            vm.Dan.Zaustavi();
+            Spisak.Tvrdi(!vm.Plejer.EmitujKadKreneDan, "zaustavljen dan i dalje bi uključio emitovanje");
+
+            vm.Dan.Prikazi(plan);
+            await vm.Dan.Pokreni();
+            Spisak.Tvrdi(vm.Dan.DanTraje && vm.Plejer.EmitovanjeUToku, "Uključi i pokreni nije uključilo emitovanje");
+            vm.Plejer.UkljuciEmitovanjeCommand.Execute(null);
+            Spisak.Tvrdi(!vm.Plejer.EmitovanjeUToku, "emitovanje se nije isključilo");
             await Cekaj(() => vm.Baza.Najslusanije(pocetak.Date).Count == 2, 12000);
             var istorija = vm.Baza.Najslusanije(pocetak.Date);
             Spisak.Tvrdi(istorija.Any(r => r.PesmaId == izBiblioteke.Id && r.Puta == 1)
                 && istorija.Any(r => r.Fajl?.Putanja == vanBiblioteke && r.Puta == 1), "nedostaju puštanja iz programskog dana");
+            vm.Dan.Zaustavi();
+            return;
+        }
+        if (scenario == "donja-traka")
+        {
+            await Cekaj(() => vm.Strana != null && !vm.Dan.Radi);
+            var ton = ZvukTestovi.NapisiWav(folder, "ton.wav", 440, 0, 44100 * 60);
+            var t = DateTime.Now.AddSeconds(-5);
+            var stavke = new List<StavkaDana>();
+            void Dodaj(VrstaStavke vrsta, string izvodjac, string naslov, double min, string? blok = null, string? zadato = null)
+            {
+                stavke.Add(new StavkaDana { Pocetak = t, Vrsta = vrsta, Blok = blok, NazivZadatog = zadato, Zadato = zadato == null ? null : t, Fajl = new(ton, izvodjac, naslov, min * 60) });
+                t = t.AddMinutes(min);
+            }
+            Dodaj(VrstaStavke.Pesma, "Moby", "Porcelain", 30, "Rest & Relax", "Rest & Relax");
+            Dodaj(VrstaStavke.Vesti, "", "Vesti", 5, null, "Vesti");
+            Dodaj(VrstaStavke.Pesma, "Morcheeba", "The Sea", 85, "Rest & Relax");
+            Dodaj(VrstaStavke.JinglHit, "", "Jingl hita", 1, null, "Hit dana");
+            Dodaj(VrstaStavke.HitDana, "Rush", "Animate", 6);
+            Dodaj(VrstaStavke.Pesma, "Air", "La Femme", 110, "Rest & Relax");
+            Dodaj(VrstaStavke.Pesma, "Camel", "Ice", 60, "Focus", "Focus");
+            vm.OtvoriDan(TabDana.Dan);
+            var plan = new SlozenDan { Pocetak = stavke[0].Pocetak, Kraj = t.AddMinutes(1), Stavke = stavke };
+            // Opening the page reads the folders once more, which may replace the day under the file check.
+            for (int puta = 0; puta < 5 && !vm.Dan.DanTraje; puta++)
+            {
+                await Cekaj(() => !vm.Dan.Radi);
+                vm.Dan.Prikazi(plan);
+                await vm.Dan.Pokreni();
+            }
+            Spisak.Tvrdi(vm.Dan.DanTraje, $"probni dan nije krenuo: {vm.Dan.RezultatProvereFajlova}");
+            foreach (var (jezik, segment, sledece) in new[]
+            {
+                ("sr", "Rest & Relax · još 3:5", "Vesti u "), ("en", "Rest & Relax · 3:5", "News at "),
+            })
+            {
+                Rec.Jezik = jezik;
+                await Cekaj(() => vm.Plejer.StatusStavke.StartsWith(segment) && vm.Plejer.StatusKraj.StartsWith(sledece), 5000);
+                Console.WriteLine($"{vm.Plejer.StatusStavke}   |   {vm.Plejer.StatusKraj}");
+                var pre = vm.Plejer.StatusStavke;
+                await Cekaj(() => vm.Plejer.StatusStavke != pre, 5000);
+                Slika("donja-traka-" + jezik);
+                var pitanje = new PitanjeEmitovanja("UnderGRAND") { Owner = prozor };
+                pitanje.Show();
+                pitanje.UpdateLayout();
+                Slikaj(pitanje, Path.Combine(folder, $"pitanje-emitovanja-{jezik}.png"));
+                pitanje.Close();
+            }
             vm.Dan.Zaustavi();
             return;
         }
@@ -804,7 +909,7 @@ public static class EkranTest
         vm.PustiAlbum(vm.Katalog.Albumi[0]);
         await Cekaj(() => vm.Plejer.Svira);
         await Task.Delay(2500);
-        Console.WriteLine($"svira: {vm.Plejer.Naslov} ({vm.Plejer.VremeTekst} / {vm.Plejer.UkupnoTekst}), kraj {vm.Plejer.KrajSat}, {vm.Plejer.KrajOpis}");
+        Console.WriteLine($"svira: {vm.Plejer.Naslov} ({vm.Plejer.VremeTekst}), kraj {vm.Plejer.KrajSat}, {vm.Plejer.KrajOpis}");
         Slika("02_svira_album");
 
         vm.Upit = "love";
@@ -999,8 +1104,8 @@ public static class EkranTest
             {
                 verzije.UpdateLayout();
                 var tekstovi = Svi<TextBlock>(verzije).Select(t => t.Text).ToHashSet();
-                Spisak.Tvrdi(tekstovi.Contains("What's new") && tekstovi.Contains("New") && tekstovi.Contains("Improved") &&
-                    Verzije.Sve.SelectMany(v => v.Izmene).All(p => tekstovi.Contains("•  " + p.Engleski)),
+                Spisak.Tvrdi(tekstovi.Contains("What's new") && tekstovi.Contains("+ New") && tekstovi.Contains("− Improved") &&
+                    Verzije.Sve.SelectMany(v => v.Izmene).All(p => tekstovi.Contains(p.Engleski)),
                     "prozor What's new ne prikazuje celu istoriju na engleskom");
                 Slikaj((FrameworkElement)verzije.Content, Path.Combine(folder, "whats-new-en.png"));
             }
@@ -1714,7 +1819,7 @@ public static class EkranTest
         await Task.Delay(500);
         Spisak.Tvrdi(!((FrameworkElement)prozor.FindName("OstatakDana")).IsVisible, "bočni panel zauzima širinu šeme u etru");
         Spisak.Tvrdi(vm.Plejer.KarticaSledi?.Contains("Stavka") == true, $"kartica Sledi: {vm.Plejer.KarticaSledi}");
-        Spisak.Tvrdi(vm.Plejer.NaEtruNaslov.Contains("Stavka"), $"Na etru: {vm.Plejer.NaEtruNaslov}");
+        Spisak.Tvrdi(vm.Plejer.NaEtruPesma.Contains("Stavka"), $"U etru: {vm.Plejer.NaEtruPesma}");
         Spisak.Tvrdi(vm.Izabrana.Naslov.Length > 0, "panel izabrane pesme je prazan");
         await Task.Delay(400);
         Console.WriteLine($"panel: {vm.Izabrana.Naslov} | {vm.Izabrana.Kvalitet}");

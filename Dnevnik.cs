@@ -1,5 +1,3 @@
-using System.IO;
-
 namespace Bronxamp;
 
 /// <summary>Error log. Must never throw: a failed log write cannot bring the player down.</summary>

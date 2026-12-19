@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -130,10 +129,12 @@ public sealed class PomocProzor : TamniDijalog
             "Folder emisija biraš u panelu Izvori. Snimljenu emisiju zakaži tako što označiš njene fajlove, uneseš početak i potvrdiš Dodaj kao emisiju. Pusti celo čuva album ili koncert u komadu: pesme se ne izostavljaju, a program ubaci jingl na svakih 5 ili 6 pesama (10 pesama jedan na sredini, do 8 pesama bez jingla). Možeš i sam da prevučeš jingl između dve pesme takve emisije; emisija od jednog fajla se ne seče.",
             "Tri koraka, odozgo nadole: 1. hit dana, 2. šta ide danas, 3. Pokreni dan. Dan se slaže sam čim nešto promeniš, nema dugmeta „Složi“.",
             "Izaberi datum, hit dana i gotovu govornu emisiju. Pri prvom povezivanju unesi privatnu iCal adresu u Podešavanja → Opšte i sačuvaj. Klikni Uvoz iz Google kalendara pored datuma da odmah učitaš termine za taj dan.",
-            "Kalendar se otvara levo od programske šeme. Vreme i naziv imaju odvojene kolone. U koloni Izbor za termin proveri ili promeni izvor. Za pojedinačni snimak koristi dugme s notom (Izaberi audio fajl). Označi termine, pa klikni Dodaj označene termine. Izbor važi za izabrani datum. Uvoz preskače zauzete početke.",
+            "Kalendar se otvara levo od programske šeme. Vreme i naziv imaju odvojene kolone. U koloni Izbor za termin proveri ili promeni izvor. Za pojedinačni snimak koristi dugme s notom (Izaberi audio fajl). Označi termine, pa klikni Dodaj označene termine. Izbor važi za izabrani datum. Uvoz preskače zauzete početke. Termini posle ponoći nude se uz prethodno veče: emisija od 6. 9. u 00:00 je u uvozu za 5. 9.",
             "Uvoz iz Google kalendara može predložiti folder Dark Metal za termin Dark & Heavy Metal, čak i uz sitne greške u kucanju ili drugačiji redosled reči. Tačan naziv ima prednost. Kad su predlozi jednako dobri, izaberi folder ručno u pregledu uvoza.",
             "Pored emisije u Sastavi dan izaberi Jingl emisije. Ručni izbor se pamti za taj termin, a buduće epizode iste serije ga dobijaju kao predlog. Uvek možeš da promeniš izbor za pojedinačni termin.",
             "Za album ili koncert iz foldera uključi Pusti celo. Vesti i hit koji dospeju tokom tog sadržaja čekaju kraj. Kad čekaju oba, idu prvo vesti pa hit.",
+            "Za emisiju posle ponoći u Sastavi dan izaberi datum prethodne večeri. Klikni + Dodaj folder ili emisiju, izaberi snimak i u polje za početak upiši 00:04. Vremena pre početka programa (08:59:45) pripadaju narednom kalendarskom jutru. Ako je emisija u folderu, uključi Pusti celo. Emisija čeka da se prethodna završi i ide cela.",
+            "Ako je program već pokrenut, otvori Sastavi dan i u Vreme noćne emisije upiši 00:04. Klikni Dodaj noćnu emisiju i izaberi snimak. Emisija ide posle poslednje stavke u aktivnoj šemi, pa prikazani početak može biti kasniji od upisanog vremena. Ako je ponoć tek prošla, a program još svira, možeš da upišeš i 00:00: emisija ide odmah posle poslednje stavke.",
             "U delu Podesi vesti izaberi snimak za taj dan. Upiši pojedinačne sate zarezima ili raspon, na primer 10:00–16:00. Za vesti neposredno pre hita označi Pre hita dana i navedi sate hitova koje želiš.",
             "U Sastavi dan klikni Ručno dodaj pesme pored upozorenja. U programskoj šemi dugme Dodaj pesme iz prikazuje ime foldera tog bloka. Za drugi izvor klikni Izaberi drugi folder. Označi pesme levo, proveri zbir trajanja i klikni Ubaci označene pesme ovde. Izabrane pesme moraju da stanu pre sledećeg termina.",
             "Semafor na vrhu: zeleno znači da je sve spremno, a žuto nabraja šta treba srediti, svaku stvar u svom redu. Napomena (hit ide posle emisije, emisija kreće malo kasnije) ima svoje OK koje je sklanja. Kod „Fali pesama“ OK je sivo: red nestaje sam kad dopuniš. Kad nestanu svi redovi, semafor pozeleni. Upozorenja su samo ovde, ne i u U etru.",
@@ -141,7 +142,7 @@ public sealed class PomocProzor : TamniDijalog
             "Vreme može da stoji u imenu foldera ili fajla: „20.00 Koncertacija“, „9:05 Alternative“ ili „23h Laku noć“. Program ga upiše sam. Folder sa datumom („14-11-2026 20.00 Koncertacija“) ide samo tog dana.",
             "Ako je u korenu foldera sa šemom jedan mp3 bez vremena u imenu, on je hit dana. Folder ili fajl se dodaje i prevlačenjem iz Explorer-a na Sastavi dan.",
             "Pored svakog foldera bez vremena su polja za početak i kraj (--:-- – --:--). Upiši početak (09:00), po želji i kraj (11:00), i folder postaje blok. Vreme je okvirno i ravna se po hitu dana: 09:00 – 11:00 znači od hita u 08:59:45 do hita u 10:59:45. Govorne i snimljene emisije (jedan fajl u folderu šeme) imaju svoj spisak sa istim poljem: upiši vreme i emisija ide cela, oko tog vremena, bez jinglova i bez hita preko nje; upisano vreme program zapamti za sledeći put.",
-            "Blok traje 2 sata od početka (jedan termin između dva hita), osim ako mu ne upišeš drugi kraj. Plejlista bez vremena je takođe jedan segment: ide do sledećeg hita, pa kreće sledeća plejlista. Šta ne stane izostavlja se (zato u folder stavi dovoljno pesama). U danu po satima svaki red ima ime, početak i kraj.",
+            "Blok traje 2 sata od početka (jedan termin između dva hita), osim ako mu ne upišeš drugi kraj. Plejlista bez vremena je takođe jedan segment: ide do sledećeg hita, pa kreće sledeća plejlista. Program gleda minutažu svih pesama u folderu i sam računa koje da izostavi da bi termin bio pogođen, a redosled ostalih ne menja. Zato u folder stavi bar dve ili tri pesme viška. U danu po satima svaki red ima ime, početak i kraj.",
             "Kad emisija upadne usred segmenta (na primer razgovor u 18:00), segment se tu završava; posle emisije kreće sledeći segment, a ne ostatak prekinutog.",
             "Dan po satima: svaki blok, hit i emisija su jedan red. Klik na red pokazuje pesme i jinglove u njemu i pesme koje ne staju. Višak nije greška, semafor zbog njega ostaje zelen.",
             "Početak dana (špica, jingl za hit dana i jingl posle hita), odstupanje i folderi su sklopljeni u delu Napredno. Biraš ih ti, jednom, a program pamti i sam ništa ne bira.",
@@ -156,6 +157,7 @@ public sealed class PomocProzor : TamniDijalog
             "„Pokreni dan“ prvo proverava fajlove. Ako neki fajl nedostaje ili ne može da se otvori, dan ostaje zaustavljen, a problem se označi u Sastavi dan. Klikni na označeni fajl da vidiš stavku, zameni je ili ukloni, pa ponovi proveru dugmetom „Proveri fajlove“.",
             "Kad provera prođe, „Pokreni dan“ čeka zakazani početak (na primer 08:59:45). Dok čeka, gornja traka odbrojava do sledeće stavke. Ako je vreme početka već prošlo, dan kreće od stavke koja treba da svira po satu.",
             "Dok dan svira, gornja traka odbrojava do očekivanog početka sledećeg zakazanog bloka. Ako trenutna stavka traje duže od procene, traka prikazuje da blok čeka njen kraj.",
+            "Dok dan svira, dole levo piše koji segment ide, koliko još traje i do kada. Hit dana i vesti ne prekidaju segment. Dole desno je sledeća zakazana stavka, na primer „Vesti u 13:00 · za 0:30:26“.",
             "U etru ima jedan red za vezu sa serverom i zvuk kod slušaoca. Klikni Proveri zvuk za novu proveru, a za vreme poslednje provere zadrži miš nad rezultatom. Meni ⋯ pored Pokreni dan ili Zaustavi sadrži dodavanje muzike i Obriši sve.",
             "U etru → Dnevnik rada prikazuje događaje i greške iz trenutnog rada programa. Samo greške izdvaja neuspešna slanja, nedostupne fajlove i druge greške. Uključi Detaljno da vidiš puštene pesme, uspešna slanja naslova, preskočene stavke i pokušaje povezivanja. Zabeleži trenutak upisuje oznaku sa vremenom. Kopiraj poslednjih 10 minuta kopira sve zapise iz tog perioda.",
             "Blok hita kreće 15 sekundi pre termina (10:59:45 za 11h), kao i špica u 08:59:45. Pred hit Bronxamp može da presloži neiskorišćene pesme iz istog foldera običnog muzičkog bloka. Ako ništa ne staje, upozorenje Fali pesama vodi do ručne dopune. Emisije uz Pusti celo zadržavaju redosled.",
@@ -169,6 +171,8 @@ public sealed class PomocProzor : TamniDijalog
         [
             "Dugme „Uključi emitovanje“ u traci statusa šalje glavni miks na izabrani kanal.",
             "Zelena tačka i „Povezan na server“ potvrđuju vezu enkodera. Da proveriš da li se zvuk stvarno čuje, u U etru pogledaj „Zvuk na adresi slušaoca“ i vreme poslednje provere.",
+            "Kad klikneš „Pokreni dan“, a emitovanje je isključeno, program pita da li da ga uključi i na koji kanal. Ako je dan za sutra, emitovanje se uključuje samo kad dan krene.",
+            "Ako veza ne radi duže od 10 sekundi, a Bronxamp nije ispred ostalih prozora, stiže Windows obaveštenje. Stiže i kad se veza vrati. Windows ga ne prikazuje dok je uključeno „Ne uznemiravaj“.",
             "Ako veza pukne, program piše „Veza pukla — vraćam se…“ i sam pokušava ponovo, bez tvog klika.",
             "Kad predješ mišem preko trake, vidiš adresu servera, a i razlog ako nešto nije u redu.",
             "Bronxamp šalje izvođača i naslov kada pesma krene, uključujući ručni izbor i dugme Sledeća. Kada će se naziv pojaviti kod slušaoca zavisi od servisa.",
@@ -176,8 +180,8 @@ public sealed class PomocProzor : TamniDijalog
             "„Pošalji test ton“ šalje 30 sekundi tihog tona na izabrani server. Pusti ga kad je plejer zaustavljen i emitovanje isključeno. Slušaoci priključeni na taj kanal mogu da ga čuju.",
             "„Test veze“ kratko proverava prijavu enkodera. „Provera zvuka kod slušaoca“ proverava signal na adresi za slušanje i javlja da li ima zvuka, tišine ili adresa ne vraća audio.",
             "Isto dugme prekida slanje: tada piše „Prekini emitovanje“.",
-            "Dok dan traje ili je emitovanje uključeno, X sakrije prozor u ikonice pored sata, a program nastavlja da radi. Klikni na ikonicu Bronxampa da vratiš prozor. Ako je ne vidiš, otvori skrivene ikonice pored sata. Za izlaz zaustavi dan i prekini emitovanje, pa klikni X.",
-            "U ponoć Bronxamp prekida vezu sa serverom, a poslednja pesma može da se završi lokalno. Ako je Auto DJ podešen na serveru, on tada preuzima emitovanje. U traci piše „Prekinuto u ponoć“.",
+            "Dok dan traje ili je emitovanje uključeno, X sakrije prozor u ikonice pored sata, a program nastavlja da radi. Klikni na ikonicu Bronxampa da vratiš prozor. Okvir ikonice pokazuje vezu: zelen je povezan, žut se povezuje, crven znači da je veza pukla, siv čeka muziku, a bez okvira je emitovanje isključeno. Kad staneš mišem na ikonicu, piše šta svira i stanje emitovanja. Ako je ne vidiš, otvori skrivene ikonice pored sata. Za izlaz zaustavi dan i prekini emitovanje, pa klikni X.",
+            "Bronxamp obično prekida vezu kad se završi reprodukcija posle ponoći. Kad šema ima noćnu emisiju, emitovanje ostaje uključeno tokom čekanja njenog početka i do njenog kraja. Kad Bronxamp završi program, na serveru može da preuzme Auto DJ, ako je podešen.",
             "Lozinka kanala je šifrovana za tvoj Windows nalog i ne vidi se u fajlovima programa.",
         ]),
         ("Rešavanje problema",
@@ -281,7 +285,7 @@ public sealed class PomocProzor : TamniDijalog
             "Windows prikazuje pesmu i kontrole na zaključanom ekranu i u prozoru za jačinu.",
             "Na sličici plejera na taskbaru su dugmad za prethodnu pesmu, puštanje i sledeću pesmu.",
             "Desni klik na ikonicu na taskbaru nudi nedavne albume.",
-            "Klik na broj verzije levo dole otvara „Šta je novo“: šta je u kojoj verziji dodato i popravljeno.",
+            "Klik na broj verzije levo dole otvara „Šta je novo“: šta je u kojoj verziji dodato i popravljeno. Znak + stoji ispred novog, a − ispred ispravke.",
         ]),
         ("Tasteri",
         [

@@ -66,8 +66,6 @@ public sealed class Emisija
 
 public sealed record Emitovanje(long PesmaId, DateTime Vreme);
 
-public sealed record Slusanost(Pesma Pesma, int Puta);
-
 public static class Vreme
 {
     /// <summary>m:ss, or h:mm:ss from one hour up (mock-up: 07:12 and 1:10:09).</summary>

@@ -17,7 +17,7 @@ public partial class CelodnevnaSemaProzor : Window
     {
         _strana = strana;
         InitializeComponent();
-        Datum.Text = $"{_strana.DatumPregleda:dd.MM.yyyy} · 00:00–24:00";
+        Datum.Text = $"{_strana.DatumPregleda:dd.MM.yyyy}";
         Osvezi();
     }
 
@@ -25,7 +25,9 @@ public partial class CelodnevnaSemaProzor : Window
 
     private string Sat(DateTime vreme) => vreme == _strana.DatumPregleda.Date.AddDays(1)
         ? "24:00"
-        : vreme.Second == 0 ? vreme.ToString("HH:mm") : vreme.ToString("HH:mm:ss");
+        : vreme.ToString(vreme.Date > _strana.DatumPregleda.Date
+            ? (vreme.Second == 0 ? "dd.MM. HH:mm" : "dd.MM. HH:mm:ss")
+            : (vreme.Second == 0 ? "HH:mm" : "HH:mm:ss"));
 
     private void Osvezi(int izbor = 0)
     {

@@ -151,9 +151,21 @@ public sealed class SlozenDan
 /// <summary>Builds a day: the people give songs, the hit and the shows, this places everything around the clock.</summary>
 public sealed class SlaganjeDana
 {
-    private const double PragUklapanja = 720;
-    private const int KandidataZaUklapanje = 48;
-    private const int NajviseUKombinaciji = 4;
+    /// <summary>The longest stretch calculated in one go, in seconds.</summary>
+    private const double NajduzeRacunanje = 9_000;
+
+    /// <summary>Of a big folder this many songs are looked at, or three times what the stretch needs.</summary>
+    private const int PesamaZaRacunanje = 120;
+
+    /// <summary>Seconds of accuracy worth keeping one song ahead of another, as the people lined them up.</summary>
+    private const double SekundiZaSkok = 0.1;
+
+    /// <summary>A show or a block may start this much after its time; the hit keeps to the tolerance.</summary>
+    private const double OkvirnoSekundi = 30;
+
+    /// <summary>A second past the time counts as this many before it.</summary>
+    private const double KaznaKasnjenja = 2;
+
     private const int PesamaNaJingl = 3;
 
     /// <summary>How long the last songs of the day may run past midnight.</summary>
@@ -167,9 +179,6 @@ public sealed class SlaganjeDana
 
     /// <summary>A show starting this much off its guide time is worth a word to the people.</summary>
     private const double MinutaKasnjenjaEmisije = 5;
-
-    /// <summary>Seconds of accuracy a shorter gap has to win, so three songs stay the rule.</summary>
-    private const double KaznaZaKraciRazmak = 20;
 
     private readonly UlazDana _u;
     private readonly Random _slucajno;
@@ -187,6 +196,8 @@ public sealed class SlaganjeDana
     private DateTime? _zadatoSledece;
     private string? _nazivSledeceg;
     private DateTime _kraj;
+    private DateTime _krajCeleEmisije;
+    private DateTime _granicaDana;
     private int _odJingla;
     private bool _prijavljenManjak;
     private readonly HashSet<string> _emitovaniJinglovi = new(StringComparer.OrdinalIgnoreCase);
@@ -199,7 +210,8 @@ public sealed class SlaganjeDana
         foreach (var (naziv, fajlovi) in u.Plejliste)
             foreach (var f in fajlovi) _plejlistaOd.TryAdd(f, naziv);
         _kraj = u.Pocetak;
-        _blokovi = u.Emisije.Where(e => e.Blok).OrderBy(e => e.Vreme).ToList();
+        _granicaDana = u.Kraj;
+        _blokovi = u.Emisije.Where(e => e.Blok).OrderBy(e => VremePrograma(e.Vreme, u.Pocetak.TimeOfDay)).ToList();
 
         // A jingle plays once a day, so what the opening took is out for the rest of it.
         var uzeti = new[] { u.Spica, u.PocetniJinglHita, u.PocetniJingl }.Where(f => f != null).Select(f => f!.Putanja).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -214,7 +226,7 @@ public sealed class SlaganjeDana
         return new SlozenDan
         {
             Pocetak = ulaz.Pocetak,
-            Kraj = ulaz.Kraj,
+            Kraj = s._granicaDana,
             Prelaz = ulaz.Prelaz,
             Tolerancija = ulaz.Tolerancija,
             Stavke = s._stavke,
@@ -224,6 +236,16 @@ public sealed class SlaganjeDana
             Neiskorisceno = s._pesme.Count,
         };
     }
+
+    /// <summary>The broadcast day starts here; earlier times belong to the night after the previous evening.</summary>
+    public static readonly TimeSpan PocetakPrograma = new(8, 59, 45);
+
+    /// <summary>The date of the programme a moment belongs to.</summary>
+    public static DateTime DatumPrograma(DateTime vreme) =>
+        vreme.TimeOfDay < PocetakPrograma ? vreme.Date.AddDays(-1) : vreme.Date;
+
+    public static TimeSpan VremePrograma(TimeSpan vreme, TimeSpan pocetak) =>
+        vreme < pocetak ? vreme.Add(TimeSpan.FromDays(1)) : vreme;
 
     /// <param name="KrajBloka">The end of <paramref name="Emisija"/>, not its start.</param>
     private sealed record Dogadjaj(DateTime Vreme, EmisijaDana? Emisija, bool KrajBloka = false, VestiDana? Vesti = null);
@@ -245,8 +267,9 @@ public sealed class SlaganjeDana
         }
 
         var dogadjaji = _u.TerminiHita.Select(t => new Dogadjaj(t.AddSeconds(-_u.PreHita), null))
-            .Concat(_u.Emisije.Select(e => new Dogadjaj(_u.Pocetak.Date + e.Vreme, e)))
-            .Concat(_u.Emisije.Where(e => e.Blok && e.Kraj != null).Select(e => new Dogadjaj(KrajPoHitu(_u.Pocetak.Date + e.Kraj!.Value), e, true)))
+            .Concat(_u.Emisije.Select(e => new Dogadjaj(_u.Pocetak.Date + VremePrograma(e.Vreme, _u.Pocetak.TimeOfDay), e)))
+            .Concat(_u.Emisije.Where(e => e.Blok && e.Kraj != null).Select(e => new Dogadjaj(
+                KrajPoHitu(_u.Pocetak.Date + VremePrograma(e.Vreme, _u.Pocetak.TimeOfDay) + (e.Kraj!.Value - e.Vreme)), e, true)))
             .Concat(_u.Vesti.Where(v => !v.PreHita || _u.HitDana != null && _u.TerminiHita.Contains(v.Termin))
                 .Select(v => new Dogadjaj(v.PreHita ? v.Termin.AddSeconds(-_u.PreHita - v.Fajl.Trajanje) : v.Termin, null, Vesti: v)))
             // An end and a start at the same moment: the old block closes first.
@@ -294,7 +317,7 @@ public sealed class SlaganjeDana
                 if (zasticenoDo != null) odlozeneVesti.Add(d);
                 else
                 {
-                    Popuni(d.Vreme, _u.Tolerancija);
+                    Popuni(d.Vreme, _u.Tolerancija, _u.Tolerancija);
                     EmitujVesti(d);
                 }
                 continue;
@@ -312,7 +335,7 @@ public sealed class SlaganjeDana
                 // The block's time is up: whatever of it is left drops out, the playlists without a time carry on.
                 if (_tekuciBlok != d.Emisija) continue;
                 // Tight, because the end is usually the next hit, and the hit keeps to the clock.
-                if (d.Vreme > _kraj) Popuni(d.Vreme, _u.Tolerancija);
+                if (d.Vreme > _kraj) Popuni(d.Vreme, _u.Tolerancija, _u.Tolerancija);
                 IzostaviOstatak(d.Vreme);
                 _tekuciBlok = null;
                 continue;
@@ -320,7 +343,7 @@ public sealed class SlaganjeDana
 
             if (d.Emisija != null)
             {
-                Popuni(d.Vreme, _u.Tolerancija);
+                Popuni(d.Vreme, _u.Tolerancija, OkvirnoSekundi);
                 if (d.Vreme < _kraj.AddMinutes(-MinutaKasnjenjaEmisije))
                     _problemi.Add($"„{d.Emisija.Naziv}“ kreće tek u {_kraj:HH:mm}, a ne oko {d.Vreme:HH:mm}: preklapa se sa onim što ide pre.");
                 // Whatever was playing ends here; after the show the next segment starts, not the rest of this one.
@@ -334,7 +357,7 @@ public sealed class SlaganjeDana
                 else
                 {
                     DodajEmisiju(d.Emisija, d.Vreme);
-                    if (d.Emisija.Fajlovi.Count > 0) zasticenoDo = _kraj;
+                    if (d.Emisija.Fajlovi.Count > 0) zasticenoDo = _krajCeleEmisije = _kraj;
                 }
                 continue;
             }
@@ -349,13 +372,18 @@ public sealed class SlaganjeDana
                 continue;
             }
 
-            Popuni(d.Vreme, _u.Tolerancija);
+            Popuni(d.Vreme, _u.Tolerancija, _u.Tolerancija);
             ZavrsiPlejliste(d.Vreme);
             DodajHitBlok(d.Vreme, uklopiNajavu: true);
         }
 
         EmitujOdlozeno();
-        ZavrsiDan();
+        if (_krajCeleEmisije > _u.Kraj || dogadjaji.Any(d => !d.KrajBloka && d.Vreme >= _u.Kraj && d.Emisija is { Fajlovi.Count: > 0 }))
+        {
+            _granicaDana = Max(_u.Kraj, _kraj);
+            IzostaviOstatak(_kraj);
+        }
+        else ZavrsiDan();
         foreach (var e in _u.Emisije.Where(e => e.Fajlovi.Count == 0))
             _problemi.Add($"Emisija „{e.Naziv}“ nema nijedan fajl.");
     }
@@ -575,117 +603,124 @@ public sealed class SlaganjeDana
         return hit == default ? kraj : hit;
     }
 
-    /// <summary>Songs and jingles up to a fixed time. The last stretch is fitted, so that time is met closely.</summary>
-    private void Popuni(DateTime doKad, double tolerancija)
+    /// <summary>Songs and jingles up to a fixed time, chosen so that the time is met closely.</summary>
+    /// <param name="prekoracenje">How many seconds the songs may run past it.</param>
+    private void Popuni(DateTime doKad, double tolerancija, double prekoracenje)
     {
-        if (_tekuciBlok is { } blok)
+        Func<FajlDana, bool> izFoldera = _ => true;
+        if (_tekuciBlok is { } blok) izFoldera = blok.Fajlovi.Contains;
+        else if (_pesme.Count > 0 && _plejlistaOd.TryGetValue(_pesme[0], out var folder))
+            izFoldera = p => _plejlistaOd.GetValueOrDefault(p) == folder;
+
+        // A stretch without any hit or show for hours: the songs run in order until the part that gets calculated.
+        while ((doKad - _kraj).TotalSeconds > NajduzeRacunanje)
         {
-            PopuniIzFoldera(doKad, tolerancija, blok.Fajlovi.Contains);
-            return;
-        }
-        if (_pesme.Count > 0 && _plejlistaOd.TryGetValue(_pesme[0], out var folder))
-        {
-            PopuniIzFoldera(doKad, tolerancija, p => _plejlistaOd.GetValueOrDefault(p) == folder);
-            return;
-        }
-
-        while (_pesme.Count > 0)
-        {
-            double ostalo = (doKad - _kraj).TotalSeconds;
-            if (ostalo <= tolerancija) break;
-            if (ostalo <= PragUklapanja)
-            {
-                Uklopi(doKad, tolerancija);
-                break;
-            }
-
-            DodajPesmu();
-        }
-
-        Rupa(doKad, tolerancija);
-    }
-
-    private static DateTime Max(DateTime a, DateTime b) => a > b ? a : b;
-
-    private void PopuniIzFoldera(DateTime doKad, double tolerancija, Func<FajlDana, bool> izFoldera)
-    {
-        while ((doKad - _kraj).TotalSeconds > PragUklapanja)
-        {
-            double rezervaZaJingl = _odJingla + 1 >= PesamaNaJingl && _jinglovi.Count > 0
-                ? _jinglovi.Max(j => j.Trajanje) : 0;
-            double prostor = (doKad - _kraj).TotalSeconds - rezervaZaJingl;
-            int indeks = _pesme.FindIndex(p => izFoldera(p) && p.Trajanje <= prostor);
+            int indeks = _pesme.FindIndex(p => izFoldera(p) && p.Trajanje <= NajduzeRacunanje / 2);
             if (indeks < 0) break;
             DodajPesmu(indeks);
         }
 
         double ostalo = (doKad - _kraj).TotalSeconds;
-        if (ostalo > 0) UklopiFolder(_pesme.Where(izFoldera), ostalo);
+        if (ostalo > 0 && ostalo <= NajduzeRacunanje) UklopiFolder(_pesme.Where(izFoldera), ostalo, prekoracenje);
         Rupa(doKad, tolerancija);
     }
 
-    private sealed record IzborPesme(FajlDana Pesma, IzborPesme? Prethodna);
+    private static DateTime Max(DateTime a, DateTime b) => a > b ? a : b;
 
-    /// <summary>Search the unused tracks of this folder, including those beyond the front of the queue.</summary>
-    private void UklopiFolder(IEnumerable<FajlDana> kandidati, double ostalo)
+    /// <summary>
+    /// Which songs of the folder to play, and which to leave out, so that the stretch comes out right. Every song of
+    /// the folder counts, not only the last few, and the chosen ones keep the people's order. The jingles are drawn at
+    /// random as the rhythm asks, then some are exchanged for longer or shorter ones to take up the last seconds.
+    /// </summary>
+    private void UklopiFolder(IEnumerable<FajlDana> kandidati, double ostalo, double prekoracenje)
     {
-        // One state per whole second and track count. The final choice is checked against actual durations.
-        int budzet = (int)Math.Min(7_200, Math.Ceiling(ostalo + _u.Prelaz));
-        const int najvisePesama = 12;
-        var kombinacije = new IzborPesme?[najvisePesama + 1, budzet + 1];
-        foreach (var pesma in kandidati)
+        double Bez(FajlDana f) => f.Trajanje - TokDana.Preklop(f.Trajanje, f.Trajanje, _u.Prelaz);
+
+        int budzet = (int)Math.Ceiling(ostalo + prekoracenje);
+        double ukupno = 0;
+        var pesme = kandidati.Where(p => Bez(p) is > 0 and var t && t <= budzet)
+            .TakeWhile((p, i) => i < PesamaZaRacunanje || (ukupno += Bez(p)) < 2 * ostalo).ToArray();
+        if (pesme.Length == 0) return;
+        var sekunde = pesme.Select(p => Math.Max(1, (int)Math.Round(Bez(p)))).ToArray();
+
+        // The least and the most that n songs can last: only the totals in between are worth a look.
+        var rastuce = sekunde.Order().ToArray();
+        var najmanje = new int[pesme.Length + 1];
+        var najvisePo = new int[pesme.Length + 1];
+        for (int n = 1; n <= pesme.Length; n++)
         {
-            double trajanje = pesma.Trajanje - TokDana.Preklop(pesma.Trajanje, pesma.Trajanje, _u.Prelaz);
-            if (!(trajanje > 0 && trajanje <= budzet)) continue;
-            int sekunde = Math.Max(1, (int)Math.Round(trajanje));
-            for (int n = najvisePesama; n >= 2; n--)
-            for (int zbir = budzet; zbir > sekunde; zbir--)
-                if (kombinacije[n, zbir] == null && kombinacije[n - 1, zbir - sekunde] is { } prethodna)
-                    kombinacije[n, zbir] = new(pesma, prethodna);
-            kombinacije[1, sekunde] ??= new(pesma, null);
+            najmanje[n] = najmanje[n - 1] + rastuce[n - 1];
+            najvisePo[n] = najvisePo[n - 1] + rastuce[^n];
+        }
+        int najvise = Array.FindLastIndex(najmanje, m => m <= budzet);
+        if (najvise == 0) return;
+
+        // For every number of songs and every total in seconds: the choice that stays closest to the people's order
+        // (the smallest sum of places in the queue). "uzeta" remembers which song made it, to read the choice back.
+        int sirina = budzet + 1, sloj = (najvise + 1) * sirina;
+        var cena = new int[sloj];
+        Array.Fill(cena, int.MaxValue);
+        cena[0] = 0;
+        var uzeta = new ulong[pesme.Length][];
+        for (int i = 0; i < pesme.Length; i++)
+        {
+            var bitovi = uzeta[i] = new ulong[sloj / 64 + 1];
+            int trajanje = sekunde[i];
+            for (int n = Math.Min(i + 1, najvise); n >= 1; n--)
+            {
+                int od = Math.Max(najmanje[n], najmanje[n - 1] + trajanje), doZbira = Math.Min(budzet, najvisePo[n]);
+                for (int zbir = od; zbir <= doZbira; zbir++)
+                {
+                    int pre = cena[(n - 1) * sirina + zbir - trajanje], mesto = n * sirina + zbir;
+                    if (pre == int.MaxValue || pre + i >= cena[mesto]) continue;
+                    cena[mesto] = pre + i;
+                    bitovi[mesto >> 6] |= 1UL << (mesto & 63);
+                }
+            }
         }
 
         var jinglovi = _jinglovi.Where(j => !_emitovaniJinglovi.Contains(j.Putanja))
-            .DistinctBy(j => j.Putanja, StringComparer.OrdinalIgnoreCase).OrderBy(j => j.Trajanje).ToArray();
-        List<(VrstaStavke Vrsta, FajlDana Fajl)> najbolji = [];
-        double najmanjeFali = ostalo;
-        for (int n = 1; n <= najvisePesama; n++)
-        for (int zbir = budzet; zbir > 0; zbir--)
-        {
-            if (kombinacije[n, zbir] is not { } izbor) continue;
-            var pesme = new FajlDana[n];
-            for (int i = n - 1; i >= 0; i--)
-            {
-                pesme[i] = izbor.Pesma;
-                izbor = izbor.Prethodna!;
-            }
+            .DistinctBy(j => j.Putanja, StringComparer.OrdinalIgnoreCase).ToArray();
+        _slucajno.Shuffle(jinglovi);
 
-            var red = new List<(VrstaStavke Vrsta, FajlDana Fajl)>();
-            int odJingla = _odJingla, j = 0;
-            foreach (var pesma in pesme)
+        List<(VrstaStavke Vrsta, FajlDana Fajl)> najbolji = [];
+        double najmanjaOcena = double.MaxValue;
+        for (int n = 1; n <= najvise; n++)
+        {
+            int mesta = Enumerable.Range(0, n - 1).Aggregate((Broj: 0, Od: _odJingla), (a, _) =>
+                a.Od + 1 >= PesamaNaJingl ? (a.Broj + 1, 0) : (a.Broj, a.Od + 1)).Broj;
+            int brojJinglova = Math.Min(mesta, jinglovi.Length);
+            double zaJinglove = jinglovi.Take(brojJinglova).Sum(j => j.Trajanje);
+            double prostor = ostalo - zaJinglove;
+
+            // Near the right total, all of them; otherwise the fullest ones, so a shortage is as small as it can be.
+            int probano = 0;
+            for (int zbir = Math.Min(budzet, (int)(prostor + brojJinglova * 30 + prekoracenje) + 2); zbir > 0; zbir--)
             {
-                red.Add((VrstaStavke.Pesma, pesma));
-                if (++odJingla < PesamaNaJingl || pesma == pesme[^1] || j >= jinglovi.Length) continue;
-                red.Add((VrstaStavke.Jingl, jinglovi[j++]));
-                odJingla = 0;
+                if (cena[n * sirina + zbir] == int.MaxValue) continue;
+                if (zbir < prostor - 120 && ++probano > 3) break;
+
+                var izbor = new FajlDana[n];
+                for (int i = pesme.Length - 1, k = n, s = zbir; k > 0; i--)
+                {
+                    int mesto = k * sirina + s;
+                    if ((uzeta[i][mesto >> 6] >> (mesto & 63) & 1) == 0) continue;
+                    izbor[--k] = pesme[i];
+                    s -= sekunde[i];
+                }
+                var najava = jinglovi.Take(brojJinglova).ToArray();
+                double fali = ostalo - TrajanjeReda(Red(izbor, najava));
+                fali = DoteraJinglovima(najava, jinglovi.AsSpan(brojJinglova), fali);
+                if (najava.Length > 0) fali = ostalo - TrajanjeReda(Red(izbor, najava));
+                if (fali < -prekoracenje) continue;
+
+                int skokova = cena[n * sirina + zbir] - n * (n - 1) / 2;
+                double ocena = (fali >= 0 ? fali : -KaznaKasnjenja * fali) + skokova * SekundiZaSkok;
+                if (Math.Abs(fali) > _u.Tolerancija) ocena += Math.Abs(fali) * 1000;
+                if (ocena >= najmanjaOcena) continue;
+                najmanjaOcena = ocena;
+                najbolji = Red(izbor, najava);
             }
-            double trajanje = 0;
-            var prethodna = _stavke.LastOrDefault();
-            double prethodnoTrajanje = prethodna?.Fajl.Trajanje ?? 0;
-            var prethodnaVrsta = prethodna?.Vrsta ?? VrstaStavke.Pesma;
-            foreach (var (vrsta, fajl) in red)
-            {
-                double preklop = TokDana.BezPreklopa(prethodnaVrsta, vrsta) ? 0
-                    : TokDana.Preklop(prethodnoTrajanje, fajl.Trajanje, _u.Prelaz);
-                if (trajanje == 0 && prethodna != null && _kraj > prethodna.Pocetak.AddSeconds(prethodnoTrajanje)) preklop = 0;
-                trajanje += fajl.Trajanje - preklop;
-                prethodnoTrajanje = fajl.Trajanje;
-                prethodnaVrsta = vrsta;
-            }
-            double fali = ostalo - trajanje;
-            if (fali < 0 || fali >= najmanjeFali) continue;
-            najmanjeFali = fali;
-            najbolji = red;
         }
 
         foreach (var (vrsta, fajl) in najbolji)
@@ -702,6 +737,64 @@ public sealed class SlaganjeDana
                 _odJingla = 0;
             }
         }
+        int pesamaUReda = najbolji.Count(r => r.Vrsta == VrstaStavke.Pesma);
+        if (pesamaUReda > PesamaNaJingl && _jinglovi.Count == 0) ManjakJinglova();
+    }
+
+    /// <summary>The songs with a jingle after every third. One due after the last is left out: what follows brings its own.</summary>
+    private List<(VrstaStavke Vrsta, FajlDana Fajl)> Red(FajlDana[] pesme, FajlDana[] jinglovi)
+    {
+        var red = new List<(VrstaStavke Vrsta, FajlDana Fajl)>();
+        int odJingla = _odJingla, j = 0;
+        for (int i = 0; i < pesme.Length; i++)
+        {
+            red.Add((VrstaStavke.Pesma, pesme[i]));
+            if (++odJingla < PesamaNaJingl || i == pesme.Length - 1 || j >= jinglovi.Length) continue;
+            red.Add((VrstaStavke.Jingl, jinglovi[j++]));
+            odJingla = 0;
+        }
+        return red;
+    }
+
+    private double TrajanjeReda(List<(VrstaStavke Vrsta, FajlDana Fajl)> red)
+    {
+        double trajanje = 0;
+        var prethodna = _stavke.LastOrDefault();
+        double prethodnoTrajanje = prethodna?.Fajl.Trajanje ?? 0;
+        var prethodnaVrsta = prethodna?.Vrsta ?? VrstaStavke.Pesma;
+        bool posleRupe = prethodna != null && _kraj > prethodna.Pocetak.AddSeconds(prethodnoTrajanje);
+        foreach (var (vrsta, fajl) in red)
+        {
+            double preklop = posleRupe || TokDana.BezPreklopa(prethodnaVrsta, vrsta) ? 0
+                : TokDana.Preklop(prethodnoTrajanje, fajl.Trajanje, _u.Prelaz);
+            posleRupe = false;
+            trajanje += fajl.Trajanje - preklop;
+            prethodnoTrajanje = fajl.Trajanje;
+            prethodnaVrsta = vrsta;
+        }
+        return trajanje;
+    }
+
+    /// <summary>Exchanges drawn jingles for spare ones while that brings the total closer. Returns what is still missing.</summary>
+    private static double DoteraJinglovima(FajlDana[] uzeti, ReadOnlySpan<FajlDana> slobodni, double fali)
+    {
+        var rezerva = slobodni.ToArray();
+        for (int krug = 0; krug < uzeti.Length && fali is < 0 or > 1; krug++)
+        {
+            // Being over the time counts for more than being under it.
+            static double Koliko(double f) => f >= 0 ? f : -KaznaKasnjenja * f;
+            var (najbolje, mesto, zamena) = (Koliko(fali), -1, -1);
+            for (int i = 0; i < uzeti.Length; i++)
+            for (int k = 0; k < rezerva.Length; k++)
+            {
+                double posle = Koliko(fali - (rezerva[k].Trajanje - uzeti[i].Trajanje));
+                if (posle < najbolje - 0.05) (najbolje, mesto, zamena) = (posle, i, k);
+            }
+            if (mesto < 0) break;
+            fali -= rezerva[zamena].Trajanje - uzeti[mesto].Trajanje;
+            (uzeti[mesto], rezerva[zamena]) = (rezerva[zamena], uzeti[mesto]);
+        }
+        return fali;
     }
 
     /// <summary>
@@ -715,115 +808,31 @@ public sealed class SlaganjeDana
             _problemi.Add($"Fali pesama za {Vreme.Dugo(fali)} do {doKad:HH:mm}.");
         if (fali > 0) _kraj = doKad;
     }
-
-    /// <summary>How many jingles a run of songs needs. One due right before the fixed item is left out: that block brings its own.</summary>
-    private int JinglovaZa(int pesama, int razmak) => (_odJingla + pesama - 1) / razmak;
-
-    /// <summary>
-    /// The last stretch before a fixed time. Songs may swap places here, but only within what is still waiting in
-    /// this block, so nothing sticks out; a block never borrows from another. Jingles of the right length take up
-    /// the rest: every three songs if that works, every two when it would not fit otherwise.
-    /// </summary>
-    private void Uklopi(DateTime doKad, double tolerancija)
-    {
-        double ostalo = (doKad - _kraj).TotalSeconds;
-        // The fit draws on the block or playlist that is playing; the next one only when this one runs out, or the
-        // next segment would start two minutes before the hit and run on after it.
-        string? Grupa(FajlDana p) => _tekuciBlok is { } b && b.Fajlovi.Contains(p) ? b.Naziv : _plejlistaOd.GetValueOrDefault(p);
-        var prva = Grupa(_pesme[0]);
-        var kandidati = _pesme.Where(p => Grupa(p) == prva).Take(KandidataZaUklapanje).ToList();
-        if (kandidati.Sum(p => p.Trajanje) < ostalo)
-            kandidati.AddRange(_pesme.Where(p => Grupa(p) != prva).Take(KandidataZaUklapanje - kandidati.Count));
-        var jinglovi = _jinglovi.Select(j => j.Trajanje - _u.Prelaz).OrderBy(x => x).ToArray();
-
-        var najbolja = new List<int>();
-        int razmak = PesamaNaJingl;
-        double najmanje = double.MaxValue;
-        var izbor = new List<int>();
-
-        double Greska(double suma, int r)
-        {
-            int potrebno = izbor.Count == 0 ? 0 : Math.Min(JinglovaZa(izbor.Count, r), jinglovi.Length);
-            double zaJinglove = ostalo - suma;
-
-            // What this many jingles can cover, shortest to longest. The rhythm decides how many there are.
-            double najmanjeJingla = jinglovi.Take(potrebno).Sum();
-            double najviseJingla = jinglovi.TakeLast(potrebno).Sum();
-            return zaJinglove < najmanjeJingla ? najmanjeJingla - zaJinglove : zaJinglove > najviseJingla ? zaJinglove - najviseJingla : 0;
-        }
-
-        void Probaj(int od, double suma)
-        {
-            // Every place a song jumps costs a little, so the people's order stays wherever it can.
-            double skok = izbor.Select((k, i) => k - i).Sum() * 0.01;
-            foreach (var (r, kazna) in new[] { (PesamaNaJingl, 0.0), (PesamaNaJingl - 1, KaznaZaKraciRazmak) })
-            {
-                double greska = Greska(suma, r) + skok + kazna;
-                if (greska < najmanje)
-                {
-                    najmanje = greska;
-                    najbolja = [.. izbor];
-                    razmak = r;
-                }
-            }
-
-            if (izbor.Count == NajviseUKombinaciji) return;
-            for (int i = od; i < kandidati.Count; i++)
-            {
-                double trajanje = kandidati[i].Trajanje - _u.Prelaz;
-                if (suma + trajanje > ostalo + tolerancija) continue;
-                izbor.Add(i);
-                Probaj(i + 1, suma + trajanje);
-                izbor.RemoveAt(izbor.Count - 1);
-            }
-        }
-        Probaj(0, 0);
-
-        var izabrane = najbolja.Select(i => kandidati[i]).ToList();
-        foreach (var p in izabrane) _pesme.Remove(p);
-
-        int preostaloJinglova = JinglovaZa(izabrane.Count, razmak);
-        for (int i = 0; i < izabrane.Count; i++)
-        {
-            Dodaj(VrstaStavke.Pesma, izabrane[i]);
-            if (++_odJingla < razmak || i == izabrane.Count - 1) continue;
-
-            // Each jingle takes its share of the time still left over the songs still to come.
-            double zaJinglove = (doKad - _kraj).TotalSeconds - izabrane.Skip(i + 1).Sum(p => p.Trajanje - _u.Prelaz);
-            DodajNajbliziJingl(zaJinglove / Math.Max(1, preostaloJinglova));
-            preostaloJinglova--;
-        }
-
-    }
-
-    private static double NajbliziJingl(double[] trajanja, double razlika)
-    {
-        if (trajanja.Length == 0) return 0;
-        int i = Array.BinarySearch(trajanja, razlika);
-        if (i >= 0) return trajanja[i];
-        i = ~i;
-        if (i == 0) return trajanja[0];
-        if (i == trajanja.Length) return trajanja[^1];
-        return razlika - trajanja[i - 1] <= trajanja[i] - razlika ? trajanja[i - 1] : trajanja[i];
-    }
-
-    private void DodajNajbliziJingl(double cilj)
-    {
-        _odJingla = 0;
-        if (_jinglovi.Count == 0)
-        {
-            ManjakJinglova();
-            return;
-        }
-        var f = _jinglovi.OrderBy(j => Math.Abs(j.Trajanje - _u.Prelaz - cilj)).First();
-        _jinglovi.Remove(f);
-        Dodaj(VrstaStavke.Jingl, f);
-    }
 }
 
 /// <summary>What happens while a day plays. Pure logic, so a whole day can be run on a fake clock.</summary>
 public static class TokDana
 {
+    public static bool DodajNocnuEmisiju(SlozenDan dan, DateTime sada, TimeSpan vreme, FajlDana snimak)
+    {
+        var ponoc = dan.Pocetak.Date.AddDays(1);
+        if (vreme < TimeSpan.Zero || vreme >= dan.Pocetak.TimeOfDay || snimak.Trajanje <= 0
+            || dan.Stavke.LastOrDefault() is not { } poslednja) return false;
+
+        var zadato = ponoc + vreme;
+        var prethodniKraj = poslednja.Pocetak.AddSeconds(poslednja.Fajl.Trajanje);
+        // A time that has just passed still works while the programme runs: the show goes right after its last item.
+        if (zadato <= sada && prethodniKraj <= sada) return false;
+        var pocetak = prethodniKraj > zadato ? prethodniKraj : zadato;
+        dan.Stavke.Add(new StavkaDana
+        {
+            Vrsta = VrstaStavke.Emisija, Fajl = snimak, Pocetak = pocetak,
+            Zadato = zadato, NazivZadatog = snimak.Naslov, Okvirno = true,
+        });
+        dan.Kraj = pocetak.AddSeconds(snimak.Trajanje);
+        return true;
+    }
+
     /// <summary>How much late a show or block can run before its time is flagged in the schedule.</summary>
     public const double PragOdstupanjaEmisije = 180;
 
@@ -1046,6 +1055,37 @@ public sealed record DeoDana(int Od, int Do, string Naziv, VrstaDela Vrsta, bool
 public static class PodelaDana
 {
     public const string PesmeBezBloka = "Pesme iz plejlista";
+
+    /// <summary>
+    /// The segment an item belongs to and the item it ends with. A hit or the news in the middle of a block does
+    /// not end the block; a show or another playlist does.
+    /// </summary>
+    public static (string Naziv, int Poslednja)? Segment(IReadOnlyList<StavkaDana> s, int stavka)
+    {
+        var delovi = Podeli(s);
+        int k = delovi.FindIndex(d => stavka >= d.Od && stavka < d.Do);
+        if (k < 0) return null;
+
+        bool Upada(DeoDana d) => d.Vrsta == VrstaDela.Hit || d is { Vrsta: VrstaDela.Emisija, Naziv: "Vesti" };
+        bool Muzika(DeoDana d) => d.Vrsta is VrstaDela.Blok or VrstaDela.Pesme;
+        if (Upada(delovi[k]))
+        {
+            int pre = delovi.FindLastIndex(k, d => !Upada(d));
+            int posle = delovi.FindIndex(k, d => !Upada(d));
+            if (pre < 0 || posle < 0 || !Muzika(delovi[pre]) || !Muzika(delovi[posle]) || delovi[pre].Naziv != delovi[posle].Naziv)
+                return (delovi[k].Naziv, delovi[k].Do - 1);
+            k = posle;
+        }
+        int kraj = k;
+        if (Muzika(delovi[k]))
+            for (int i = k + 1; i < delovi.Count; i++)
+            {
+                if (Upada(delovi[i])) continue;
+                if (!Muzika(delovi[i]) || delovi[i].Naziv != delovi[k].Naziv) break;
+                kraj = i;
+            }
+        return (delovi[k].Naziv, delovi[kraj].Do - 1);
+    }
 
     public static List<DeoDana> Podeli(IReadOnlyList<StavkaDana> s)
     {

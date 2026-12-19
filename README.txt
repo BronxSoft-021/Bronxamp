@@ -1,6 +1,6 @@
 BRONXSOFT BRONXAMP
 
-Muzički plejer za Windows u stilu Winampa/AIMP-a, ali čist i lep, sa emisijama za radio i (od v2) skinovima.
+Muzički plejer za Windows u stilu Winampa/AIMP-a, ali čist i lep, sa programom za puštanje radija i emisijama.
 
 Pokretanje: prečica "BronxSoft Bronxamp" na desktopu (publish\Bronxamp.exe).
 Muzika se dodaje dugmadima "Dodaj album" i "Dodaj pesme" ili prevlačenjem iz Explorer-a. Čitanje ide u pozadini i plejer se koristi za to vreme.
@@ -8,24 +8,22 @@ Podaci: %APPDATA%\BronxSoft Bronxamp\ (biblioteka, emisije, istorija, omoti, gre
 Tasteri: razmak = pusti/pauza, Ctrl+F = pretraga, Esc u pretrazi = briše upit, Delete = briše iz reda ili emisije.
 
 Šta je u ovom folderu:
-- CLAUDE.md                uputstvo za Claude Code (C#, WPF, BASS; šta radi v1, a šta v2 sa skinovima)
 - Bronxamp.csproj, Zvuk/, Podaci/, Vm/, Prikaz/, Sistem/   kod programa
 - Testovi/                 provere (dotnet run --project Testovi)
 - lib/x64/                 BASS DLL-ovi i BASSenc (besplatni za nekomercijalnu upotrebu) + lame.exe za MP3 na etru (LGPL)
 - assets/                  ikonica (app.ico) i logoi (logo_bronxamp, logo_bronxsoft, uvod)
 - Napravi publish.bat, Napravi precicu.bat, Napravi release.bat (zip + GitHub release)
-- dizajn/                  izgled glavnog prozora i mini trake + koncepti skinova
+- dizajn/                  slike ekrana + koncepti skinova
 - skins/magnetofon/        spisak delova za prvi skin i opisi za generator slika
 - fonts/                   LCD fontovi DSEG (besplatni, licenca OFL)
 
 Kako dalje:
-1. Raspakuj, npr. u ~/undergrand-aplikacije/plejer
-2. Otvori folder u Claude Code
-3. Pošalji poruku iz START.txt
-4. Za skin: napravi delove po skins/magnetofon/README.md i ubaci ih u taj folder
+- Uputstvo za korišćenje je u programu (Pomoć) i u README.md, a plan razvoja u ROADMAP.md.
+- Za skin: napravi delove po skins/magnetofon/README.md i ubaci ih u taj folder.
 
 Verzije:
 Cela istorija je u programu: klik na verziju levo dole (Verzije.cs).
+- 1.1.127.134 (19. 12. 2026.): + noćne emisije, okvir ikonice u boji veze, pitanje za emitovanje pri pokretanju dana, Windows obaveštenja o vezi; − blok se sastavlja po minutaži svih pesama, donja traka odbrojava do kraja segmenta.
 - 1.1.120.121 (15. 12. 2026.): oznaka verzije je kraća, 1.F.Y.Z bez datuma.
 - 1.1.120.120 (14. 12. 2026.): Studio je koža istog rasporeda kao Classic i Graphite (plavo-crni paneli, ledeno plavi sat i brojevi), a ne poseban veći ekran.
 - 1.1.120.119 (14. 12. 2026.): zbijeniji Studio prikaz, upozorenje samo za ono što tek dolazi.

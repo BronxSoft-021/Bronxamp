@@ -7,10 +7,10 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Bronxamp.Podaci;
+using Bronxamp.Sistem;
 using Bronxamp.Vm;
+using Bronxamp.Zvuk;
 using Microsoft.Win32;
-using Forms = System.Windows.Forms;
-using Drawing = System.Drawing;
 
 namespace Bronxamp.Prikaz;
 
@@ -33,8 +33,7 @@ public partial class GlavniProzor : Window
     private readonly Brush _akcenat;
     private readonly Brush _bela = Brushes.White;
     private readonly Brush _tamno = new SolidColorBrush(Color.FromRgb(0x1B, 0x12, 0x06));
-    private Forms.NotifyIcon? _ikonaKodSata;
-    private Drawing.Icon? _slikaIkoneKodSata;
+    public IkonaKodSata? IkonaSata { get; private set; }
 
     public GlavniProzor(GlavniVm vm)
     {
@@ -73,15 +72,34 @@ public partial class GlavniProzor : Window
         Closing += NaZatvaranje;
         IsVisibleChanged += (_, _) =>
         {
-            if (IsVisible && _ikonaKodSata != null) _ikonaKodSata.Visible = false;
+            if (IsVisible && IkonaSata != null) IkonaSata.Vidljiva = false;
         };
-        Closed += (_, _) =>
+        Activated += (_, _) =>
         {
-            _ikonaKodSata?.Dispose();
-            _slikaIkoneKodSata?.Dispose();
+            if (IkonaSata != null) IkonaSata.Vidljiva = false;
         };
+        Closed += (_, _) => IkonaSata?.Dispose();
+        vm.Plejer.VezaPromenjena += JaviVezu;
+        vm.Dan.PitajEmitovanje = kanal => PitanjeEmitovanja.Pitaj(this, kanal);
         vm.Dan.PitajPrekid = () => Potvrda.Pitaj(this, "Dan je u toku. Prekinuti ga?", "Program dana prestaje, a pušta se ono što si izabrao.", "Prekini");
         PreviewKeyDown += NaTaster;
+    }
+
+    private IkonaKodSata Ikona() =>
+        IkonaSata ??= new IkonaKodSata(_vm.Plejer, _vm.Dan, () => Dispatcher.BeginInvoke(App.Trenutni.VratiProzor));
+
+    /// <summary>With the window in front the bar at the bottom says it; otherwise Windows has to.</summary>
+    public void JaviVezu(PromenaVeze promena)
+    {
+        if (IsActive) return;
+        var kanal = _vm.Plejer.OznakaCilja;
+        var (naslov, tekst) = promena switch
+        {
+            PromenaVeze.Pukla => ("Veza sa serverom je pukla", "{0}: slušaoci ne čuju program. Bronxamp pokušava ponovo."),
+            PromenaVeze.NijeUspela => ("Emitovanje se nije povezalo", "{0}: slušaoci ne čuju program. Bronxamp pokušava ponovo."),
+            _ => ("Veza je vraćena", "{0}: program ponovo ide na server."),
+        };
+        Ikona().Obavesti(Rec.T(naslov), Rec.T(tekst, kanal), promena != PromenaVeze.Vratila);
     }
 
     private void NaPromenuMenija(object sender, RoutedEventArgs e)
@@ -284,22 +302,7 @@ public partial class GlavniProzor : Window
 
     private void SakrijKodSata()
     {
-        if (_ikonaKodSata == null)
-        {
-            if (Environment.ProcessPath is { } putanja)
-                _slikaIkoneKodSata = Drawing.Icon.ExtractAssociatedIcon(putanja);
-            _ikonaKodSata = new Forms.NotifyIcon
-            {
-                Icon = _slikaIkoneKodSata ?? Drawing.SystemIcons.Application,
-                Text = Title,
-            };
-            _ikonaKodSata.MouseClick += (_, e) =>
-            {
-                if (e.Button == Forms.MouseButtons.Left)
-                    Dispatcher.BeginInvoke(App.Trenutni.VratiProzor);
-            };
-        }
-        _ikonaKodSata.Visible = true;
+        Ikona().Vidljiva = true;
         OwnedWindows.OfType<DnevnikRadaPrikaz>().FirstOrDefault()?.Close();
         Hide();
     }

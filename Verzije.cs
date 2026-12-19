@@ -36,6 +36,34 @@ public static class Verzije
     public static readonly Verzija[] Sve = Numerisi(
     [
         new("", "19. 12. 2026.",
+        [
+            new("Ikonica kod sata ima okvir u boji veze: zelen kad je program povezan na server, žut dok se povezuje, crven kad veza pukne i siv dok čeka muziku. Bez okvira je emitovanje isključeno.",
+                "The icon next to the clock has a frame in the colour of the connection: green when connected to the server, yellow while connecting, red when the connection drops and grey while waiting for music. No frame means broadcasting is off."),
+            new("Kad pokreneš dan, a emitovanje je isključeno, program pita da li da ga uključi i na koji kanal. Ako je dan za sutra, emitovanje se uključuje samo kad dan krene.",
+                "When you start the day with broadcasting off, the program asks whether to turn it on and names the channel. If the day is for tomorrow, broadcasting turns on by itself when the day starts."),
+            new("Kad veza sa serverom ne radi duže od 10 sekundi, a Bronxamp nije ispred ostalih prozora, stiže Windows obaveštenje. Stiže i kad se veza vrati.",
+                "When the server connection is down for more than 10 seconds and Bronxamp is not the window in front, Windows shows a notification. Another one tells you when the connection is back."),
+        ],
+        [
+            new("Kad staneš mišem na ikonicu kod sata, piše pesma koja sada svira i stanje emitovanja. Ranije je ostajala pesma od trenutka kad je prozor sakriven.",
+                "Hovering over the icon next to the clock shows the current track and the state of the broadcast. It used to keep the track from the moment the window was hidden."),
+            new("Blok se sastavlja po minutaži svih pesama iz foldera, a ne samo poslednjih nekoliko. Uz dve ili tri pesme viška program izračuna koje da izostavi, pa sledeći termin pogađa u sekundu ili dve. Redosled ostalih pesama ne menja.",
+                "A block is put together from the lengths of all the songs in the folder, not just the last few. With two or three spare songs the program works out which to leave out, so the next slot is met within a second or two. The other songs keep their order."),
+            new("Dok dan svira, donja traka odbrojava do kraja segmenta, a desno piše sledeća zakazana stavka i za koliko kreće. Ranije je sabirala i ono što je već odsvirano, a kraj je računala do prve rupe u šemi.",
+                "While the day plays, the bottom bar counts down to the end of the segment, and on the right it names the next scheduled item and when it starts. It used to add up what had already played, and its end was the first gap in the schedule."),
+            new("U spisku verzija + stoji ispred svake nove stvari, a − ispred svake ispravke.",
+                "In the version list, a + marks each new feature and a − marks each fix."),
+        ]),
+        new("", "19. 12. 2026.",
+        [
+            new("U Sastavi dan možeš da dodaš noćnu emisiju dok program traje. Izaberi snimak i vreme, a Bronxamp dodaje emisiju na kraj aktivne šeme i prikazuje očekivani početak.",
+                "In Build the day, you can add a late-night show while the programme is running. Choose a recording and a time, and Bronxamp appends the show to the active schedule and displays its expected start."),
+        ],
+        [
+            new("Termin posle ponoći pripada programskoj šemi prethodne večeri. Tako je nudi i uvoz iz Google kalendara. Emitovanje ostaje uključeno dok noćna emisija čeka početak i dok se reprodukuje, a vraća se i ako se program ponovo pokrene posle ponoći.",
+                "A slot after midnight belongs to the previous evening's schedule. Google Calendar import offers it the same way. Broadcasting stays enabled while the late-night show waits to start and while it plays, and resumes if the program restarts after midnight."),
+        ]),
+        new("", "19. 12. 2026.",
         [],
         [
             new("Pred hit dana običan muzički blok može da izabere druge pesme iz svog foldera i kraće ili duže najavne džinglove da bi se bolje uklopio u satnicu. Emisije koje se puštaju cele zadržavaju redosled.",

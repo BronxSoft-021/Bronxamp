@@ -10,7 +10,7 @@ namespace Bronxamp.Prikaz;
 public sealed partial class RedGoogleKalendara(GoogleTermin termin, string? folder) : ObservableObject
 {
     public GoogleTermin Termin { get; } = termin;
-    public string VremeTermina => $"{Termin.Pocetak:HH:mm}–{(Termin.Kraj.Date > Termin.Pocetak.Date ? "24:00" : Termin.Kraj.ToString("HH:mm"))}";
+    public string VremeTermina => $"{Termin.Pocetak:HH:mm}–{(Termin.Kraj == Termin.Pocetak.Date.AddDays(1) ? "24:00" : Termin.Kraj.ToString("HH:mm"))}";
     public bool ImaFolder => Folder != null;
     public string Izvor => Folder is { } folder ? Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)) : "";
     [ObservableProperty] private bool _cela;

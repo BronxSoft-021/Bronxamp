@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Windows.Threading;
 using Bronxamp.Podaci;
 using Bronxamp.Vm;

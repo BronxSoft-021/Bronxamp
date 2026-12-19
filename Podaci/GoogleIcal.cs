@@ -64,8 +64,11 @@ public static class GoogleIcal
     public static List<GoogleTermin> Termini(string tekst, DateTime datum)
     {
         var kalendar = Procitaj(tekst);
-        var od = new CalDateTime(datum.Date.ToUniversalTime(), "UTC");
-        var doVremena = new CalDateTime(datum.Date.AddDays(1).ToUniversalTime(), "UTC");
+        // The programme of a date runs into the night, so its slots go up to the start of the next one.
+        var pocetakPrograma = datum.Date + SlaganjeDana.PocetakPrograma;
+        var krajPrograma = datum.Date.AddDays(1) + SlaganjeDana.PocetakPrograma;
+        var od = new CalDateTime(pocetakPrograma.ToUniversalTime(), "UTC");
+        var doVremena = new CalDateTime(krajPrograma.ToUniversalTime(), "UTC");
         var termini = new List<GoogleTermin>();
 
         foreach (var pojava in kalendar.GetOccurrences(od).TakeWhileBefore(doVremena))
@@ -78,7 +81,7 @@ public static class GoogleIcal
             if (kraj == null) continue;
             var pocetak = Lokalno(pojava.Period.StartTime);
             var krajLokalno = Lokalno(kraj);
-            if (pocetak.Date == datum.Date && krajLokalno > pocetak && krajLokalno <= datum.Date.AddDays(1))
+            if (SlaganjeDana.DatumPrograma(pocetak) == datum.Date && krajLokalno > pocetak && krajLokalno <= krajPrograma)
                 termini.Add(new(e.Summary.Trim(), pocetak, krajLokalno));
         }
 

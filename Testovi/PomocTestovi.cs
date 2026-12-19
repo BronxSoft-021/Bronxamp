@@ -53,6 +53,7 @@ public static class PomocTestovi
             Tvrdi(PomocProzor.Pronadji("rupa").Any(r => r.Odlomak.Contains("čeka svoj termin")), "pomoć za ručno popunjavanje rupe");
             Tvrdi(PomocProzor.Pronadji("dodaj album").Any(r => r.Odlomak.Contains("dugmad na vrhu")), "pomoć za dodavanje foldera");
             Tvrdi(PomocProzor.Pronadji("jingl emisije").Any(r => r.Odlomak.Contains("buduće epizode")), "pomoć za džinglove emisija");
+            Tvrdi(PomocProzor.Pronadji("emisiju posle ponoci").Any(r => r.Odlomak.Contains("00:04")), "pomoć za noćnu emisiju");
             Rec.Jezik = "en";
             Tvrdi(PomocProzor.Pronadji("dark metal").Any(r => r.Odlomak.Contains("choose the folder manually")), "English help for partial matching");
             Tvrdi(PomocProzor.Pronadji("add songs manually").Any(r => r.Odlomak.Contains("Choose another folder")), "English help for filling a slot from a folder");
@@ -64,6 +65,7 @@ public static class PomocTestovi
             Tvrdi(PomocProzor.Pronadji("gap").Any(r => r.Odlomak.Contains("waits for its set time")), "English help for filling a gap manually");
             Tvrdi(PomocProzor.Pronadji("add album").Any(r => r.Odlomak.Contains("top of Library")), "English help for adding a folder");
             Tvrdi(PomocProzor.Pronadji("show jingle").Any(r => r.Odlomak.Contains("later episodes")), "English help for show jingles");
+            Tvrdi(PomocProzor.Pronadji("show after midnight").Any(r => r.Odlomak.Contains("00:04")), "English help for a late-night show");
             Tvrdi(PomocProzor.Pronadji("zzxxzz").Count == 0, "upit bez rezultata");
         }
         finally { Rec.Jezik = pre; }

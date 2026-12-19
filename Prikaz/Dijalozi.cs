@@ -90,6 +90,38 @@ public sealed class Potvrda : TamniDijalog
         new Potvrda(pitanje, opis, potvrda) { Owner = vlasnik }.ShowDialog() == true;
 }
 
+/// <summary>The day starts, but the broadcast is off: turn it on, go without it, or go back.</summary>
+public sealed class PitanjeEmitovanja : TamniDijalog
+{
+    private bool _ukljuci;
+
+    public PitanjeEmitovanja(string kanal) : base(520)
+    {
+        var dugmad = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 22, 0, 0) };
+        dugmad.Children.Add(Dugme(Rec.T("Otkaži"), false, (_, _) => DialogResult = false));
+        dugmad.Children.Add(Dugme(Rec.T("Pokreni bez emitovanja"), false, (_, _) => DialogResult = true));
+        dugmad.Children.Add(Dugme(Rec.T("Uključi i pokreni"), true, (_, _) =>
+        {
+            _ukljuci = true;
+            DialogResult = true;
+        }));
+
+        var opis = Tekst(Rec.T("Dan će se čuti samo na ovom računaru. Izabrani kanal je „{0}“.", kanal), 13, "Mutan");
+        opis.Margin = new Thickness(0, 8, 0, 0);
+        var sadrzaj = new StackPanel { Margin = new Thickness(24) };
+        sadrzaj.Children.Add(Tekst(Rec.T("Emitovanje nije uključeno"), 17, bold: true));
+        sadrzaj.Children.Add(opis);
+        sadrzaj.Children.Add(dugmad);
+        Content = sadrzaj;
+    }
+
+    public static bool? Pitaj(Window vlasnik, string kanal)
+    {
+        var pitanje = new PitanjeEmitovanja(kanal) { Owner = vlasnik };
+        return pitanje.ShowDialog() == true ? pitanje._ukljuci : null;
+    }
+}
+
 /// <summary>"Šta je novo": all versions, newest on top, as in the other apps.</summary>
 public sealed class VerzijeProzor : TamniDijalog
 {
@@ -110,7 +142,7 @@ public sealed class VerzijeProzor : TamniDijalog
                     Margin = new Thickness(10, 0, 0, 0),
                     VerticalAlignment = VerticalAlignment.Center,
                 };
-                var oznaka = Tekst(Rec.T(ime), 11);
+                var oznaka = Tekst($"{(ime == "Dorada" ? "−" : "+")} {Rec.T(ime)}", 11);
                 if (ime != "Dorada") oznaka.Foreground = new SolidColorBrush(Color.FromRgb(0x1B, 0x12, 0x06));
                 vrsta.Child = oznaka;
                 naslov.Children.Add(vrsta);
@@ -121,12 +153,8 @@ public sealed class VerzijeProzor : TamniDijalog
             naslov.Children.Add(datum);
             spisak.Children.Add(naslov);
 
-            foreach (var izmena in v.Izmene)
-            {
-                var red = Tekst("•  " + (Rec.EngleskiJezik ? izmena.Engleski : izmena.Srpski), 13);
-                red.Margin = new Thickness(2, 0, 0, 4);
-                spisak.Children.Add(red);
-            }
+            foreach (var izmena in v.Nove) spisak.Children.Add(Izmena("+", "Akcenat", izmena));
+            foreach (var izmena in v.Dorade) spisak.Children.Add(Izmena("−", "Mutan", izmena));
         }
 
         var logo = new Image
@@ -150,6 +178,17 @@ public sealed class VerzijeProzor : TamniDijalog
         sadrzaj.Children.Add(natpis);
         sadrzaj.Children.Add(new ScrollViewer { Content = spisak, MaxHeight = 460, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         Content = sadrzaj;
+    }
+
+    /// <summary>One change: + for something new, − for a fix, with the text kept clear of the sign.</summary>
+    private static DockPanel Izmena(string znak, string boja, PromenaVerzije izmena)
+    {
+        var oznaka = Tekst(znak, 14, boja, bold: true);
+        oznaka.Width = 18;
+        var red = new DockPanel { Margin = new Thickness(2, 0, 0, 5) };
+        red.Children.Add(oznaka);
+        red.Children.Add(Tekst(Rec.EngleskiJezik ? izmena.Engleski : izmena.Srpski, 13));
+        return red;
     }
 }
 

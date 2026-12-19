@@ -60,6 +60,98 @@ public static class DanTestovi
         return Task.CompletedTask;
     }
 
+    public static Task EmisijaPoslePonoci()
+    {
+        var ponoc = Dan.AddDays(1);
+        var snimak = new FajlDana(@"X:\Gluvo doba.mp3", "", "Gluvo doba", 1800);
+        var nocna = new EmisijaDana("Gluvo doba", TimeSpan.FromMinutes(4), [snimak], null);
+        var vecernji = new FajlDana(@"X:\Koncert.mp3", "", "Koncert", 600);
+        var koncert = new EmisijaDana("Koncert", new TimeSpan(23, 50, 0), [vecernji], null);
+        var raspored = SlaganjeDana.Slozi(Ulaz(0, [nocna, koncert]), 1);
+        var stavke = raspored.Stavke;
+
+        Tvrdi(stavke[^2].Fajl == vecernji && stavke[^2].Pocetak == ponoc.AddMinutes(-10), "večernji koncert je pomeren");
+        Tvrdi(stavke[^1].Fajl == snimak && stavke[^1].Pocetak == ponoc.AddMinutes(4)
+            && stavke[^1].Zadato == ponoc.AddMinutes(4), "Gluvo doba ne počinje u 00:04 posle večernjeg programa");
+        Tvrdi(raspored.Kraj == ponoc.AddMinutes(34), "program se završava pre cele emisije");
+        Tvrdi(TokDana.ZaVreme(stavke, ponoc.AddMinutes(3)) == null && TokDana.ZaVreme(stavke, ponoc.AddMinutes(5)) is { Pomak: 60 },
+            "nastavak po satu ne čeka ili ne nalazi emisiju posle ponoći");
+
+        var kasniKoncert = koncert with { Vreme = new TimeSpan(23, 58, 0) };
+        var pomeren = SlaganjeDana.Slozi(Ulaz(0, [nocna, kasniKoncert]), 1);
+        Tvrdi(pomeren.Stavke[^1].Pocetak == ponoc.AddMinutes(8) && pomeren.Kraj == ponoc.AddMinutes(38),
+            "noćna emisija ne čeka da se prethodna završi");
+
+        var aktivan = SlaganjeDana.Slozi(Ulaz(0, [kasniKoncert]), 1);
+        var ranije = aktivan.Stavke.ToArray();
+        Tvrdi(TokDana.DodajNocnuEmisiju(aktivan, ponoc.AddMinutes(-5), nocna.Vreme, snimak), "nije dodata u aktivnu šemu");
+        Tvrdi(aktivan.Stavke.Take(ranije.Length).SequenceEqual(ranije)
+            && aktivan.Stavke[^1].Pocetak == ponoc.AddMinutes(8) && aktivan.Stavke[^1].Zadato == ponoc.AddMinutes(4)
+            && aktivan.Kraj == ponoc.AddMinutes(38), "aktivna šema je izmenjena pre dodate emisije ili je emisija skraćena");
+        Tvrdi(!TokDana.DodajNocnuEmisiju(aktivan, ponoc.AddMinutes(39), nocna.Vreme, snimak), "dozvoljen je termin posle kraja programa");
+
+        // Midnight has just passed and the concert still plays: 00:00 is accepted and goes right after it.
+        var uPoslednjemCasu = SlaganjeDana.Slozi(Ulaz(0, [kasniKoncert]), 1);
+        Tvrdi(TokDana.DodajNocnuEmisiju(uPoslednjemCasu, ponoc.AddMinutes(2), TimeSpan.Zero, snimak)
+            && uPoslednjemCasu.Stavke[^1].Pocetak == ponoc.AddMinutes(8) && uPoslednjemCasu.Kraj == ponoc.AddMinutes(38),
+            "00:00 nije prihvaćeno dok poslednja stavka još svira");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// What a person does with a list and a calculator: 2 or 3 songs too many, one or more of them left out, and the
+    /// hit on its time. The rest keep their order, a jingle goes after every third song and none plays twice.
+    /// </summary>
+    public static Task UklapanjePoMinutazi()
+    {
+        var pocetak = Dan.AddHours(13);
+        var termin = Dan.AddHours(15);
+        var hit = new FajlDana(@"X:\hit.mp3", "", "Hit", 240);
+        for (int seme = 1; seme <= 25; seme++)
+        {
+            // Songs and jingles that last two hours, and then two or three songs more.
+            var pesme = Fajlovi("Pesma", 60, 170, 420, seme);
+            int dovoljno = 1;
+            while (pesme.Take(dovoljno).Sum(p => p.Trajanje) + dovoljno / 3 * 20 < 7185) dovoljno++;
+            pesme = pesme.Take(dovoljno + 1 + seme % 2).ToList();
+            var dan = SlaganjeDana.Slozi(new UlazDana
+            {
+                Pocetak = pocetak, Kraj = termin.AddMinutes(5), HitDana = hit, TerminiHita = [termin],
+                Jinglovi = Fajlovi("Jingl", 40, 8, 30, 100 + seme), JingloviHita = Fajlovi("JinglHit", 3, 6, 12, 1),
+                Plejliste = [("Blok", pesme)],
+            }, seme);
+
+            int indeksHita = dan.Stavke.FindIndex(s => s.Zadato == termin.AddSeconds(-15));
+            var pre = dan.Stavke.Take(indeksHita).ToList();
+            double odstupanje = (pre[^1].Pocetak.AddSeconds(pre[^1].Fajl.Trajanje) - termin.AddSeconds(-15)).TotalSeconds;
+            Tvrdi(Math.Abs(odstupanje) <= 2, $"lista {seme}: {odstupanje:0.0} s od termina uz {pesme.Count} pesama");
+            Tvrdi(!dan.Problemi.Any(p => p.StartsWith("Fali pesama") && p.Contains("14:59")), $"lista {seme}: prijavljena rupa");
+
+            var mesta = pre.Where(s => s.Vrsta == VrstaStavke.Pesma).Select(s => pesme.IndexOf(s.Fajl)).ToList();
+            Tvrdi(mesta.Zip(mesta.Skip(1)).All(x => x.First < x.Second), $"lista {seme}: promenjen redosled");
+            var jinglovi = dan.Stavke.Where(s => s.Vrsta == VrstaStavke.Jingl).Select(s => s.Fajl.Putanja).ToList();
+            Tvrdi(jinglovi.Distinct().Count() == jinglovi.Count, $"lista {seme}: jingl dva puta");
+            int zaredom = 0;
+            foreach (var s in pre)
+            {
+                zaredom = s.Vrsta == VrstaStavke.Pesma ? zaredom + 1 : 0;
+                Tvrdi(zaredom <= 3, $"lista {seme}: više od tri pesme bez jingla");
+            }
+        }
+
+        // Too few songs: all of them play and the shortage is reported, nothing is left out.
+        var malo = Fajlovi("Malo", 10, 200, 300, 5);
+        var kratko = SlaganjeDana.Slozi(new UlazDana
+        {
+            Pocetak = pocetak, Kraj = termin.AddMinutes(5), HitDana = hit, TerminiHita = [termin],
+            Jinglovi = Fajlovi("Jingl", 40, 8, 30, 6), JingloviHita = Fajlovi("JinglHit", 3, 6, 12, 1),
+            Plejliste = [("Malo", malo)],
+        }, 5);
+        Tvrdi(malo.All(p => kratko.Stavke.Any(s => s.Fajl == p)), "kad pesama fali, idu sve");
+        Tvrdi(kratko.Problemi.Any(p => p.StartsWith("Fali pesama")), "manjak mora da se prijavi");
+        return Task.CompletedTask;
+    }
+
     public static Task RezervaPredHit()
     {
         var pocetak = Dan.AddHours(13);
@@ -134,6 +226,27 @@ public static class DanTestovi
         Tvrdi(prvi.Count == 1 && prvi[0].Pocetak.Hour == 15 && prvi[0].Kraj.Hour == 17, $"iCal uvažava lokalno vreme i preskače celodnevne događaje: {pocetak} do {kraj}; {string.Join(", ", prvi)}");
         Tvrdi(GoogleIcal.Termini(ics, Dan.AddDays(7)).Count == 0, "iCal uvažava izuzetak iz ponavljanja");
         Tvrdi(GoogleIcal.Termini(ics, Dan.AddDays(14)).Single().Naziv == "Post-Punk", "iCal uvažava ponavljanje emisije");
+        return Task.CompletedTask;
+    }
+
+    public static Task UvozNocnihTermina()
+    {
+        string Dogadjaj(string uid, DateTime od, DateTime kraj, string naziv) => string.Join("\r\n",
+            "BEGIN:VEVENT", "UID:" + uid, $"DTSTART:{od:yyyyMMdd'T'HHmmss}", $"DTEND:{kraj:yyyyMMdd'T'HHmmss}", "SUMMARY:" + naziv, "END:VEVENT");
+        var ponoc = Dan.AddDays(1);
+        var ics = string.Join("\r\n", "BEGIN:VCALENDAR", "VERSION:2.0",
+            Dogadjaj("govorna", ponoc, ponoc.AddHours(1), "Govorna"),
+            Dogadjaj("preko", ponoc.AddMinutes(-90), ponoc.AddMinutes(-30).AddHours(1), "Preko ponoći"),
+            Dogadjaj("jutro", ponoc.AddHours(9), ponoc.AddHours(10), "Sutrašnja"), "END:VCALENDAR");
+
+        var vece = GoogleIcal.Termini(ics, Dan);
+        Tvrdi(vece.Select(t => t.Naziv).SequenceEqual(["Preko ponoći", "Govorna"]), "noćni termini nisu uz prethodno veče");
+        Tvrdi(GoogleIcal.Termini(ics, ponoc).Single().Naziv == "Sutrašnja", "noćni termin je ponuđen i narednog dana");
+        Tvrdi(GoogleIcal.Termini(ics, Dan.AddDays(-1)).Count == 0, "noćni termin je ponuđen dan ranije");
+
+        var emisije = vece.Select(t => new EmisijaDana(t.Naziv, t.Pocetak.TimeOfDay, [new FajlDana($@"X:\{t.Naziv}.mp3", "", t.Naziv, 1800)], null)).ToList();
+        var plan = SlaganjeDana.Slozi(Ulaz(0, emisije), 1);
+        Tvrdi(plan.Stavke[^1].Fajl.Naslov == "Govorna" && plan.Stavke[^1].Pocetak == ponoc, "emisija iz kalendara ne kreće u svoj termin");
         return Task.CompletedTask;
     }
 
@@ -464,10 +577,10 @@ public static class DanTestovi
         try
         {
             Prikaz.Rec.Jezik = "en";
-            Tvrdi(Prikaz.Rec.T("Gde emitujem:") == "Broadcast to:", "prevod izbora stanice");
+            Tvrdi(Prikaz.Rec.T("+ Dodaj folder ili emisiju") == "+ Add folder or show", "prevod dugmeta");
             Tvrdi(Prikaz.Rec.T("blok") == "block" && Prikaz.Rec.T("emisija") == "show", "prevod vrste u rasporedu");
             Prikaz.Rec.Jezik = "sr";
-            Tvrdi(Prikaz.Rec.T("Gde emitujem:") == "Gde emitujem:", "srpski ostaje srpski");
+            Tvrdi(Prikaz.Rec.T("+ Dodaj folder ili emisiju") == "+ Dodaj folder ili emisiju", "srpski ostaje srpski");
         }
         finally
         {
@@ -488,7 +601,7 @@ public static class DanTestovi
     {
         string[] imena = ["Art Rock", "Electro Synth", "Experimental", "FOkus", "Industrial", "Ska Punk", "Stoner", "Covers"];
         var plejliste = imena.Select((ime, i) => (ime, (IReadOnlyList<FajlDana>)Fajlovi(ime, 40, 150, 330, 10 + i))).ToList();
-        var govor = new EmisijaDana("Razgovori", new TimeSpan(18, 0, 0), [new FajlDana(@"X:azgovori.mp3", "", "Razgovori", 5600)], null);
+        var govor = new EmisijaDana("Razgovori", new TimeSpan(18, 0, 0), [new FajlDana(@"X:\razgovori.mp3", "", "Razgovori", 5600)], null);
         var ulaz = Ulaz(emisije: [govor]);
         var dan = SlaganjeDana.Slozi(new UlazDana
         {
@@ -521,6 +634,40 @@ public static class DanTestovi
         Tvrdi(!s.Any(x => x.Pocetak > emisija.Pocetak && Plejlista(x) == Plejlista(pre)), "prekinuta plejlista se ne vraća kasnije");
         Tvrdi(dan.Izostavljeno.ContainsKey(Plejlista(pre)!), "ostatak prekinute plejliste je izostavljen");
         Tvrdi(delovi.Any(d => d.Naziv == "Art Rock") && delovi.Any(d => d.Naziv == Plejlista(posle)), "redovi dana nose ime plejliste");
+        return Task.CompletedTask;
+    }
+
+    public static Task SegmentUEtru()
+    {
+        var s = new List<StavkaDana>();
+        void Dodaj(VrstaStavke vrsta, string? blok = null, string? zadato = null)
+        {
+            var pocetak = Dan.AddHours(12).AddMinutes(s.Count * 5);
+            s.Add(new StavkaDana
+            {
+                Pocetak = pocetak, Vrsta = vrsta, Blok = blok, NazivZadatog = zadato, Zadato = zadato == null ? null : pocetak,
+                Fajl = new FajlDana($@"X:\{s.Count}.mp3", "", $"{s.Count}", 300),
+            });
+        }
+        Dodaj(VrstaStavke.Pesma, "Rest", "Rest");          // 0
+        Dodaj(VrstaStavke.Pesma, "Rest");                  // 1
+        Dodaj(VrstaStavke.Vesti, null, "Vesti");           // 2
+        Dodaj(VrstaStavke.Pesma, "Rest");                  // 3
+        Dodaj(VrstaStavke.JinglHit, null, "Hit dana");     // 4
+        Dodaj(VrstaStavke.HitDana);                        // 5
+        Dodaj(VrstaStavke.Jingl);                          // 6
+        Dodaj(VrstaStavke.Pesma, "Rest");                  // 7
+        Dodaj(VrstaStavke.Emisija, null, "Razgovori");     // 8
+        Dodaj(VrstaStavke.JinglHit, null, "Hit dana");     // 9
+        Dodaj(VrstaStavke.HitDana);                        // 10
+        Dodaj(VrstaStavke.Pesma, "Drugi");                 // 11
+        foreach (var (i, naziv, kraj) in new[]
+        {
+            (0, "Rest", 7), (1, "Rest", 7), (2, "Rest", 7), (3, "Rest", 7), (5, "Rest", 7), (7, "Rest", 7),
+            (8, "Razgovori", 8), (10, "Hit dana", 10), (11, "Drugi", 11),
+        })
+            Tvrdi(PodelaDana.Segment(s, i) == (naziv, kraj), $"segment stavke {i}: {PodelaDana.Segment(s, i)}, očekivano {naziv} do {kraj}");
+        Tvrdi(PodelaDana.Segment(s, 12) == null && PodelaDana.Segment([], 0) == null, "stavka van dana nema segment");
         return Task.CompletedTask;
     }
 

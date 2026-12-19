@@ -404,6 +404,16 @@
                             </StackPanel>
                         </DockPanel>
 
+                        <StackPanel Margin="0,0,0,10" Visibility="{Binding DanTraje, Converter={StaticResource BoolUVidljivost}}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{p:Prevod Vreme noćne emisije}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBox x:Name="VremeNocneEmisije" Width="64" VerticalContentAlignment="Center" ToolTip="HH:mm"
+                                         Style="{StaticResource PoljeZaUnos}" AutomationProperties.Name="{p:Prevod Vreme noćne emisije}" />
+                                <Button Content="{p:Prevod Dodaj noćnu emisiju}" Click="NaNocnuEmisiju"
+                                        Style="{StaticResource Dugme}" Margin="8,0,0,0" />
+                            </StackPanel>
+                            <TextBlock x:Name="StanjeNocneEmisije" Foreground="{StaticResource Mutan}" TextWrapping="Wrap" />
+                        </StackPanel>
                         <TextBlock Text="Ovde idu plejliste i emisije za taj dan. Vreme u imenu foldera, na primer „20.00 Koncertacija“, program upiše sam."
                                    Foreground="{StaticResource Mutan}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,6"
                                    Visibility="{Binding Emisije.Count, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
@@ -536,7 +546,7 @@
                         <Border DockPanel.Dock="Left" Style="{StaticResource BrojKoraka}" VerticalAlignment="Top" Margin="0,2,10,0"><TextBlock Text="3" Style="{StaticResource BrojKorakaTekst}" /></Border>
                         <StackPanel>
                             <TextBlock Text="Pokreni dan" Style="{StaticResource NaslovKoraka}" Margin="0" />
-                            <TextBlock Text="Program sam počinje u 08:59:45 i ide do ponoći. Može se pokrenuti i ranije, pa čeka svoje vreme."
+                            <TextBlock Text="Program čeka 08:59:45. Emisije zakazane posle ponoći idu na kraju izabranog dana."
                                        Foreground="{StaticResource Mutan}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0" />
                             <TextBlock Text="{Binding OpisDana}" Foreground="{StaticResource Mutan}" FontSize="12.5" Margin="0,2,0,0"
                                        Visibility="{Binding OpisDana, Converter={StaticResource Ima}}" />

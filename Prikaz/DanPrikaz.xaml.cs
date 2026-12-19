@@ -1,4 +1,3 @@
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -525,6 +524,37 @@ public partial class DanPrikaz : UserControl
         var (gde, pre, _) = MestoSpustanja(e);
         Ubaci(gde, pre, prevuceno.Fajlovi, prevuceno.Vrsta);
         e.Handled = true;
+    }
+
+    private async void NaNocnuEmisiju(object sender, RoutedEventArgs e)
+    {
+        if (Strana is not { DanTraje: true } strana || sender is not Button dugme) return;
+        if (DanStrana.ProcitajVreme(VremeNocneEmisije.Text) is not { } vreme)
+        {
+            StanjeNocneEmisije.Text = Rec.T("Upiši vreme u formatu HH:mm.");
+            VremeNocneEmisije.Focus();
+            return;
+        }
+
+        var dijalog = new OpenFileDialog
+        {
+            Title = Rec.T("Dodaj noćnu emisiju"), Filter = FilterMuzike, InitialDirectory = strana.FolderSema,
+        };
+        if (dijalog.ShowDialog() != true) return;
+        dugme.IsEnabled = false;
+        try
+        {
+            var pocetak = await strana.DodajNocnuEmisijuUToku(dijalog.FileName, vreme);
+            StanjeNocneEmisije.Text = pocetak is { } termin
+                ? Rec.T("Noćna emisija je dodata za {0:dd.MM. u HH:mm:ss}.", termin)
+                : Rec.T("Izaberi čitljiv audio fajl i vreme posle ponoći. Program mora još da traje.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Dnevnik.Greska("Dodavanje noćne emisije", ex);
+            StanjeNocneEmisije.Text = Rec.T("Fajl ne može da se otvori");
+        }
+        finally { dugme.IsEnabled = true; }
     }
 
     private void NaDodajEmisiju(object sender, RoutedEventArgs e)

@@ -50,11 +50,9 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     [ObservableProperty] private Brush? _prelivOmota;
     [ObservableProperty] private Color _bojaTrake = BojaBezOmota;
     [ObservableProperty] private string _vremeTekst = "00:00";
-    [ObservableProperty] private string _ukupnoTekst = "00:00";
     [ObservableProperty] private string _preostaloTekst = "00:00";
     [ObservableProperty] private string _satTekst = "00:00:00";
     [ObservableProperty] private string _datumTekst = "";
-    [ObservableProperty] private string _naEtruNaslov = Rec.T("Ništa ne svira");
     [ObservableProperty] private string _naEtruPesma = Rec.T("Ništa ne svira");
     [ObservableProperty] private string _naEtruIzvodjac = "";
     [ObservableProperty] private string _naEtruOpis = Rec.T("U etru");
@@ -223,8 +221,6 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         Izvodjac = pesma.Izvodjac;
         var godina = pesma.Godina > 0 ? pesma.Godina : pesma.Album.Godina;
         Podnaslov = godina > 0 ? $"{pesma.Izvodjac} · {pesma.Album.Naziv} · {godina}" : $"{pesma.Izvodjac} · {pesma.Album.Naziv}";
-        UkupnoTekst = pesma.TrajanjeTekst;
-        NaEtruNaslov = pesma.Izvodjac.Length > 0 ? $"{pesma.Izvodjac} - {pesma.Naslov}" : pesma.Naslov;
         // Two separate lines in the top bar: the artist must stay visible even when the title is long.
         NaEtruIzvodjac = pesma.Izvodjac;
         NaEtruPesma = pesma.Naslov;
@@ -497,7 +493,6 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         _zvuk.Zaustavi();
 
         Tekuca = null;
-        NaEtruNaslov = Rec.T("Ništa ne svira");
         NaEtruPesma = Rec.T("Ništa ne svira");
         NaEtruIzvodjac = "";
         NaEtruOpis = Rec.T("U etru");
@@ -508,7 +503,6 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         PrelivOmota = null;
         BojaTrake = BojaBezOmota;
         VremeTekst = "00:00";
-        UkupnoTekst = "00:00";
         Odnos = 0;
         OsveziStanje();
         OsveziSledi();
@@ -529,7 +523,6 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
             VremeTekst = Vreme.Kratko(pozicija);
             if (trajanje > 0)
             {
-                UkupnoTekst = Vreme.Kratko(trajanje);
                 PreostaloTekst = Vreme.Kratko(Math.Max(0, trajanje - pozicija));
                 Odnos = pozicija / trajanje;
             }
@@ -543,11 +536,21 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         {
             OsveziKraj();
             OsveziKarticuSledi();
+            if (_cuvarVeze.Proveri(sada, _stream.Zeljeno, _stream.Stanje == StreamStanje.NaEtru, _stream.CekaZvuk) is { } promena)
+                VezaPromenjena?.Invoke(promena);
         }
     }
 
     /// <summary>What the Next card says when nothing is playing, like what a waiting day starts with.</summary>
     public (string Naslov, string Vreme)? ZamenaSledi { get; set; }
+
+    /// <summary>While a day plays, the bottom bar speaks about the segment and the schedule, not about the queue.</summary>
+    public Func<(string Segment, string Sledece)?>? StatusPrograma { get; set; }
+
+    private readonly CuvarVeze _cuvarVeze = new();
+
+    /// <summary>The broadcast has been down for a while, or it is back. For a word outside the window.</summary>
+    public event Action<PromenaVeze>? VezaPromenjena;
 
     private void OsveziKarticuSledi()
     {
@@ -619,11 +622,12 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
 
     private void OsveziKraj()
     {
-        StatusStavke = Red.Ukupno > 0 ? Rec.T("Stavki: {0} · {1}", Red.Ukupno, Podaci.Vreme.Dugo(Red.SvePesme.Sum(p => p.Trajanje))) : "";
+        var program = StatusPrograma?.Invoke();
+        StatusStavke = program is { } p0 ? p0.Segment : Red.Ukupno > 0 ? Rec.T("Stavki: {0} · {1}", Red.Ukupno, Podaci.Vreme.Dugo(Red.SvePesme.Sum(p => p.Trajanje))) : "";
         if (Red.Tekuca == null || Ponavljanje != Ponavljanje.Ne || _zvuk.Stanje == ZvukStanje.Stoji)
         {
             KrajVidljiv = false;
-            StatusKraj = "";
+            StatusKraj = program?.Sledece ?? "";
             return;
         }
 
@@ -634,7 +638,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
 
         KrajVidljiv = true;
         KrajSat = DateTime.Now.AddSeconds(sekundi).ToString("HH:mm:ss");
-        StatusKraj = Rec.T("Još {0} · kraj u {1}", Podaci.Vreme.Dugo(sekundi), KrajSat);
+        StatusKraj = program?.Sledece ?? Rec.T("Još {0} · kraj u {1}", Podaci.Vreme.Dugo(sekundi), KrajSat);
         var opis = Rec.T("{0} · još {1}", Rec.Pesama(preostale.Count + 1), Podaci.Vreme.Dugo(sekundi));
         KrajOpis = prelaz > 0 ? Rec.T("{0} · prelaz {1:0.#} s", opis, prelaz) : Rec.T("{0} · bez prelaza", opis);
     }
@@ -849,14 +853,30 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         _podesavanja.Sacuvaj();
     }
 
-    public void NastaviEmitovanje(bool danTraje)
+    /// <param name="datumPrograma">Date of the programme that runs, or null. A night show belongs to the evening
+    /// before, so after midnight a cast turned on that evening still comes back.</param>
+    public void NastaviEmitovanje(DateTime? datumPrograma)
     {
         if (_podesavanja.StreamOporavak is not { } oporavak || _stream.Zeljeno) return;
-        if (danTraje && _podesavanja.AktivniProfil is { } profil && profil.GreskaVeze() == null
-            && oporavak == TrenutniOporavakEmitovanja(profil))
+        if (datumPrograma is { } program && _podesavanja.AktivniProfil is { } profil && profil.GreskaVeze() == null
+            && (oporavak.Datum == DateTime.Today || oporavak.Datum == program)
+            && oporavak == TrenutniOporavakEmitovanja(profil) with { Datum = oporavak.Datum })
             PoveziStream(profil);
         else
             SacuvajOporavakEmitovanja(null);
+    }
+
+    /// <summary>The name of the chosen channel, if it has everything a connection needs.</summary>
+    public string? SpremanKanal => _podesavanja.AktivniProfil is { } p && p.GreskaVeze() == null ? Rec.T(p.Naziv) : null;
+
+    /// <summary>The day starts on a later date and should go on air when it does.</summary>
+    public bool EmitujKadKreneDan { get; set; }
+
+    internal void EmitujAkoJeDogovoreno()
+    {
+        if (!EmitujKadKreneDan) return;
+        EmitujKadKreneDan = false;
+        if (!_stream.Zeljeno) UkljuciEmitovanje();
     }
 
     [RelayCommand]
@@ -864,6 +884,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     {
         if (_stream.Zeljeno)
         {
+            EmitujKadKreneDan = false;
             SacuvajOporavakEmitovanja(null);
             _stream.Prekini();
             _bioNaEtru = false;
@@ -942,6 +963,9 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
             _zvuk.OsveziPojacanja();
     }
 
+    internal void PostaviKrajNocnogPrograma(DateTime? kraj) => _stream.PostaviKrajNocnogPrograma(kraj);
+    internal void ZavrsiNocniProgram() => _stream.ZavrsiNocniProgram();
+
     private void OsveziEmitovanje()
     {
         if (_stream.Ponoc) SacuvajOporavakEmitovanja(null);
@@ -984,7 +1008,8 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
                 BojaEmitovanja = CrvenaEmitovanja;
                 break;
             default:
-                StatusEmitovanja = _stream.Ponoc ? Rec.T("Prekinuto u ponoć") : Rec.T("Nije povezan");
+                StatusEmitovanja = _stream.Poruka == StreamEmisija.PorukaKrajPrograma ? Rec.T("Program je završen")
+                    : _stream.Ponoc ? Rec.T("Prekinuto u ponoć") : Rec.T("Nije povezan");
                 BojaEmitovanja = SivaEmitovanja;
                 break;
         }

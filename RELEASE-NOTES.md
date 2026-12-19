@@ -1,9 +1,35 @@
-# Bronxamp 1.1.123.129
+# Bronxamp 1.1.127.134
 
 ## English
 
+**+** new · **−** fix
+
+**+** The icon next to the clock has a frame in the colour of the connection.<br>
+**+** Starting the day with broadcasting off asks whether to turn it on.<br>
+**+** A Windows notification tells you when the server connection drops and when it is back.<br>
+**+** Late-night shows can be added while the programme is running.<br>
+**−** The icon's tooltip follows the current track and the state of the broadcast.<br>
+**−** The bottom bar counts down to the end of the segment and names the next scheduled item.<br>
+**−** A block is put together from the lengths of all the songs in its folder.<br>
+**−** Slots after midnight belong to the previous evening's schedule.<br>
+**−** The version list marks new features with + and fixes with −.
+
+### Icon next to the clock
+
+- A coloured frame shows the connection while the window is hidden: green when connected, yellow while connecting, red when the connection drops and grey while waiting for music. No frame means broadcasting is off.
+- The tooltip follows the current track and the state of the broadcast.
+
+### Late-night shows
+
+- Schedule a recording for a time like **00:04** on the preceding evening's programme. If the previous item runs late, the show waits and plays in full.
+- While the programme is running, enter the time in **Build the day → Late-night show time** and select **Add late-night show**. Bronxamp appends the recording and displays its planned start.
+- Broadcasting stays enabled while the show waits to start and while it plays. It also resumes if Bronxamp restarts after midnight. Help covers both workflows in English and Serbian.
+- Google Calendar import offers slots after midnight with the preceding evening, including shows that cross midnight.
+- If midnight has just passed and the programme is still playing, you can still add a show for **00:00**. It goes right after the last item.
+
 ### Fitting songs before the hit of the day
 
+- Bronxamp now works with the lengths of all the songs in the folder, not just the last few. With two or three spare songs it calculates which to leave out, so the next slot is met within a second or two. The other songs keep their order.
 - A music block can use unplayed songs from its own folder when the next song is too long. Bronxamp also selects intro jingles that bring the hit closer to its scheduled start.
 - Shows set to **Play in full** keep their order. If the block runs short, Bronxamp keeps the scheduled item at its set time and shows a warning for manual fill.
 
@@ -87,8 +113,34 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 
 ## Srpski
 
+**+** novo · **−** ispravka
+
+**+** Ikonica kod sata ima okvir u boji veze.<br>
+**+** Kad pokreneš dan bez emitovanja, program pita da li da ga uključi.<br>
+**+** Windows obaveštenje stiže kad veza sa serverom pukne i kad se vrati.<br>
+**+** Noćna emisija može da se doda dok program traje.<br>
+**−** Uz ikonicu piše pesma koja sada svira i stanje emitovanja.<br>
+**−** Donja traka odbrojava do kraja segmenta i piše šta je sledeće po satnici.<br>
+**−** Blok se sastavlja po minutaži svih pesama iz foldera.<br>
+**−** Termini posle ponoći pripadaju šemi prethodne večeri.<br>
+**−** Spisak verzija obeležava novo znakom +, a ispravke znakom −.
+
+### Ikonica kod sata
+
+- Obojen okvir pokazuje vezu dok je prozor sakriven: zelen kad je program povezan, žut dok se povezuje, crven kad veza pukne i siv dok čeka muziku. Bez okvira je emitovanje isključeno.
+- Tekst ikonice prati pesmu koja svira i stanje emitovanja.
+
+### Noćne emisije
+
+- Snimak za termin poput **00:04** dodaj u programsku šemu prethodne večeri. Ako prethodna stavka potraje, emisija čeka i ide cela.
+- Dok program traje, upiši termin u **Sastavi dan → Vreme noćne emisije** i klikni **Dodaj noćnu emisiju**. Bronxamp dodaje snimak na kraj šeme i prikazuje planirani početak.
+- Emitovanje ostaje uključeno dok emisija čeka početak i dok se reprodukuje. Vraća se i ako se Bronxamp ponovo pokrene posle ponoći. Pomoć opisuje oba postupka na srpskom i engleskom.
+- Uvoz iz Google kalendara nudi termine posle ponoći uz prethodno veče, kao i emisije koje prelaze ponoć.
+- Ako je ponoć tek prošla, a program još svira, emisiju možeš da dodaš i za **00:00**. Ide odmah posle poslednje stavke.
+
 ### Slaganje pesama pred hit dana
 
+- Bronxamp sada računa sa minutažom svih pesama iz foldera, a ne samo poslednjih nekoliko. Uz dve ili tri pesme viška izračuna koje da izostavi, pa sledeći termin pogađa u sekundu ili dve. Redosled ostalih pesama ne menja.
 - Muzički blok može da uzme neiskorišćene pesme iz svog foldera ako je sledeća pesma preduga. Bronxamp bira i najavne džinglove tako da se početak hita bolje uklopi u satnicu.
 - Emisije označene kao **Pusti celo** zadržavaju redosled. Ako fali muzike, sledeća zakazana stavka čeka svoj termin, a upozorenje ostaje za ručnu dopunu.
 

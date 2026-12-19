@@ -223,7 +223,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         _ = Skener.SkenirajAsync();
         Dan.Osvezi();
         await Dan.NastaviAkoTreba();
-        Plejer.NastaviEmitovanje(Dan.DanTraje);
+        Plejer.NastaviEmitovanje(Dan.DatumPrograma);
     }
 
     public void OtvoriSastaviDan() => OtvoriDan(TabDana.Priprema);

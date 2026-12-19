@@ -132,31 +132,6 @@
         </Setter>
     </Style>
 
-    <Style x:Key="GlavnoDugme" TargetType="Button" BasedOn="{StaticResource OkruglaDugmad}">
-        <Setter Property="Width" Value="62" />
-        <Setter Property="Height" Value="62" />
-        <Setter Property="Background" Value="{StaticResource Krem}" />
-        <Setter Property="Foreground" Value="#17171D" />
-        <Setter Property="FontSize" Value="22" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Border x:Name="Krug" Background="{TemplateBinding Background}" CornerRadius="100">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Krug" Property="Background" Value="#FFFFFF" />
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Krug" Property="Opacity" Value="0.8" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
     <!-- Small action buttons that appear over a tile or row under the mouse -->
     <Style x:Key="DugmeAlat" TargetType="Button">
         <Setter Property="Width" Value="30" />

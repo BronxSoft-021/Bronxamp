@@ -113,7 +113,11 @@ public static class StreamTest
         }
     }
 
-    public static Task OporavakUPraznini()
+    public static Task OporavakUPraznini() => NaUiNiti(ProveriOporavak);
+
+    public static Task OporavakPoslePonoci() => NaUiNiti(ProveriNocniOporavak);
+
+    private static Task NaUiNiti(Func<Dispatcher, Task> provera)
     {
         var gotovo = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var nit = new Thread(() =>
@@ -123,7 +127,7 @@ public static class StreamTest
             {
                 try
                 {
-                    await ProveriOporavak(ui);
+                    await provera(ui);
                     gotovo.SetResult();
                 }
                 catch (Exception ex)
@@ -140,6 +144,70 @@ public static class StreamTest
         nit.SetApartmentState(ApartmentState.STA);
         nit.Start();
         return gotovo.Task.WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
+    /// <summary>Restarted at 00:05: last evening's programme goes on, and so does the cast turned on that evening.</summary>
+    private static async Task ProveriNocniOporavak(Dispatcher ui)
+    {
+        using var server = new LazniIcecast();
+        var ponoc = DateTime.Today;
+        var vece = ponoc.AddDays(-1);
+        OporavakEmitovanja Oporavak(DateTime datum) => new(datum, "proba", "127.0.0.1", server.Port, "/test.mp3", "source");
+        var podesavanja = new Podesavanja
+        {
+            ProfiliEmitovanja = [new("proba", "Proba", "127.0.0.1", server.Port,
+                "/test.mp3", Lozinka: Bronxamp.Sistem.Zastita.Sifruj("proba"))],
+            AktivniProfilId = "proba",
+            StreamOporavak = Oporavak(vece.AddDays(-1)),
+        };
+        var folder = NoviFolder();
+        var wav = ZvukTestovi.Wav(folder);
+        var emisija = ponoc.AddMinutes(10);
+        var sada = ponoc.AddMinutes(5);
+        new SlozenDan
+        {
+            Pocetak = ponoc.AddMinutes(-30), Kraj = emisija.AddMinutes(1), Pokrenut = true,
+            Stavke =
+            [
+                new() { Pocetak = ponoc.AddMinutes(-30), Fajl = new(wav, "", "Poslednja pesma", 5) },
+                new() { Pocetak = emisija, Fajl = new(wav, "", "Govorna", 60), Zadato = emisija, Vrsta = VrstaStavke.Emisija },
+            ]
+        }.Sacuvaj(Putanje.Dani);
+
+        using var baza = new Baza(Path.Combine(folder, "biblioteka.db"));
+        using var plejer = new PlejerVm(baza, new Omoti(Path.Combine(folder, "omoti")), podesavanja, ui, bezZvuka: true);
+        var dan = new DanStrana(plejer, podesavanja, ui) { Sada = () => sada };
+        plejer.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PlejerVm.Tekuca)) dan.NaTekucu(plejer.Tekuca);
+        };
+        try
+        {
+            await dan.NastaviAkoTreba();
+            Tvrdi(dan.Ceka && dan.DatumPrograma == vece, "noćni program nije nastavljen");
+            plejer.NastaviEmitovanje(dan.DatumPrograma);
+            Tvrdi(!plejer.EmitovanjeUToku, "vraćeno je emitovanje od pre dva dana");
+            podesavanja.StreamOporavak = Oporavak(vece);
+            plejer.NastaviEmitovanje(dan.DatumPrograma);
+            Tvrdi(plejer.EmitovanjeUToku, "emitovanje se nije vratilo posle ponoći");
+
+            sada = emisija;
+            var cekanje = Stopwatch.StartNew();
+            string povezan = Bronxamp.Prikaz.Rec.T("Povezan na server");
+            while (plejer.StatusEmitovanja != povezan && cekanje.Elapsed < TimeSpan.FromSeconds(8)) await Task.Delay(50);
+            Tvrdi(dan.Aktivan && plejer.Tekuca?.Naslov == "Govorna" && server.BrojIzvora > 0 && plejer.StatusEmitovanja == povezan,
+                "noćna emisija ne ide u etar posle ponovnog pokretanja");
+
+            // The last item plays and 00:00 has passed: the extra show still gets in, right after it.
+            sada = emisija.AddSeconds(5);
+            Tvrdi(await dan.DodajNocnuEmisijuUToku(wav, TimeSpan.Zero) is { } pocetak && pocetak >= emisija.AddSeconds(55),
+                "vanredna emisija nije dodata dok poslednja još svira");
+            plejer.Sledeca();
+            cekanje.Restart();
+            while (!dan.Stavke[^1].Tekuca && cekanje.Elapsed < TimeSpan.FromSeconds(5)) await Task.Delay(50);
+            Tvrdi(dan.Aktivan && dan.Stavke[^1].Tekuca && plejer.EmitovanjeUToku, "vanredna emisija nije krenula posle poslednje stavke");
+        }
+        finally { dan.Zaustavi(); }
     }
 
     private static async Task ProveriOporavak(Dispatcher ui)
@@ -177,7 +245,7 @@ public static class StreamTest
         var sada = pocetak.AddMinutes(5);
         var dan = new DanStrana(plejer, podesavanja, ui) { Sada = () => sada };
         await dan.NastaviAkoTreba();
-        plejer.NastaviEmitovanje(dan.DanTraje);
+        plejer.NastaviEmitovanje(dan.DatumPrograma);
         Tvrdi(dan.Ceka && !plejer.Svira && plejer.EmitovanjeUToku, "oporavak nije sačekao emisiju");
         Tvrdi(server.BrojIzvora == 0, "veza je otvorena pre emisije");
         Tvrdi(!plejer.TestirajEmitovanje(podesavanja.AktivniProfil!).Uspelo && plejer.EmitovanjeUToku, "test veze je promenio stanje emitovanja");
@@ -537,6 +605,40 @@ public static class StreamTest
 
         await Task.Delay(2500);   // nadzor više ne sme da vrati vezu na server
         Tvrdi(stream.Stanje == StreamStanje.Iskljucen, $"posle ponoći se ipak vraća na server: {stream.Stanje}");
+    }
+
+    public static async Task EmisijaPoslePonoci()
+    {
+        var ponoc = DateTime.Now.Date.AddDays(1);
+        long sat = ponoc.AddMinutes(-1).Ticks;
+        var wav = ZvukTestovi.Wav(NoviFolder());
+        using var zvuk = new ZvukPlejer();
+        using var server = new LazniIcecast();
+        using var stream = new StreamEmisija(zvuk) { Sada = () => new DateTime(Interlocked.Read(ref sat)) };
+        stream.PostaviKrajNocnogPrograma(ponoc.AddMinutes(34));
+        Tvrdi(zvuk.Pokreni(0), "BASS nije pokrenut");
+        Tvrdi(stream.Povezi("127.0.0.1", server.Port, "/test.mp3", "source", "lozinka", 128, "Bronxamp test"),
+            $"nije se povezao: {stream.Poruka}");
+
+        Interlocked.Exchange(ref sat, ponoc.AddMinutes(3).Ticks);
+        await Task.Delay(2800);
+        Tvrdi(stream.Zeljeno && stream.CekaZvuk && !stream.Ponoc, "u ponoć je odustao dok još čeka emisiju");
+
+        Interlocked.Exchange(ref sat, ponoc.AddMinutes(4).Ticks);
+        Tvrdi(await zvuk.PustiAsync(new ZvukStavka(wav)), "snimak nije pokrenut");
+        var cekanje = Stopwatch.StartNew();
+        while (stream.Stanje != StreamStanje.NaEtru && cekanje.Elapsed < TimeSpan.FromSeconds(15))
+            await Task.Delay(200);
+        Tvrdi(stream.Stanje == StreamStanje.NaEtru, $"nije emitovao nakon ponoći: {stream.Poruka}");
+
+        Interlocked.Exchange(ref sat, ponoc.AddMinutes(34).Ticks);
+        await Task.Delay(2800);
+        Tvrdi(stream.Zeljeno && stream.Stanje == StreamStanje.NaEtru, "odsekao je emisiju koja još svira");
+        zvuk.Zaustavi();
+        cekanje.Restart();
+        while (stream.Poruka != StreamEmisija.PorukaKrajPrograma && cekanje.Elapsed < TimeSpan.FromSeconds(15))
+            await Task.Delay(200);
+        Tvrdi(!stream.Zeljeno && stream.Ponoc && stream.Poruka == StreamEmisija.PorukaKrajPrograma, "emitovanje nije završeno posle emisije");
     }
 
     /// <summary>Icecast koji prihvati izvor i odgovori 200; zvuk čita i baca, ništa ne pušta.</summary>

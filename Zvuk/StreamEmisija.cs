@@ -1,4 +1,3 @@
-using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Runtime.InteropServices;
@@ -90,9 +89,24 @@ public sealed class StreamEmisija : IDisposable
 
     /// <summary>What the status row and the tooltip say after midnight turned the cast off.</summary>
     public const string PorukaPonoc = "Prekinuto u ponoć: dan je gotov, a na serveru nastavlja njegov Auto DJ.";
+    public const string PorukaKrajPrograma = "Program je završen. Na serveru nastavlja Auto DJ.";
 
     /// <summary>True when midnight stopped the cast; it stays so until the user turns it on again.</summary>
     public bool Ponoc { get; private set; }
+
+    private long _krajNocnogPrograma;
+
+    public void PostaviKrajNocnogPrograma(DateTime? kraj) =>
+        Interlocked.Exchange(ref _krajNocnogPrograma, kraj?.Ticks ?? 0);
+
+    public void ZavrsiNocniProgram()
+    {
+        lock (_katanac)
+        {
+            if (Interlocked.Read(ref _krajNocnogPrograma) != 0)
+                PostaviKrajNocnogPrograma(Zeljeno ? Sada() : null);
+        }
+    }
 
     /// <summary>Clock for the midnight check; tests move it forward instead of waiting for the night.</summary>
     public Func<DateTime> Sada { get; set; } = () => DateTime.Now;
@@ -336,18 +350,20 @@ public sealed class StreamEmisija : IDisposable
     /// Midnight: sending stops by itself and the server's Auto DJ takes over, without the user's click.
     /// It stays off until it is turned on again (the next day starts with „Pokreni dan“).
     /// </summary>
-    private void IskljuciUPonoc()
+    private void IskljuciNaKrajuPrograma(bool nocniProgram)
     {
+        string poruka = nocniProgram ? PorukaKrajPrograma : PorukaPonoc;
         PrekiniEnkoder();
         Zeljeno = false;
         CekaZvuk = false;
         _ukljucenoU = default;
         Ponoc = true;
+        if (nocniProgram) PostaviKrajNocnogPrograma(null);
         Interlocked.Exchange(ref _prekidOdUtcTicks, 0);
         _nadzornik.Change(Timeout.Infinite, Timeout.Infinite);
         if (Adresa.Length > 0)
-            Dnevnik.Upisi($"Emitovanje {Adresa}: prekinuto u ponoć, na serveru nastavlja Auto DJ");
-        Postavi(StreamStanje.Iskljucen, PorukaPonoc);
+            Dnevnik.Upisi($"Emitovanje {Adresa}: {poruka}");
+        Postavi(StreamStanje.Iskljucen, poruka);
     }
 
     /// <summary>Starts the encoder and the cast. Called while holding the lock.</summary>
@@ -409,9 +425,12 @@ public sealed class StreamEmisija : IDisposable
         {
             // Midnight: the day is over, so the cast turns itself off and the server's Auto DJ takes the mount.
             // The last songs of the day may run a little past midnight, so a song that is playing is not cut.
-            if (Zeljeno && ProslaPonoc(_ukljucenoU, Sada()) && _zvuk.Stanje != ZvukStanje.Svira)
+            long nocniKraj = Interlocked.Read(ref _krajNocnogPrograma);
+            var sada = Sada();
+            if (Zeljeno && (nocniKraj == 0 ? ProslaPonoc(_ukljucenoU, sada) : sada.Ticks >= nocniKraj)
+                && _zvuk.Stanje != ZvukStanje.Svira)
             {
-                IskljuciUPonoc();
+                IskljuciNaKrajuPrograma(nocniKraj != 0);
                 return;
             }
 
