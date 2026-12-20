@@ -47,6 +47,7 @@ public partial class PodesavanjaProzor : Window
         PutanjaJinglova.Text = p.FolderJinglovi;
         Prelaz.Value = p.Prelaz;
         PrelazUAlbumima.IsChecked = p.PrelazUAlbumima;
+        PrelazUDanu.IsChecked = p.PrelazUDanu;
         LimiterPolje.IsChecked = p.Limiter;
         NormalizujPolje.IsChecked = p.Normalizuj;
         CiljLufs.Text = p.CiljLufs.ToString(CultureInfo.InvariantCulture);
@@ -284,7 +285,7 @@ public partial class PodesavanjaProzor : Window
     private void NaSkeniraj(object sender, RoutedEventArgs e) => _ = _vm.Skener.SkenirajAsync();
 
     /// <summary>
-    /// Measures the whole library again, with a counter. It takes a while on a big library, so the window
+    /// Measures the whole library and the jingles again, with a counter. It takes a while on a big library, so the window
     /// stays open and the button is off until the job is done.
     /// </summary>
     private async void NaIzmeri(object sender, RoutedEventArgs e)
@@ -292,7 +293,10 @@ public partial class PodesavanjaProzor : Window
         DugmeIzmeri.IsEnabled = false;
         try
         {
-            await _vm.Skener.IzmeriAsync(sve: true);
+            int izmereno = await _vm.Skener.IzmeriAsync(sve: true);
+            izmereno += await _vm.Skener.IzmeriFajloveAsync(_vm.Dan.FajloviZaMerenje(), sve: true);
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+            MerenjeTekst.Text = Rec.T("Izmereno: {0:N0}.", izmereno);
         }
         catch (Exception ex)
         {
@@ -455,6 +459,7 @@ public partial class PodesavanjaProzor : Window
         p.Prelaz = Math.Clamp(Prelaz.Value, 0, 12);
         _pregledZvuka?.Upisi(p);
         p.PrelazUAlbumima = PrelazUAlbumima.IsChecked == true;
+        p.PrelazUDanu = PrelazUDanu.IsChecked == true;
         if (int.TryParse(Nedelja.Text, out int nedelja) && nedelja is >= 1 and <= 520) p.UpozorenjeNedelja = nedelja;
 
         p.Slusalice = Slusalice.SelectedIndex > 0 ? Slusalice.SelectedItem as string : null;
@@ -480,6 +485,7 @@ public partial class PodesavanjaProzor : Window
         p.AktivniProfilId = kanal.Id;
         bool vezaPromenjena = bio == null || bio != (kanal with { Naziv = bio.Naziv, AdresaSlusaoca = bio.AdresaSlusaoca });
         _vm.Plejer.PosleIzmenePodesavanja(vezaPromenjena);
+        _vm.IzmeriFajloveDana();
         OsveziSpisakKanala();
     }
 

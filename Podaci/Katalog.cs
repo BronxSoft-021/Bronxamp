@@ -1,4 +1,9 @@
+using System.Collections.Concurrent;
+
 namespace Bronxamp.Podaci;
+
+/// <summary>Measured loudness of a file outside the library, valid while its size and time stay the same.</summary>
+public sealed record GlasnocaFajla(long Velicina, long Izmenjeno, double JacinaDb, double VrhDb);
 
 /// <summary>The whole library in memory. Search over 60,000 songs takes milliseconds this way.</summary>
 public sealed class Katalog
@@ -15,7 +20,29 @@ public sealed class Katalog
     private volatile IReadOnlyDictionary<string, Pesma> _pesmePoPutanji = new Dictionary<string, Pesma>(StringComparer.OrdinalIgnoreCase);
     private volatile IReadOnlyList<Pesma> _spisakPesama = [];
 
-    public Katalog(Baza baza) => _baza = baza;
+    private readonly Lazy<ConcurrentDictionary<string, GlasnocaFajla>> _glasnoceFajlova;
+
+    public Katalog(Baza baza)
+    {
+        _baza = baza;
+        _glasnoceFajlova = new(() => new(
+            baza.GlasnoceFajlova().Select(g => KeyValuePair.Create(g.Putanja, g.Glasnoca)), StringComparer.OrdinalIgnoreCase));
+    }
+
+    public GlasnocaFajla? GlasnocaFajla(string putanja) => _glasnoceFajlova.Value.GetValueOrDefault(putanja);
+
+    public void UpisiGlasnocuFajla(string putanja, GlasnocaFajla g)
+    {
+        _baza.UpisiGlasnocuFajla(putanja, g);
+        _glasnoceFajlova.Value[putanja] = g;
+    }
+
+    /// <summary>What was measured for a file: the library's value first, then the one kept for files outside it.</summary>
+    public (double? JacinaDb, double? VrhDb) Glasnoca(string putanja)
+    {
+        if (NadjiPesmu(putanja) is { JacinaDb: not null } p) return (p.JacinaDb, p.VrhDb);
+        return GlasnocaFajla(putanja) is { } g ? (g.JacinaDb, g.VrhDb) : (null, null);
+    }
 
     public IReadOnlyList<Album> Albumi => _albumi;
     public IReadOnlyList<Pesma> Pesme => _spisakPesama;

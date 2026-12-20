@@ -107,18 +107,19 @@ public static class DanTestovi
         var pocetak = Dan.AddHours(13);
         var termin = Dan.AddHours(15);
         var hit = new FajlDana(@"X:\hit.mp3", "", "Hit", 240);
+        foreach (double prelaz in new[] { 0, 6.5 })
         for (int seme = 1; seme <= 25; seme++)
         {
             // Songs and jingles that last two hours, and then two or three songs more.
             var pesme = Fajlovi("Pesma", 60, 170, 420, seme);
             int dovoljno = 1;
-            while (pesme.Take(dovoljno).Sum(p => p.Trajanje) + dovoljno / 3 * 20 < 7185) dovoljno++;
+            while (pesme.Take(dovoljno).Sum(p => p.Trajanje - prelaz * 2 / 3) + dovoljno / 3 * 20 < 7185) dovoljno++;
             pesme = pesme.Take(dovoljno + 1 + seme % 2).ToList();
             var dan = SlaganjeDana.Slozi(new UlazDana
             {
                 Pocetak = pocetak, Kraj = termin.AddMinutes(5), HitDana = hit, TerminiHita = [termin],
                 Jinglovi = Fajlovi("Jingl", 40, 8, 30, 100 + seme), JingloviHita = Fajlovi("JinglHit", 3, 6, 12, 1),
-                Plejliste = [("Blok", pesme)],
+                Plejliste = [("Blok", pesme)], Prelaz = prelaz,
             }, seme);
 
             int indeksHita = dan.Stavke.FindIndex(s => s.Zadato == termin.AddSeconds(-15));
@@ -303,9 +304,21 @@ public static class DanTestovi
         return Task.CompletedTask;
     }
 
+    /// <summary>Only a song into a song overlaps, by exactly the crossfade; anything else starts when the one before ends.</summary>
+    private static void ProveriPreklope(List<StavkaDana> s, double prelaz)
+    {
+        for (int i = 1; i < s.Count; i++)
+        {
+            double preklop = (s[i - 1].Pocetak.AddSeconds(s[i - 1].Fajl.Trajanje) - s[i].Pocetak).TotalSeconds;
+            bool pesme = s[i - 1].Vrsta == VrstaStavke.Pesma && s[i].Vrsta == VrstaStavke.Pesma && s[i].Zadato == null;
+            Tvrdi(pesme ? Math.Abs(preklop - prelaz) < 0.01 : preklop < 0.01,
+                $"{s[i - 1].Vrsta} → {s[i].Vrsta} u {s[i].Pocetak:HH:mm:ss}: preklop {preklop:0.0} s");
+        }
+    }
+
     public static Task CeoDan()
     {
-        foreach (double prelaz in new[] { 0.0, 3.0 })
+        foreach (double prelaz in new[] { 0.0, 3.0, 6.5, 12.0 })
         {
             var dan = SlaganjeDana.Slozi(Ulaz(prelaz: prelaz), 7);
             var s = dan.Stavke;
@@ -322,6 +335,9 @@ public static class DanTestovi
             Console.WriteLine($"      prelaz {prelaz}: {s.Count} stavki, najveće odstupanje {najgore:0.0} s, kraj {s[^1].Pocetak.AddSeconds(s[^1].Fajl.Trajanje):HH:mm:ss}, ostalo {dan.Neiskorisceno}, problemi {dan.Problemi.Count}");
 
             Tvrdi(najgore <= 5, $"hit kasni {najgore:0.0} s");
+            ProveriPreklope(s, prelaz);
+            Tvrdi(prelaz == 0 || s.Zip(s.Skip(1)).Count(p => p.Second.Pocetak < p.First.Pocetak.AddSeconds(p.First.Fajl.Trajanje - prelaz + 0.01)) > 50,
+                "pesme se ne preklapaju");
 
             for (int i = 0; i < zadate.Count; i++)
             {
@@ -367,6 +383,7 @@ public static class DanTestovi
         var ulaz = Ulaz(pesama: 0, emisije: [dugi, preveliki, fajl, kraj], prelaz: 3);
         var dan = SlaganjeDana.Slozi(ulaz, 7);
         var s = dan.Stavke;
+        ProveriPreklope(s, 3);
         foreach (var p in dan.Problemi) Console.WriteLine("      " + p);
 
         Tvrdi(s.Count(x => x.Vrsta == VrstaStavke.Emisija) == 1, "samo gotov fajl je netaknuta emisija");
@@ -497,7 +514,7 @@ public static class DanTestovi
                 var izbaci = TokDana.ZaPreskakanje(s, i, kraj, 3, 5);
                 foreach (int k in izbaci) s.RemoveAt(k);
                 preskoceno += izbaci.Count;
-                sat = i + 1 < s.Count ? kraj.AddSeconds(-TokDana.Preklop(s[i].Fajl.Trajanje, s[i + 1].Fajl.Trajanje, 3)) : kraj;
+                sat = i + 1 < s.Count ? kraj.AddSeconds(-TokDana.Preklop(s[i], s[i + 1], 3)) : kraj;
             }
 
             Console.WriteLine($"      seme {seme}, smetnje {smetnje}: najveće odstupanje {najgore:0} s, preskočeno {preskoceno}");
@@ -520,8 +537,10 @@ public static class DanTestovi
 
         var folder = Path.Combine(Radni, "dani");
         dan.Pokrenut = true;
+        dan.Prelaz = 6.5;
         dan.Sacuvaj(folder);
         var ucitan = SlozenDan.Ucitaj(folder, Dan);
+        Tvrdi(ucitan?.Prelaz == 6.5, "prelaz nije sačuvan uz dan");
         Tvrdi(ucitan is { Pokrenut: true } && ucitan.Stavke.Count == s.Count && ucitan.Stavke[40].Pocetak == cilj.Pocetak, "dan nije sačuvan kako treba");
         return Task.CompletedTask;
     }

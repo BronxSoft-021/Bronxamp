@@ -18,6 +18,7 @@ public sealed class Podesavanja
 
     public double Prelaz { get; set; } = 3;
     public bool PrelazUAlbumima { get; set; }
+    public bool PrelazUDanu { get; set; }
     public int UpozorenjeNedelja { get; set; } = 8;
 
     /// <summary>Stored by name: Windows renumbers devices when one is plugged in or out.</summary>

@@ -268,7 +268,7 @@ public sealed class Rec : INotifyPropertyChanged
         ["Prebacivanje na „{0}“ nije uspelo. Aktivni izlaz: {1}."] = "Could not switch to “{0}”. Active output: {1}.",
         ["Glavni mikser šalje isti obrađeni zvuk na izabrani izlaz i na strim."] = "The main mixer sends the same processed audio to the selected output and the stream.",
         ["Vrhovi iznad −1,5 dB se prigušuju. Ne menja dužinu pesme. Primenjuje se odmah."] = "Peaks above −1.5 dB are reduced immediately. Track length stays the same.",
-        ["Normalizacija odmah utiče na pesme kojima je izmerena glasnoća."] = "Normalization takes effect immediately on tracks with measured loudness.",
+        ["Važi za pesme i jinglove kojima je izmerena glasnoća. Primenjuje se odmah."] = "Applies to songs and jingles with measured loudness. Takes effect at once.",
         ["Sačuvano"] = "Saved",
         ["Emitovanje"] = "Broadcasting",
         ["EMISIJE"] = "SHOWS",
@@ -552,6 +552,8 @@ public sealed class Rec : INotifyPropertyChanged
             = "Warn if a song was played in the same show in the last",
         ["Prelaz i kad svira album (inače album ide bez prekida i bez prelaza)"]
             = "Crossfade even inside an album (otherwise an album plays gapless, without crossfade)",
+        ["Prelaz i dok svira dan: samo iz pesme u pesmu, važi od sledećeg slaganja dana"]
+            = "Crossfade while the day plays too: song to song only, once the day is rebuilt",
         ["Kanali za emitovanje"] = "Broadcast channels",
         ["Kanal za emitovanje"] = "Broadcast channel",
         ["Naziv kanala"] = "Channel name",
@@ -697,7 +699,7 @@ public sealed class Rec : INotifyPropertyChanged
         ["Cilj"] = "Target",
         ["LUFS (za strim −14)"] = "LUFS (−14 for a stream)",
         ["Prag"] = "Threshold",
-        ["Izmeri biblioteku"] = "Measure the library",
+        ["Izmeri pesme i jinglove"] = "Measure songs and jingles",
         ["Merenje… {0:N0} / {1:N0}"] = "Measuring… {0:N0} / {1:N0}",
         ["Izmereno: {0:N0}."] = "Measured: {0:N0}.",
         ["Sve pesme imaju izmerenu glasnoću."] = "Every song already has its loudness measured.",

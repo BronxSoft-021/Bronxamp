@@ -20,6 +20,9 @@ public static class Glasnoca
     /// <summary>Quieter than this is silence, and treating it as a number keeps the gain finite.</summary>
     public const double Najtisa = -60;
 
+    /// <summary>A stretch of a jingle below this does not count towards its loudness, in dBFS.</summary>
+    private const double PragTisine = -50;
+
     public const double Najglasnija = 0;
     public const double NajvecePojacanje = 20;
 
@@ -36,9 +39,10 @@ public static class Glasnoca
 
     /// <summary>
     /// Decodes the whole file and measures it: RMS as approximate LUFS (for a sine the two agree) and the
-    /// highest sample. Null when the file will not open.
+    /// highest sample. Null when the file will not open. <paramref name="bezTisine"/> leaves silent stretches out:
+    /// in a jingle a few seconds long, a pause at the end would make the whole thing look quieter than it is.
     /// </summary>
-    public static (double JacinaDb, double VrhDb)? Izmeri(string putanja, CancellationToken token = default)
+    public static (double JacinaDb, double VrhDb)? Izmeri(string putanja, CancellationToken token = default, bool bezTisine = false)
     {
         // A pool thread may remember a device that no longer exists.
         Bass.CurrentDevice = Uredjaj;
@@ -54,7 +58,7 @@ public static class Glasnoca
 
         try
         {
-            var bafer = new float[16384 * 2];
+            var bafer = new float[bezTisine ? 4096 * 2 : 16384 * 2];
             double zbir = 0, vrh = 0;
             long sempala = 0;
             while (true)
@@ -63,13 +67,16 @@ public static class Glasnoca
                 int procitano = Bass.ChannelGetData(ruckica, bafer, bafer.Length * 4 | (int)DataFlags.Float);
                 if (procitano <= 0) break;
                 int koliko = procitano / 4;
+                double deo = 0;
                 for (int i = 0; i < koliko; i++)
                 {
                     double v = bafer[i];
-                    zbir += v * v;
+                    deo += v * v;
                     double apsolutno = Math.Abs(v);
                     if (apsolutno > vrh) vrh = apsolutno;
                 }
+                if (bezTisine && UDb(Math.Sqrt(deo / koliko)) < PragTisine) continue;
+                zbir += deo;
                 sempala += koliko;
             }
             if (sempala == 0) return null;

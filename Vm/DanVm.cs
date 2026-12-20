@@ -472,6 +472,8 @@ public sealed partial class DanStrana : Strana
     public DanStrana(PlejerVm plejer, Podesavanja podesavanja, Dispatcher ui)
     {
         _plejer = plejer;
+        _plejer.PrelazDana = (pesma, sledeca) => _dan != null && _uRedu.TryGetValue(pesma, out var a) && _uRedu.TryGetValue(sledeca, out var b)
+            ? TokDana.Preklop(a, b, _dan.Prelaz) : 0;
         _podesavanja = podesavanja;
         _plejer.StatusPrograma = StatusPrograma;
         Naslov = Rec.T("Sastavi dan");
@@ -500,6 +502,18 @@ public sealed partial class DanStrana : Strana
             _ = Slozi();
         };
     }
+
+    /// <summary>The jingles or the day changed, so there may be files whose loudness was never measured.</summary>
+    public event Action? FajloviPromenjeni;
+
+    /// <summary>
+    /// The jingles, and the songs and jingles of the day on screen. Shows and news are left out: they keep the
+    /// loudness they were recorded with.
+    /// </summary>
+    public List<string> FajloviZaMerenje() =>
+        Jinglovi.Where(j => j.Vrsta != VrstaJingla.NeKoristi).Select(j => j.Putanja)
+            .Concat(_dan?.Stavke.Where(s => s.Vrsta is not (VrstaStavke.Emisija or VrstaStavke.Vesti)).Select(s => s.Fajl.Putanja) ?? [])
+            .ToList();
 
     /// <summary>Something the people changed: build the day again, once things settle.</summary>
     private void Izmenjeno()
@@ -754,6 +768,7 @@ public sealed partial class DanStrana : Strana
         if (novih > 0) _podesavanja.Sacuvaj();
         var poVrsti = Jinglovi.GroupBy(j => j.Vrsta).ToDictionary(g => g.Key, g => g.Count());
         OpisJinglova = string.Join(" · ", VrsteJinglova.Where(poVrsti.ContainsKey).Select(v => Rec.T("{0}: {1}", Rec.T(NazivVrste(v)), poVrsti[v])));
+        FajloviPromenjeni?.Invoke();
         if (novih > 0 && novih < Jinglovi.Count) Poruka?.Invoke(Rec.T("Novih jinglova: {0}. Proveri njihove oznake u delu Jinglovi.", novih));
     }
 
@@ -1023,6 +1038,7 @@ public sealed partial class DanStrana : Strana
                     Jinglovi = Jingle(VrstaJingla.Opsti),
                     Plejliste = plejliste.Select(f => (Path.GetFileName(f), (IReadOnlyList<FajlDana>)Fajlovi(IzvorDana.Fajlovi(f)))).ToList(),
                     Emisije = izabrani,
+                    Prelaz = _podesavanja.PrelazUDanu ? _podesavanja.Prelaz : 0,
                     Tolerancija = _podesavanja.Tolerancija,
                 };
             });
@@ -1078,12 +1094,11 @@ public sealed partial class DanStrana : Strana
             return;
         }
 
-        // Older plans may contain crossfades or scheduled items that were pulled forward.
-        if (dan.Prelaz != 0 || dan.Stavke.Any(s => s.Zadato is { } termin && s.Pocetak < termin))
-        {
-            dan.Prelaz = 0;
+        // Older plans may contain overlapping jingles or scheduled items that were pulled forward.
+        if (dan.Stavke.Any(s => s.Zadato is { } termin && s.Pocetak < termin)
+            || dan.Stavke.Zip(dan.Stavke.Skip(1)).Any(p => p.Second.Pocetak.AddSeconds(0.5)
+                < p.First.Pocetak.AddSeconds(p.First.Fajl.Trajanje - TokDana.Preklop(p.First, p.Second, dan.Prelaz))))
             PreracunajOdPocetka(dan);
-        }
         foreach (var s in dan.Stavke) Stavke.Add(new DanRed(s));
         OsveziProbleme();
         OsveziRedove();
@@ -1091,6 +1106,7 @@ public sealed partial class DanStrana : Strana
         OsveziBlokove();
         OnPropertyChanged(nameof(PrikaziOstatak));
         Stanje = Problemi.Count == 0 ? Rec.T("Dan je složen. Pogledaj listu i pokreni ga.") : Rec.T("Dan je složen, ali proveri upozorenja.");
+        FajloviPromenjeni?.Invoke();
     }
 
     private void OsveziRedove()
@@ -1516,6 +1532,7 @@ public sealed partial class DanStrana : Strana
         OsveziProbleme();
         OsveziOstatak();
         OsveziBlokove();
+        FajloviPromenjeni?.Invoke();
     }
 
     private static void PreracunajOdPocetka(SlozenDan dan)
@@ -1547,7 +1564,7 @@ public sealed partial class DanStrana : Strana
 
             int pesama = deo.Count(x => x.Vrsta == VrstaStavke.Pesma);
             int jinglova = deo.Count(x => x.Vrsta == VrstaStavke.Jingl);
-            double trajanje = deo.Sum(x => x.Fajl.Trajanje);
+            double trajanje = deo.Sum(x => x.Fajl.Trajanje) - deo.Zip(deo.Skip(1), (a, b) => TokDana.Preklop(a, b, _dan.Prelaz)).Sum();
             string opis = d.Vrsta switch
             {
                 VrstaDela.Hit or VrstaDela.Pocetak when pesama == 0 => $"{Math.Max(1, (int)Math.Round(trajanje / 60))} min",

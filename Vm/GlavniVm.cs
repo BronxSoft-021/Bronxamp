@@ -124,6 +124,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         Dan = new DanStrana(Plejer, Podesavanja, ui);
         Izabrana = new IzabranaPesma(Omoti, ui);
         Dan.Poruka += PrikaziPoruku;
+        Dan.FajloviPromenjeni += IzmeriFajloveDana;
         Dan.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(DanStrana.NaDanu))
@@ -190,6 +191,12 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
 
         // The menu holds plain strings, so they are set again when the language changes.
         Bronxamp.Prikaz.Rec.Promenjen += () => _ui.BeginInvoke(OsveziJezik);
+    }
+
+    /// <summary>With normalization on, jingles and the day's own files get their loudness by themselves.</summary>
+    public void IzmeriFajloveDana()
+    {
+        if (Podesavanja.Normalizuj) _ = Skener.IzmeriFajloveAsync(Dan.FajloviZaMerenje());
     }
 
     /// <summary>Removes them once, and only if nothing was ever put in them or played from them.</summary>

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace Bronxamp.Podaci;
@@ -85,6 +86,9 @@ public sealed class SlozenDan
 {
     public DateTime Pocetak { get; set; }
     public DateTime Kraj { get; set; }
+
+    /// <summary>Crossfade between two songs of this day. Under a new name in the file: old days overlapped the jingles too.</summary>
+    [JsonPropertyName("PrelazPesama")]
     public double Prelaz { get; set; }
     public double Tolerancija { get; set; } = 5;
     public List<StavkaDana> Stavke { get; set; } = [];
@@ -393,9 +397,9 @@ public sealed class SlaganjeDana
         if (vrsta is VrstaStavke.Jingl or VrstaStavke.JinglHit or VrstaStavke.JinglEmisije or VrstaStavke.Spica
             && !_emitovaniJinglovi.Add(fajl.Putanja)) return;
         if (_stavke.Count > 0
-            && _kraj <= _stavke[^1].Pocetak.AddSeconds(_stavke[^1].Fajl.Trajanje)
-            && !TokDana.BezPreklopa(_stavke[^1].Vrsta, vrsta))
-            _kraj = _kraj.AddSeconds(-TokDana.Preklop(_stavke[^1].Fajl.Trajanje, fajl.Trajanje, _u.Prelaz));
+            && (zadato ?? _zadatoSledece) == null
+            && _kraj <= _stavke[^1].Pocetak.AddSeconds(_stavke[^1].Fajl.Trajanje))
+            _kraj = _kraj.AddSeconds(-TokDana.Preklop(_stavke[^1].Vrsta, _stavke[^1].Fajl, vrsta, fajl, _u.Prelaz));
         if ((zadato ?? _zadatoSledece) is { } termin && _kraj < termin) _kraj = termin;
         string? blok = null;
         if (vrsta == VrstaStavke.Pesma)
@@ -460,8 +464,6 @@ public sealed class SlaganjeDana
                        from najava in _jingloviHita
                        where !string.Equals(uvod.Putanja, najava.Putanja, StringComparison.OrdinalIgnoreCase)
                        let trajanje = uvod.Trajanje + najava.Trajanje
-                           - TokDana.Preklop(uvod.Trajanje, najava.Trajanje, _u.Prelaz)
-                           - TokDana.Preklop(najava.Trajanje, _u.HitDana!.Trajanje, _u.Prelaz)
                        orderby Math.Abs((Max(_kraj, termin) - termin).TotalSeconds + trajanje - _u.PreHita)
                        select (uvod, najava)).FirstOrDefault();
             if (par.uvod != null)
@@ -634,7 +636,8 @@ public sealed class SlaganjeDana
     /// </summary>
     private void UklopiFolder(IEnumerable<FajlDana> kandidati, double ostalo, double prekoracenje)
     {
-        double Bez(FajlDana f) => f.Trajanje - TokDana.Preklop(f.Trajanje, f.Trajanje, _u.Prelaz);
+        // Every song counts as if it overlapped the one before it; those after a jingle do not, see "prostor".
+        double Bez(FajlDana f) => f.Trajanje - TokDana.Preklop(VrstaStavke.Pesma, f, VrstaStavke.Pesma, f, _u.Prelaz);
 
         int budzet = (int)Math.Ceiling(ostalo + prekoracenje);
         double ukupno = 0;
@@ -691,7 +694,8 @@ public sealed class SlaganjeDana
                 a.Od + 1 >= PesamaNaJingl ? (a.Broj + 1, 0) : (a.Broj, a.Od + 1)).Broj;
             int brojJinglova = Math.Min(mesta, jinglovi.Length);
             double zaJinglove = jinglovi.Take(brojJinglova).Sum(j => j.Trajanje);
-            double prostor = ostalo - zaJinglove;
+            int bezPrelaza = brojJinglova + (NastavljaPesmu ? 0 : 1);
+            double prostor = ostalo - zaJinglove - bezPrelaza * _u.Prelaz;
 
             // Near the right total, all of them; otherwise the fullest ones, so a shortage is as small as it can be.
             int probano = 0;
@@ -756,21 +760,18 @@ public sealed class SlaganjeDana
         return red;
     }
 
+    /// <summary>The next item follows a song directly, so a song there would overlap it.</summary>
+    private bool NastavljaPesmu => _zadatoSledece == null && _stavke.LastOrDefault() is { Vrsta: VrstaStavke.Pesma } prethodna
+        && _kraj <= prethodna.Pocetak.AddSeconds(prethodna.Fajl.Trajanje);
+
     private double TrajanjeReda(List<(VrstaStavke Vrsta, FajlDana Fajl)> red)
     {
         double trajanje = 0;
-        var prethodna = _stavke.LastOrDefault();
-        double prethodnoTrajanje = prethodna?.Fajl.Trajanje ?? 0;
-        var prethodnaVrsta = prethodna?.Vrsta ?? VrstaStavke.Pesma;
-        bool posleRupe = prethodna != null && _kraj > prethodna.Pocetak.AddSeconds(prethodnoTrajanje);
+        (VrstaStavke Vrsta, FajlDana Fajl)? prethodna = NastavljaPesmu ? (VrstaStavke.Pesma, _stavke[^1].Fajl) : null;
         foreach (var (vrsta, fajl) in red)
         {
-            double preklop = posleRupe || TokDana.BezPreklopa(prethodnaVrsta, vrsta) ? 0
-                : TokDana.Preklop(prethodnoTrajanje, fajl.Trajanje, _u.Prelaz);
-            posleRupe = false;
-            trajanje += fajl.Trajanje - preklop;
-            prethodnoTrajanje = fajl.Trajanje;
-            prethodnaVrsta = vrsta;
+            trajanje += fajl.Trajanje - (prethodna is { } p ? TokDana.Preklop(p.Vrsta, p.Fajl, vrsta, fajl, _u.Prelaz) : 0);
+            prethodna = (vrsta, fajl);
         }
         return trajanje;
     }
@@ -836,11 +837,17 @@ public static class TokDana
     /// <summary>How much late a show or block can run before its time is flagged in the schedule.</summary>
     public const double PragOdstupanjaEmisije = 180;
 
-    /// <summary>The same overlap the sound engine uses; see <see cref="KrajEmisije"/>.</summary>
-    public static bool BezPreklopa(VrstaStavke prethodna, VrstaStavke sledeca) =>
-        prethodna is VrstaStavke.Emisija or VrstaStavke.Vesti || sledeca is VrstaStavke.Emisija or VrstaStavke.Vesti;
+    /// <summary>
+    /// How long two items overlap: only a song into a song, so no jingle, hit, news or show loses its first or last
+    /// words. Shortened like in the sound engine; see <see cref="KrajEmisije"/>.
+    /// </summary>
+    public static double Preklop(VrstaStavke vrsta, FajlDana fajl, VrstaStavke vrstaSledece, FajlDana sledeci, double prelaz) =>
+        vrsta == VrstaStavke.Pesma && vrstaSledece == VrstaStavke.Pesma
+            ? Math.Min(prelaz, Math.Min(fajl.Trajanje, sledeci.Trajanje) / 2) : 0;
 
-    public static double Preklop(double prethodna, double sledeca, double prelaz) => Math.Min(prelaz, Math.Min(prethodna, sledeca) / 2);
+    /// <summary>An item with a set time starts clean, right on that time.</summary>
+    public static double Preklop(StavkaDana prethodna, StavkaDana sledeca, double prelaz) =>
+        sledeca.Zadato != null ? 0 : Preklop(prethodna.Vrsta, prethodna.Fajl, sledeca.Vrsta, sledeca.Fajl, prelaz);
 
     /// <summary>Start times from one item on, given when that item really started.</summary>
     public static void Preracunaj(IList<StavkaDana> stavke, int od, DateTime pocetak, double prelaz)
@@ -848,7 +855,7 @@ public static class TokDana
         var t = pocetak;
         for (int i = od; i < stavke.Count; i++)
         {
-            if (i > od && !BezPreklopa(stavke[i - 1].Vrsta, stavke[i].Vrsta)) t = t.AddSeconds(-Preklop(stavke[i - 1].Fajl.Trajanje, stavke[i].Fajl.Trajanje, prelaz));
+            if (i > od) t = t.AddSeconds(-Preklop(stavke[i - 1], stavke[i], prelaz));
 
             // Songs ran out before this time: the plan keeps the hole, so it can be seen and filled.
             if (i > od && stavke[i].Zadato is { } z && z > t) t = z;
@@ -906,8 +913,7 @@ public static class TokDana
         var krajZadrzanih = krajTekuce;
         for (int i = tekuca + 1; i < cilj; i++)
         {
-            kraj = kraj.AddSeconds(stavke[i].Fajl.Trajanje - (BezPreklopa(stavke[i - 1].Vrsta, stavke[i].Vrsta) ? 0
-                : Preklop(stavke[i - 1].Fajl.Trajanje, stavke[i].Fajl.Trajanje, prelaz)));
+            kraj = kraj.AddSeconds(stavke[i].Fajl.Trajanje - Preklop(stavke[i - 1], stavke[i], prelaz));
             double greska = Math.Abs((kraj - zadato).TotalSeconds);
             if (greska < najmanje)
             {

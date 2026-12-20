@@ -98,6 +98,34 @@ public static class GlasnocaTestovi
 
     public static async Task ObradaUzivo()
     {
+        // Each band moves its own tone both ways and leaves the others nearly alone.
+        double[] hz = [100, 1000, 6000];
+        for (int ton1 = 0; ton1 < 3; ton1++)
+        {
+            using var e = new ZvukPlejer(dekodiranje: true);
+            Tvrdi(e.Pokreni(0), "BASS nije pokrenut");
+            var wav = ZvukTestovi.NapisiWav(NoviFolder(), "ton.wav", hz[ton1], 0, 44100 * 20, 0.125f);
+            Tvrdi(await e.PustiAsync(new ZvukStavka(wav)), "ton nije pokrenut");
+            double Nivo()
+            {
+                var v = ZvukTestovi.Procitaj(e.Mikser, 22050).Skip(22050).ToArray();
+                return 10 * Math.Log10(v.Average(x => (double)x * x));
+            }
+            Nivo();
+            double ravno = Nivo();
+            for (int opseg = 0; opseg < 3; opseg++)
+            foreach (double db1 in new[] { 6.0, -6.0 })
+            {
+                double[] g = [0, 0, 0];
+                g[opseg] = db1;
+                e.PodesiEkvilajzer(new(true, g[0], g[1], g[2]));
+                double promena = Nivo() - ravno;
+                Console.WriteLine($"      ton {hz[ton1]} Hz, klizač {hz[opseg]} Hz na {db1:+0;-0} dB: {promena:+0.0;-0.0} dB");
+                if (opseg == ton1) Tvrdi(Math.Abs(promena - db1) < 0.7, $"klizač {hz[opseg]} Hz daje {promena:0.0} dB umesto {db1}");
+                else Tvrdi(Math.Abs(promena) < 2, $"klizač {hz[opseg]} Hz menja ton {hz[ton1]} Hz za {promena:0.0} dB");
+            }
+        }
+
         double db = 0;
         using var p = new ZvukPlejer(dekodiranje: true) { PojacanjeZaStavku = _ => db };
         Tvrdi(p.Pokreni(0), "BASS nije pokrenut");
@@ -162,6 +190,51 @@ public static class GlasnocaTestovi
         Tvrdi(Math.Abs(ponovo.Trajanje - 1) < 0.05, $"dužina posle izmene {ponovo.Trajanje:0.00} s");
         Tvrdi(ponovo.JacinaDb is { } posleSkena && Math.Abs(posleSkena - -9.03) < 0.5, "skeniranje je obrisalo glasnoću");
         Tvrdi(File.Exists(fajl), "fajl je nestao");
+    }
+
+    /// <summary>Jingles are not in the library: measured once, kept over a restart, measured again when the file changes.</summary>
+    public static async Task Jinglovi()
+    {
+        var koren = NoviFolder();
+        var putanjaBaze = Path.Combine(koren, "t.db");
+        using var p = new ZvukPlejer(dekodiranje: true);
+        Tvrdi(p.Pokreni(0), "BASS nije pokrenut");
+        var jingl = ZvukTestovi.NapisiWav(koren, "Jingle - a.wav", 440, 0, 44100 * 2, 0.5f);
+        var los = Path.Combine(koren, "Jingle - los.wav");
+        File.WriteAllText(los, "nije zvuk");
+        string[] fajlovi = [jingl, jingl.ToUpperInvariant(), los, Path.Combine(koren, "nema.wav")];
+
+        using (var baza = new Baza(putanjaBaze))
+        {
+            var katalog = new Katalog(baza);
+            using var skener = new Skener(baza, katalog);
+            Tvrdi(katalog.Glasnoca(jingl).JacinaDb == null, "glasnoća jingla je izmišljena");
+            Tvrdi(await skener.IzmeriFajloveAsync(fajlovi) == 1, "jingl nije izmeren tačno jednom");
+            Tvrdi(katalog.Glasnoca(jingl) is { JacinaDb: { } j, VrhDb: { } v } && Math.Abs(j - -9.03) < 0.5 && Math.Abs(v - -6.02) < 0.5, "pogrešno izmeren jingl");
+            Tvrdi(katalog.Glasnoca(los).JacinaDb == null, "neispravan fajl je dobio glasnoću");
+            Tvrdi(await skener.IzmeriFajloveAsync(fajlovi) == 0, "isti jingl je meren ponovo");
+            Tvrdi(await skener.IzmeriFajloveAsync(fajlovi, sve: true) == 1, "dugme ne meri ponovo");
+        }
+
+        using (var baza = new Baza(putanjaBaze))
+        {
+            var katalog = new Katalog(baza);
+            using var skener = new Skener(baza, katalog);
+            Tvrdi(katalog.Glasnoca(jingl).JacinaDb is { } j && Math.Abs(j - -9.03) < 0.5, "merenje nije preživelo ponovno pokretanje");
+            Tvrdi(await skener.IzmeriFajloveAsync([jingl]) == 0, "posle pokretanja se meri ponovo");
+
+            ZvukTestovi.NapisiWav(koren, "Jingle - a.wav", 440, 0, 44100, 0.05f);
+            Tvrdi(await skener.IzmeriFajloveAsync([jingl]) == 1, "izmenjen jingl nije ponovo izmeren");
+            Tvrdi(katalog.Glasnoca(jingl).JacinaDb is { } novo && Math.Abs(novo - -29.03) < 0.5, "ostala je stara glasnoća");
+        }
+
+        // One second of sound and three of silence: the pause must not make the jingle look 6 dB quieter.
+        var saPauzom = ZvukTestovi.NapisiWav(koren, "pauza.wav", 440, 0, 44100 * 4, 0.5f);
+        var bajtovi = File.ReadAllBytes(saPauzom);
+        Array.Clear(bajtovi, bajtovi.Length / 4, bajtovi.Length - bajtovi.Length / 4);
+        File.WriteAllBytes(saPauzom, bajtovi);
+        double cela = Glasnoca.Izmeri(saPauzom)!.Value.JacinaDb, bezTisine = Glasnoca.Izmeri(saPauzom, default, bezTisine: true)!.Value.JacinaDb;
+        Tvrdi(Math.Abs(cela - -15.05) < 0.6 && Math.Abs(bezTisine - -9.03) < 0.6, $"tišina: {cela:0.00} / {bezTisine:0.00}");
     }
 
     /// <summary>A library made before this version has no loudness columns, and must get them without losing anything.</summary>

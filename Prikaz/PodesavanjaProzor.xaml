@@ -183,7 +183,7 @@
                             <TextBlock Text="Vrhovi iznad −1,5 dB se prigušuju. Ne menja dužinu pesme. Primenjuje se odmah."
                                        Foreground="{StaticResource Mutan}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
                             <CheckBox x:Name="NormalizujPolje" Checked="NaObraduZvuka" Unchecked="NaObraduZvuka" Content="Normalizuj glasnoću" Margin="0,12,0,0" />
-                            <TextBlock Text="Normalizacija odmah utiče na pesme kojima je izmerena glasnoća."
+                            <TextBlock Text="Važi za pesme i jinglove kojima je izmerena glasnoća. Primenjuje se odmah."
                                        Foreground="{StaticResource Mutan}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                 <TextBlock Text="Cilj" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
@@ -194,7 +194,7 @@
                                 <TextBlock Text="dB" Foreground="{StaticResource Tekst}" FontSize="13" VerticalAlignment="Center" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                <Button x:Name="DugmeIzmeri" Content="Izmeri biblioteku" Style="{StaticResource Dugme}" Click="NaIzmeri" />
+                                <Button x:Name="DugmeIzmeri" Content="Izmeri pesme i jinglove" Style="{StaticResource Dugme}" Click="NaIzmeri" />
                                 <TextBlock x:Name="MerenjeTekst" Foreground="{StaticResource Mutan}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" />
                             </StackPanel>
                             <ProgressBar x:Name="MerenjeTraka" Height="4" Margin="0,8,0,0" Minimum="0" Maximum="1" Value="0" Visibility="Collapsed"
@@ -205,6 +205,7 @@
                                 <Slider x:Name="Prelaz" Style="{StaticResource Klizac}" Minimum="0" Maximum="12" TickFrequency="0.5" IsSnapToTickEnabled="True" ValueChanged="NaPrelaz" />
                             </DockPanel>
                             <CheckBox x:Name="PrelazUAlbumima" Content="Prelaz i kad svira album (inače album ide bez prekida i bez prelaza)" Margin="0,8,0,0" />
+                            <CheckBox x:Name="PrelazUDanu" Content="Prelaz i dok svira dan: samo iz pesme u pesmu, važi od sledećeg slaganja dana" Margin="0,8,0,0" />
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>

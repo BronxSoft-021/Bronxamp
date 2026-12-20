@@ -23,6 +23,7 @@ Kako dalje:
 
 Verzije:
 Cela istorija je u programu: klik na verziju levo dole (Verzije.cs).
+- 1.1.129.134 (19. 12. 2026.): + prelaz između pesama i dok svira složen dan (kvačica u Podešavanjima, samo iz pesme u pesmu); + normalizacija ujednačava i jinglove.
 - 1.1.127.134 (19. 12. 2026.): + noćne emisije, okvir ikonice u boji veze, pitanje za emitovanje pri pokretanju dana, Windows obaveštenja o vezi; − blok se sastavlja po minutaži svih pesama, donja traka odbrojava do kraja segmenta.
 - 1.1.120.121 (15. 12. 2026.): oznaka verzije je kraća, 1.F.Y.Z bez datuma.
 - 1.1.120.120 (14. 12. 2026.): Studio je koža istog rasporeda kao Classic i Graphite (plavo-crni paneli, ledeno plavi sat i brojevi), a ne poseban veći ekran.

@@ -105,10 +105,10 @@ public static class RedTestovi
     public static Task PodesavanjaIVerzije()
     {
         // The default settings must be writable as they are: a broken Save button shipped once.
-        var p = new Podesavanja { Prelaz = 2.5, Slusalice = "Š" };
+        var p = new Podesavanja { Prelaz = 2.5, PrelazUDanu = true, Slusalice = "Š" };
         p.Sacuvaj();
         var ucitano = Podesavanja.Ucitaj();
-        Tvrdi(ucitano.Prelaz == 2.5 && ucitano.Slusalice == "Š" && ucitano.Levo == null, "podešavanja se ne čuvaju");
+        Tvrdi(ucitano.Prelaz == 2.5 && ucitano.PrelazUDanu && ucitano.Slusalice == "Š" && ucitano.Levo == null, "podešavanja se ne čuvaju");
         Tvrdi(!ucitano.GraphiteUEtru && !Podesavanja.IzJson("{}").GraphiteUEtru, "Classic je podrazumevani izgled");
 
         p.Levo = 240;

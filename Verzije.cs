@@ -37,6 +37,14 @@ public static class Verzije
     [
         new("", "19. 12. 2026.",
         [
+            new("Prelaz između pesama može da radi i dok svira složen dan: Podešavanja, „Prelaz i dok svira dan“. Preklapaju se samo dve pesme zaredom, a jinglovi, hit dana, vesti i emisije ne. Program prelaze uračuna u satnicu. Važi od sledećeg slaganja dana.",
+                "The crossfade between songs can now work while a built day plays: Settings, \"Crossfade while the day plays too\". Only two songs in a row overlap, never jingles, the hit of the day, news or shows. The schedule takes the crossfades into account. It applies from the next time the day is built."),
+            new("Normalizacija sada ujednačava i jinglove, kao i pesme i hit dana koji nisu u biblioteci. Program ih izmeri sam, u pozadini. Snimljene emisije i vesti zadržavaju svoju glasnoću.",
+                "Normalization now evens out the jingles too, and songs and hits of the day that are not in the library. The program measures them by itself in the background. Recorded shows and news keep their own level."),
+        ],
+        []),
+        new("", "19. 12. 2026.",
+        [
             new("Ikonica kod sata ima okvir u boji veze: zelen kad je program povezan na server, žut dok se povezuje, crven kad veza pukne i siv dok čeka muziku. Bez okvira je emitovanje isključeno.",
                 "The icon next to the clock has a frame in the colour of the connection: green when connected to the server, yellow while connecting, red when the connection drops and grey while waiting for music. No frame means broadcasting is off."),
             new("Kad pokreneš dan, a emitovanje je isključeno, program pita da li da ga uključi i na koji kanal. Ako je dan za sutra, emitovanje se uključuje samo kad dan krene.",

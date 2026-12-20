@@ -1,9 +1,11 @@
-# Bronxamp 1.1.127.134
+# Bronxamp 1.1.129.134
 
 ## English
 
 **+** new · **−** fix
 
+**+** The crossfade between songs can work while a built day plays.<br>
+**+** Normalization evens out the jingles too.<br>
 **+** The icon next to the clock has a frame in the colour of the connection.<br>
 **+** Starting the day with broadcasting off asks whether to turn it on.<br>
 **+** A Windows notification tells you when the server connection drops and when it is back.<br>
@@ -13,6 +15,17 @@
 **−** A block is put together from the lengths of all the songs in its folder.<br>
 **−** Slots after midnight belong to the previous evening's schedule.<br>
 **−** The version list marks new features with + and fixes with −.
+
+### Crossfade during the day
+
+- Turn on **Settings → Crossfade while the day plays too** and build the day again. The crossfade length comes from the slider above it.
+- Only two songs in a row overlap. Jingles, the hit of the day, news and shows play from the first second to the last.
+- The schedule takes the crossfades into account, so the hit of the day keeps its slot. The option is off by default.
+
+### Jingles as loud as the songs
+
+- With **Normalize loudness** on, Bronxamp measures the jingles, and the songs and hit of the day that are not in the library, by itself in the background. It measures a file again only when it changes.
+- Loud jingles come down to the target. Quiet ones go up as far as their peaks allow. Recorded shows and news keep their own level.
 
 ### Icon next to the clock
 
@@ -115,6 +128,8 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 
 **+** novo · **−** ispravka
 
+**+** Prelaz između pesama može da radi i dok svira složen dan.<br>
+**+** Normalizacija ujednačava i jinglove.<br>
 **+** Ikonica kod sata ima okvir u boji veze.<br>
 **+** Kad pokreneš dan bez emitovanja, program pita da li da ga uključi.<br>
 **+** Windows obaveštenje stiže kad veza sa serverom pukne i kad se vrati.<br>
@@ -124,6 +139,17 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 **−** Blok se sastavlja po minutaži svih pesama iz foldera.<br>
 **−** Termini posle ponoći pripadaju šemi prethodne večeri.<br>
 **−** Spisak verzija obeležava novo znakom +, a ispravke znakom −.
+
+### Prelaz tokom dana
+
+- Uključi **Podešavanja → Prelaz i dok svira dan** i složi dan ponovo. Dužina prelaza je ona sa klizača iznad.
+- Preklapaju se samo dve pesme zaredom. Jinglovi, hit dana, vesti i emisije idu od prve do poslednje sekunde.
+- Program prelaze uračuna u satnicu, pa hit dana ostaje u svom terminu. Opcija je na početku isključena.
+
+### Jinglovi glasni kao pesme
+
+- Kad je uključeno **Normalizuj glasnoću**, Bronxamp sam u pozadini izmeri jinglove, kao i pesme i hit dana koji nisu u biblioteci. Fajl ponovo meri samo kad se promeni.
+- Glasni jinglovi se spuštaju na cilj. Tihi se pojačavaju koliko im vrhovi dozvole. Snimljene emisije i vesti zadržavaju svoju glasnoću.
 
 ### Ikonica kod sata
 

@@ -26,6 +26,8 @@ public sealed class Skener : IDisposable
     private readonly Func<bool>? _meri;
     private readonly List<FileSystemWatcher> _posmatraci = [];
     private readonly SemaphoreSlim _jedanPoJedan = new(1, 1);
+    private readonly SemaphoreSlim _merenjeFajlova = new(1, 1);
+    private readonly ConcurrentDictionary<string, (long Velicina, long Izmenjeno)> _neizmerljivi = new(StringComparer.OrdinalIgnoreCase);
     private readonly System.Threading.Timer _odlaganje;
     private readonly CancellationTokenSource _gasenje = new();
 
@@ -173,6 +175,70 @@ public sealed class Skener : IDisposable
         _katalog.Ucitaj();
         NapredakMerenja?.Invoke(new NapredakMerenja(obradjeno, pesme.Count, true));
         return izmereno;
+    }
+
+    /// <summary>
+    /// Measures files that are not in the library: the jingles and the songs a day takes straight from the disk.
+    /// Only new and changed ones are decoded, one at a time, because this also runs while the radio is on air.
+    /// </summary>
+    public async Task<int> IzmeriFajloveAsync(IReadOnlyCollection<string> putanje, bool sve = false)
+    {
+        var token = _gasenje.Token;
+        int izmereno = 0;
+        try
+        {
+            await _merenjeFajlova.WaitAsync(token);
+            try
+            {
+                await Task.Run(() =>
+                {
+                    var zaMerenje = putanje.Distinct(StringComparer.OrdinalIgnoreCase)
+                        .Where(p => _katalog.NadjiPesmu(p)?.JacinaDb == null)
+                        .Select(p => new FileInfo(p))
+                        .Where(f => f.Exists && (sve || TrebaMeriti(f)))
+                        .ToList();
+                    if (zaMerenje.Count == 0) return;
+
+                    for (int i = 0; i < zaMerenje.Count; i++)
+                    {
+                        var f = zaMerenje[i];
+                        long velicina = f.Length, izmenjeno = f.LastWriteTimeUtc.Ticks;
+                        if (Zvuk.Glasnoca.Izmeri(f.FullName, token, bezTisine: true) is { } m)
+                        {
+                            _katalog.UpisiGlasnocuFajla(f.FullName, new(velicina, izmenjeno, m.JacinaDb, m.VrhDb));
+                            izmereno++;
+                        }
+                        else
+                        {
+                            _neizmerljivi[f.FullName] = (velicina, izmenjeno);
+                        }
+                        if ((i + 1) % 10 == 0) NapredakMerenja?.Invoke(new NapredakMerenja(i + 1, zaMerenje.Count));
+                    }
+                    NapredakMerenja?.Invoke(new NapredakMerenja(zaMerenje.Count, zaMerenje.Count, true));
+                }, token);
+            }
+            finally
+            {
+                _merenjeFajlova.Release();
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+        }
+        catch (Exception ex)
+        {
+            Dnevnik.Greska("Merenje glasnoće jinglova", ex);
+            NapredakMerenja?.Invoke(new NapredakMerenja(izmereno, izmereno, true));
+        }
+        return izmereno;
+    }
+
+    /// <summary>A file that could not be measured is not tried again, or logged again, until it changes.</summary>
+    private bool TrebaMeriti(FileInfo f)
+    {
+        var sada = (f.Length, f.LastWriteTimeUtc.Ticks);
+        if (_neizmerljivi.TryGetValue(f.FullName, out var los) && los == sada) return false;
+        return _katalog.GlasnocaFajla(f.FullName) is not { } g || (g.Velicina, g.Izmenjeno) != sada;
     }
 
     public async Task SkenirajAsync()

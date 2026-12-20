@@ -143,8 +143,11 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     public bool UcitavaSe => _zvuk.UcitavaSe;
     public double Pozicija => _zvuk.Pozicija;
 
-    /// <summary>A day is on air: its order is fixed, so shuffle and repeat stay out of it, and songs do not overlap.</summary>
+    /// <summary>A day is on air: its order is fixed, so shuffle and repeat stay out of it, and its plan says what overlaps.</summary>
     public bool Zakljucan { get; private set; }
+
+    /// <summary>The overlap the plan of the day has between two of its items.</summary>
+    public Func<Pesma, Pesma, double>? PrelazDana { get; set; }
 
     public async Task PustiDan(IReadOnlyList<Pesma> pesme, string naziv, double pomak)
     {
@@ -164,8 +167,10 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     }
 
     /// <summary>A crossfade would blur the album's own track transitions, so albums go gapless by default.</summary>
-    public double TrenutniPrelaz =>
-        Zakljucan || (Red.JeAlbum && !_podesavanja.PrelazUAlbumima) ? 0 : _podesavanja.Prelaz;
+    private double PrelazIzmedju(Pesma? pesma, Pesma? sledeca) =>
+        pesma == null || sledeca == null ? 0
+        : Zakljucan ? PrelazDana?.Invoke(pesma, sledeca) ?? 0
+        : (Red.JeAlbum && !_podesavanja.PrelazUAlbumima) ? 0 : _podesavanja.Prelaz;
 
     // ---- playback ----
 
@@ -196,7 +201,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         if (_zvuk.Stanje == ZvukStanje.Stoji) return;
         var sledeca = Red.Sledeca;
         _zvuk.PostaviSledecu(sledeca == null ? null : Stavka(sledeca),
-            Red.Ponavljanje == Ponavljanje.Jedna ? 0 : TrenutniPrelaz);
+            Red.Ponavljanje == Ponavljanje.Jedna ? 0 : PrelazIzmedju(Red.Tekuca, sledeca));
         OsveziSledi();
     }
 
@@ -210,8 +215,9 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     {
         var obrada = Volatile.Read(ref _obrada);
         if (stavka.Oznaka is not Pesma pesma) return stavka.PojacanjeDb;
-        if (pesma.Id <= 0) pesma = _katalog?.NadjiPesmu(pesma.Putanja) ?? pesma;
-        return Glasnoca.PojacanjeDb(pesma.JacinaDb, pesma.VrhDb, obrada.Normalizuj, obrada.CiljLufs, obrada.PragDb);
+        // Jingles and songs of a day are not library songs; what was measured for them is found by path.
+        var (jacina, vrh) = pesma.JacinaDb == null && _katalog != null ? _katalog.Glasnoca(pesma.Putanja) : (pesma.JacinaDb, pesma.VrhDb);
+        return Glasnoca.PojacanjeDb(jacina, vrh, obrada.Normalizuj, obrada.CiljLufs, obrada.PragDb);
     }
 
     private void OznaciTekucu(Pesma pesma)
@@ -561,7 +567,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
             return;
         }
 
-        double ostalo = Math.Max(0, _zvuk.Trajanje - _zvuk.Pozicija) - Math.Min(TrenutniPrelaz, _zvuk.Trajanje / 2);
+        double ostalo = Math.Max(0, _zvuk.Trajanje - _zvuk.Pozicija) - Math.Min(PrelazIzmedju(Red.Tekuca, sledeca), _zvuk.Trajanje / 2);
         KarticaSledi = sledeca.Izvodjac.Length > 0 ? $"{sledeca.Izvodjac} - {sledeca.Naslov}" : sledeca.Naslov;
         KarticaSlediVreme = Rec.T("Sledi u {0}", DateTime.Now.AddSeconds(Math.Max(0, ostalo)).ToString("HH:mm:ss"));
     }
@@ -631,10 +637,17 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
             return;
         }
 
-        var preostale = Red.Preostale.Select(p => p.Trajanje).ToList();
+        var preostale = Red.Preostale.ToList();
         double trajanje = _zvuk.Trajanje > 0 ? _zvuk.Trajanje : Red.Tekuca.Trajanje;
-        double prelaz = TrenutniPrelaz;
-        double sekundi = KrajEmisije.Preostalo(trajanje - _zvuk.Pozicija, trajanje, preostale, prelaz);
+        double sekundi = trajanje - _zvuk.Pozicija, prelaz = 0;
+        var prethodna = Red.Tekuca;
+        foreach (var p in preostale)
+        {
+            double preklop = PrelazIzmedju(prethodna, p);
+            prelaz = Math.Max(prelaz, preklop);
+            sekundi += p.Trajanje - Math.Min(preklop, Math.Min(prethodna == Red.Tekuca ? trajanje : prethodna.Trajanje, p.Trajanje) / 2);
+            prethodna = p;
+        }
 
         KrajVidljiv = true;
         KrajSat = DateTime.Now.AddSeconds(sekundi).ToString("HH:mm:ss");

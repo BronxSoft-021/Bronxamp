@@ -71,20 +71,26 @@ public static class ZvukTestovi
 
     public static async Task Crossfade()
     {
+        await Crossfade(2, 6, 0);
+        await Crossfade(6.5, 20, -6);   // with loudness normalization, which shares the volume with the crossfade
+    }
+
+    private static async Task Crossfade(double prelaz, int trajanje, double db)
+    {
         var f = NoviFolder();
-        long deo = Frekvencija * 6;
+        long deo = Frekvencija * trajanje;
         var a = NapisiWav(f, "a.wav", 300, 0, deo);
         var b = NapisiWav(f, "b.wav", 1000, 0, deo);
 
         using var p = new ZvukPlejer(dekodiranje: true);
         Tvrdi(p.Pokreni(0), "BASS nije pokrenut");
-        await p.PustiAsync(new ZvukStavka(a));
-        p.PostaviSledecu(new ZvukStavka(b), 2.0);
+        await p.PustiAsync(new ZvukStavka(a, null, db));
+        p.PostaviSledecu(new ZvukStavka(b, null, db), prelaz);
         await Task.Delay(300);
 
         var uzorci = Procitaj(p.Mikser, (int)(deo * 2));
         double sekundi = uzorci.Length / 2.0 / Frekvencija;
-        Tvrdi(Math.Abs(sekundi - 10) < 0.1, $"ukupno {sekundi:F2} s, očekivano 10 s (6 + 6 - 2)");
+        Tvrdi(Math.Abs(sekundi - (2 * trajanje - prelaz)) < 0.1, $"ukupno {sekundi:F2} s, očekivano {2 * trajanje - prelaz} s");
 
         // RMS per 100 ms window: stays near the sine's 0.354 through the crossfade (two uncorrelated sines).
         int prozor = Frekvencija / 10;
@@ -95,7 +101,7 @@ public static class ZvukTestovi
             for (int i = s; i < s + prozor; i++) z += uzorci[i * 2] * uzorci[i * 2];
             rms.Add(Math.Sqrt(z / prozor));
         }
-        double min = rms.Take(rms.Count - 1).Min(), max = rms.Max();
+        double jacina = Math.Pow(10, db / 20), min = rms.Skip(1).Take(rms.Count - 2).Min() / jacina, max = rms.Max() / jacina;
         Tvrdi(min > 0.30 && max < 0.42, $"jačina kroz prelaz {min:F3}..{max:F3}");
         Console.WriteLine($"      trajanje {sekundi:F2} s, jačina kroz prelaz {min:F3}..{max:F3}");
     }

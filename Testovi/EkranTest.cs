@@ -341,11 +341,22 @@ public static class EkranTest
             var pojacanje = vm.Plejer.Zvuk.PojacanjeZaStavku!(new Bronxamp.Zvuk.ZvukStavka(pesma, stavkaZaZvuk));
             Spisak.Tvrdi(Math.Abs(pojacanje - 6) < 0.01, "zakazana pesma nije dobila izmereno pojačanje");
 
+            // A jingle put into the day is measured without anybody asking, and the player uses it.
+            var jinglDana = ZvukTestovi.NapisiWav(folder, "Jingle - tih.wav", 440, 0, 44100 * 2, 0.05f);
+            vm.Dan.Prikazi(new SlozenDan
+            {
+                Pocetak = DateTime.Now, Kraj = DateTime.Now.AddMinutes(1),
+                Stavke = [new StavkaDana { Vrsta = VrstaStavke.Jingl, Pocetak = DateTime.Now, Fajl = new(jinglDana, "", "tih", 2) }],
+            });
+            await Cekaj(() => vm.Katalog.Glasnoca(jinglDana).JacinaDb != null);
+            var pojacanjeJingla = vm.Plejer.Zvuk.PojacanjeZaStavku!(new Bronxamp.Zvuk.ZvukStavka(jinglDana, DanStrana.Privremena(new(jinglDana, "", "tih", 2), "")));
+            Spisak.Tvrdi(Math.Abs(pojacanjeJingla - 15.03) < 0.5, $"jingl dana nije ujednačen: {pojacanjeJingla:0.00} dB");
+
             var pocetak = DateTime.Now;
             var prvi = new StavkaDana { Pocetak = pocetak, Fajl = new(pesma, "Izvođač", "Zakazana pesma", 4) };
             var drugi = new StavkaDana { Pocetak = pocetak.AddSeconds(3), Fajl = new(vanBiblioteke, "Izvođač", "Sa diska", 4) };
             var neispravan = new StavkaDana { Pocetak = pocetak.AddSeconds(8), Fajl = new(Path.Combine(folder, "nedostaje.wav"), "", "", 4) };
-            var plan = new SlozenDan { Pocetak = pocetak, Kraj = pocetak.AddMinutes(2), Prelaz = 1, Stavke = [prvi, drugi, neispravan] };
+            var plan = new SlozenDan { Pocetak = pocetak, Kraj = pocetak.AddMinutes(2), Stavke = [prvi, drugi, neispravan] };
             vm.OtvoriDan(TabDana.Dan);
             vm.Dan.Prikazi(plan);
             Spisak.Tvrdi(drugi.Pocetak == pocetak.AddSeconds(4), "stara šema u etru je zadržala preklop");
@@ -371,16 +382,27 @@ public static class EkranTest
             vm.Dan.Zaustavi();
             Spisak.Tvrdi(!vm.Plejer.EmitujKadKreneDan, "zaustavljen dan i dalje bi uključio emitovanje");
 
+            // Crossfade inside the day: the second song has to start 1.5 s before the first one ends.
+            plan.Prelaz = 1.5;
+            plan.Pocetak = prvi.Pocetak = DateTime.Now.AddSeconds(3);
+            drugi.Pocetak = prvi.Pocetak.AddSeconds(2.5);
             vm.Dan.Prikazi(plan);
+            var kreceU = new List<DateTime>();
+            void Belezi(DanRed red) => kreceU.Add(DateTime.Now);
+            vm.Dan.TekucaPromenjena += Belezi;
             await vm.Dan.Pokreni();
             Spisak.Tvrdi(vm.Dan.DanTraje && vm.Plejer.EmitovanjeUToku, "Uključi i pokreni nije uključilo emitovanje");
             vm.Plejer.UkljuciEmitovanjeCommand.Execute(null);
             Spisak.Tvrdi(!vm.Plejer.EmitovanjeUToku, "emitovanje se nije isključilo");
-            await Cekaj(() => vm.Baza.Najslusanije(pocetak.Date).Count == 2, 12000);
+            await Cekaj(() => kreceU.Count >= 2 && vm.Baza.Najslusanije(pocetak.Date).Count == 2, 15000);
             var istorija = vm.Baza.Najslusanije(pocetak.Date);
             Spisak.Tvrdi(istorija.Any(r => r.PesmaId == izBiblioteke.Id && r.Puta == 1)
                 && istorija.Any(r => r.Fajl?.Putanja == vanBiblioteke && r.Puta == 1), "nedostaju puštanja iz programskog dana");
+            vm.Dan.TekucaPromenjena -= Belezi;
             vm.Dan.Zaustavi();
+            double razmak = kreceU.Count > 1 ? (kreceU[^1] - kreceU[^2]).TotalSeconds : 0;
+            Console.WriteLine($"druga pesma krenula posle {razmak:0.00} s od 4 s");
+            Spisak.Tvrdi(razmak is > 2.1 and < 2.9, $"prelaz u danu: druga pesma posle {razmak:0.00} s, očekivano 2,5");
             return;
         }
         if (scenario == "donja-traka")
@@ -1189,6 +1211,18 @@ public static class EkranTest
                 Spisak.Tvrdi(podesavanja.IsVisible && vm.Podesavanja.BasGlavnogIzlaza == 3
                     && Podesavanja.Ucitaj().BasGlavnogIzlaza == 3, "Save je zatvorio prozor ili nije sačuvao ekvilajzer");
                 Slikaj((FrameworkElement)podesavanja.Content, Path.Combine(folder, "podesavanja-zvuk-en.png"));
+                var prelazUDanu = (CheckBox)podesavanja.FindName("PrelazUDanu");
+                prelazUDanu.IsChecked = true;
+                prelazUDanu.BringIntoView();
+                podesavanja.UpdateLayout();
+                Klikni(sacuvaj);
+                Spisak.Tvrdi(Podesavanja.Ucitaj().PrelazUDanu, "prelaz u danu nije sačuvan");
+                foreach (var jezikSlike in new[] { "sr", "en" })
+                {
+                    prelazUDanu.Content = jezikSlike == "sr" ? "Prelaz i dok svira dan: samo iz pesme u pesmu, važi od sledećeg slaganja dana" : Rec.T("Prelaz i dok svira dan: samo iz pesme u pesmu, važi od sledećeg slaganja dana");
+                    podesavanja.UpdateLayout();
+                    Slikaj((FrameworkElement)podesavanja.Content, Path.Combine(folder, $"podesavanja-prelaz-{jezikSlike}.png"));
+                }
                 var zatvori = (Button)podesavanja.FindName("DugmeZatvoriProzor");
                 var znak = (FrameworkElement)zatvori.Content;
                 var centar = znak.TranslatePoint(new Point(znak.ActualWidth / 2, znak.ActualHeight / 2), zatvori);

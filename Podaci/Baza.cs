@@ -41,6 +41,9 @@ public sealed class Baza : IDisposable
                 id INTEGER PRIMARY KEY, pesma_id INTEGER NOT NULL, vreme TEXT NOT NULL, emisija_id INTEGER);
             CREATE TABLE IF NOT EXISTS fajlovi_pustanja(
                 id INTEGER PRIMARY KEY, putanja TEXT NOT NULL, izvodjac TEXT NOT NULL, naslov TEXT NOT NULL, trajanje REAL NOT NULL);
+            CREATE TABLE IF NOT EXISTS glasnoca_fajlova(
+                putanja TEXT PRIMARY KEY COLLATE NOCASE, velicina INTEGER NOT NULL, izmenjeno INTEGER NOT NULL,
+                jacina_db REAL NOT NULL, vrh_db REAL NOT NULL) WITHOUT ROWID;
             CREATE INDEX IF NOT EXISTS pustanja_vreme ON pustanja(vreme);
             CREATE INDEX IF NOT EXISTS pustanja_pesma ON pustanja(pesma_id);
             CREATE INDEX IF NOT EXISTS pustanja_emisija ON pustanja(emisija_id, pesma_id);
@@ -281,6 +284,29 @@ public sealed class Baza : IDisposable
         {
             using var k = Komanda("UPDATE pesme SET jacina_db=$j, vrh_db=$v WHERE id=$id",
                 ("$j", jacinaDb), ("$v", vrhDb), ("$id", pesmaId));
+            k.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Loudness of files that are not in the library: the jingles and what a day takes straight from the disk.</summary>
+    public List<(string Putanja, GlasnocaFajla Glasnoca)> GlasnoceFajlova()
+    {
+        lock (_brava)
+        {
+            using var k = Komanda("SELECT putanja, velicina, izmenjeno, jacina_db, vrh_db FROM glasnoca_fajlova");
+            using var r = k.ExecuteReader();
+            var spisak = new List<(string, GlasnocaFajla)>();
+            while (r.Read()) spisak.Add((r.GetString(0), new(r.GetInt64(1), r.GetInt64(2), r.GetDouble(3), r.GetDouble(4))));
+            return spisak;
+        }
+    }
+
+    public void UpisiGlasnocuFajla(string putanja, GlasnocaFajla g)
+    {
+        lock (_brava)
+        {
+            using var k = Komanda("INSERT OR REPLACE INTO glasnoca_fajlova(putanja, velicina, izmenjeno, jacina_db, vrh_db) VALUES($p, $v, $i, $j, $vr)",
+                ("$p", putanja), ("$v", g.Velicina), ("$i", g.Izmenjeno), ("$j", g.JacinaDb), ("$vr", g.VrhDb));
             k.ExecuteNonQuery();
         }
     }
