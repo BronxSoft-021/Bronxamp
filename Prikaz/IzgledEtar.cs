@@ -4,8 +4,7 @@ using System.Windows.Media;
 namespace Bronxamp.Prikaz;
 
 /// <summary>
-/// The skin of the On air screen. Classic is the plain look; Graphite and Studio share one layout and the same
-/// sizes (the "Graphite" switch below turns the skin on), and differ only in their palette.
+/// The app palette and the console controls shared by Graphite and Studio.
 /// </summary>
 public static class IzgledEtar
 {
@@ -16,9 +15,60 @@ public static class IzgledEtar
     public static bool GetGraphite(DependencyObject element) => (bool)element.GetValue(GraphiteProperty);
     public static void SetGraphite(DependencyObject element, bool value) => element.SetValue(GraphiteProperty, value);
 
-    /// <summary>Studio palette: blue-black panels, ice-blue digits. Keys match the Graphite ones in Stilovi.xaml.</summary>
-    private static Dictionary<string, Brush> StudioBoje() => new()
+    private static ResourceDictionary? _tema;
+
+    private static ResourceDictionary GrafitneBoje() => new()
     {
+        ["Pozadina"] = Kist("#1A1C1F"),
+        ["Panel"] = Kist("#23272B"),
+        ["Povrsina"] = Kist("#2B3036"),
+        ["PovrsinaHover"] = Kist("#3A4249"),
+        ["Linija"] = Kist("#414950"),
+        ["Tekst"] = Kist("#F1F1EE"),
+        ["Mutan"] = Kist("#BABFC3"),
+        ["Bled"] = Kist("#949CA3"),
+        ["Akcenat"] = Kist("#FFB642"),
+        ["Krem"] = Kist("#F1E8D6"),
+        ["Lcd"] = Kist("#111315"),
+        ["LcdDuh"] = Kist("#3A3329"),
+        ["TekucaStavka"] = Kist("#3B3020"),
+        ["IzabranaStavka"] = Kist("#383127"),
+        ["TekstIzabraneStavke"] = Kist("#FFE1A9"),
+        ["BojaIzabraneStavke"] = Boja("#383127"),
+        ["BojaTekstaIzabraneStavke"] = Boja("#FFE1A9"),
+        ["IvicaMenija"] = Kist("#414950"),
+        ["PodlogaHover"] = Kist("#292D33"),
+        ["KlizacSkrola"] = Kist("#47515A"),
+        ["KlizacSkrolaHover"] = Kist("#626F78"),
+        ["KlizacSkrolaPritisnut"] = Kist("#788690"),
+        ["DubinaPozadina"] = Preliv("#101215", "#1A1D20", "#252A2F"),
+    };
+
+    private static ResourceDictionary StudioBoje() => new()
+    {
+        ["Pozadina"] = Kist("#14171D"),
+        ["Panel"] = Kist("#1B2330"),
+        ["Povrsina"] = Kist("#263246"),
+        ["PovrsinaHover"] = Kist("#334662"),
+        ["Linija"] = Kist("#3B4D66"),
+        ["Tekst"] = Kist("#EDF6FF"),
+        ["Mutan"] = Kist("#B5C7DB"),
+        ["Bled"] = Kist("#8CA5C0"),
+        ["Akcenat"] = Kist("#6CD2FF"),
+        ["Krem"] = Kist("#DDEEFF"),
+        ["Lcd"] = Kist("#0B0F15"),
+        ["LcdDuh"] = Kist("#20394A"),
+        ["TekucaStavka"] = Kist("#1F455B"),
+        ["IzabranaStavka"] = Kist("#243D54"),
+        ["TekstIzabraneStavke"] = Kist("#D8F3FF"),
+        ["BojaIzabraneStavke"] = Boja("#243D54"),
+        ["BojaTekstaIzabraneStavke"] = Boja("#D8F3FF"),
+        ["IvicaMenija"] = Kist("#3B4D66"),
+        ["PodlogaHover"] = Kist("#233044"),
+        ["KlizacSkrola"] = Kist("#425B75"),
+        ["KlizacSkrolaHover"] = Kist("#587997"),
+        ["KlizacSkrolaPritisnut"] = Kist("#7797B7"),
+        ["DubinaPozadina"] = Preliv("#0A101A", "#151E2B", "#253247"),
         ["GraphitePozadina"] = Kist("#14171D"),
         ["GraphiteLinija"] = Kist("#3D4A5E"),
         ["GraphiteJantar"] = Kist("#6CD2FF"),
@@ -29,20 +79,23 @@ public static class IzgledEtar
         ["GraphiteDugme"] = Preliv("#4A5870", "#2B3445", "#222A38"),
     };
 
-    /// <summary>Puts the Studio palette over the Graphite one, or takes it away again.</summary>
-    public static void PrimeniBoje(bool studio)
+    public static void PrimeniBoje(bool graphite, bool studio)
     {
         if (Application.Current is not { } app) return;
-        foreach (var (kljuc, kist) in StudioBoje())
-        {
-            if (studio) app.Resources[kljuc] = kist;
-            else app.Resources.Remove(kljuc);
-        }
+        var recnici = app.Resources.MergedDictionaries;
+        var tema = studio ? StudioBoje() : graphite ? GrafitneBoje() : null;
+        int prethodna = _tema == null ? -1 : recnici.IndexOf(_tema);
+        if (prethodna >= 0 && tema != null) recnici[prethodna] = tema;
+        else if (prethodna >= 0) recnici.RemoveAt(prethodna);
+        else if (tema != null) recnici.Add(tema);
+        _tema = tema;
     }
+
+    private static Color Boja(string hex) => (Color)ColorConverter.ConvertFromString(hex);
 
     private static SolidColorBrush Kist(string boja)
     {
-        var kist = new SolidColorBrush((Color)ColorConverter.ConvertFromString(boja));
+        var kist = new SolidColorBrush(Boja(boja));
         kist.Freeze();
         return kist;
     }
@@ -50,9 +103,9 @@ public static class IzgledEtar
     private static LinearGradientBrush Preliv(string gore, string sredina, string dole)
     {
         var kist = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
-        kist.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(gore), 0));
-        kist.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(sredina), 0.35));
-        kist.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(dole), 1));
+        kist.GradientStops.Add(new GradientStop(Boja(gore), 0));
+        kist.GradientStops.Add(new GradientStop(Boja(sredina), 0.35));
+        kist.GradientStops.Add(new GradientStop(Boja(dole), 1));
         kist.Freeze();
         return kist;
     }

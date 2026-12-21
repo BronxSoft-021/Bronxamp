@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Provera zvuka kod slušaoca" Width="520" SizeToContent="Height"
         ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
-        Background="{StaticResource Panel}" Foreground="{StaticResource Tekst}">
-    <Border Background="{StaticResource Panel}" Padding="24">
+        Background="{DynamicResource Panel}" Foreground="{DynamicResource Tekst}">
+    <Border Background="{DynamicResource Panel}" Padding="24">
     <StackPanel>
         <TextBlock Text="Javna adresa strima" Margin="0,0,0,8" />
         <TextBox x:Name="Adresa" Style="{StaticResource PoljeZaUnos}" Padding="8" />

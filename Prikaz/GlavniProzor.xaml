@@ -4,7 +4,7 @@
         xmlns:p="clr-namespace:Bronxamp.Prikaz"
         xmlns:vm="clr-namespace:Bronxamp.Vm"
         Title="BronxSoft Bronxamp" MinWidth="1060" MinHeight="620" FontFamily="Segoe UI"
-        Background="{StaticResource Pozadina}" Foreground="{StaticResource Tekst}"
+        Background="{DynamicResource Pozadina}" Foreground="{DynamicResource Tekst}"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal"
         AllowDrop="True" DragOver="NaPrevlacenjeFajlova" DragLeave="NaNapustanjeFajlova" Drop="NaSpustanjeFajlova">
 
@@ -19,7 +19,7 @@
         <BooleanToVisibilityConverter x:Key="BoolUVidljivost" />
 
         <Style x:Key="PodlogaLcdGornjeTrake" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource LcdTrake}" />
+            <Setter Property="Background" Value="{DynamicResource LcdTrake}" />
             <Style.Triggers>
                 <Trigger Property="p:IzgledEtar.Graphite" Value="True">
                     <Setter Property="Background" Value="{DynamicResource GraphiteLcd}" />
@@ -51,6 +51,9 @@
         <DataTemplate DataType="{x:Type vm:EmitovanoStrana}">
             <p:EmitovanoPrikaz />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:DnevnikRadaStrana}">
+            <p:DnevnikRadaPrikaz />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:DanStrana}">
             <p:DanPrikaz />
         </DataTemplate>
@@ -78,7 +81,7 @@
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <DockPanel Height="36">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding Opis}" Foreground="{StaticResource Mutan}" FontSize="13" VerticalAlignment="Center" />
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Opis}" Foreground="{DynamicResource Mutan}" FontSize="13" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding Ime}" FontSize="15" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </DataTemplate>
@@ -111,12 +114,34 @@
                              Fill="{Binding Boja, Converter={StaticResource Boja}}"
                              Visibility="{Binding Boja, Converter={StaticResource Ima}}" />
                     <TextBlock Text="{Binding Naziv}" Style="{StaticResource NazivNav}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="150" />
+                    <Border x:Name="Znacka" Background="{StaticResource GreskaZnacka}" CornerRadius="8"
+                            VerticalAlignment="Center" Visibility="{Binding Znacka, Converter={StaticResource Ima}}"
+                            ToolTip="{p:Prevod Nove greške u dnevniku rada}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Margin" Value="8,0,0,0" />
+                                <Setter Property="MinWidth" Value="16" />
+                                <Setter Property="Height" Value="16" />
+                                <Setter Property="Padding" Value="5,0" />
+                                <Style.Triggers>
+                                    <!-- The narrow menu has no room for a number: a red dot beside the icon. -->
+                                    <DataTrigger Binding="{Binding UzakMeni, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                        <Setter Property="Margin" Value="-8,0,0,0" />
+                                        <Setter Property="MinWidth" Value="8" />
+                                        <Setter Property="Height" Value="8" />
+                                        <Setter Property="Padding" Value="0" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding Znacka}" Style="{StaticResource NazivNav}" Foreground="White" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
                 </StackPanel>
             </Button>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding Aktivna}" Value="True">
-                    <Setter TargetName="Dugme" Property="Background" Value="#2B2B36" />
-                    <Setter TargetName="Dugme" Property="Foreground" Value="{StaticResource Tekst}" />
+                    <Setter TargetName="Dugme" Property="Background" Value="{DynamicResource PovrsinaHover}" />
+                    <Setter TargetName="Dugme" Property="Foreground" Value="{DynamicResource Tekst}" />
                     <Setter TargetName="Dugme" Property="FontWeight" Value="SemiBold" />
                 </DataTrigger>
             </DataTemplate.Triggers>
@@ -126,7 +151,7 @@
             <DockPanel>
                 <Button x:Name="DugmeNovaEmisija" DockPanel.Dock="Top" Content="+ Nova emisija" Style="{StaticResource Dugme}" Padding="12,6" Margin="0,0,0,12"
                         HorizontalAlignment="Left" Click="NaNovaEmisija" />
-                <TextBlock DockPanel.Dock="Top" Text="{Binding Prazno}" Foreground="{StaticResource Mutan}" FontSize="14"
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Prazno}" Foreground="{DynamicResource Mutan}" FontSize="14"
                            Visibility="{Binding Prazno, Converter={StaticResource Ima}}" />
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding Emisije}" ItemTemplate="{StaticResource StavkaNav}" />
@@ -170,7 +195,7 @@
     <Grid x:Name="Koren" p:IzgledEtar.Graphite="{Binding PrikaziGraphite}">
         <Grid.Style>
             <Style TargetType="Grid">
-                <Setter Property="Background" Value="{StaticResource Pozadina}" />
+                <Setter Property="Background" Value="{DynamicResource Pozadina}" />
                 <Style.Triggers>
                     <Trigger Property="p:IzgledEtar.Graphite" Value="True">
                         <Setter Property="Background" Value="{DynamicResource GraphitePozadina}" />
@@ -188,7 +213,28 @@
         </Grid.RowDefinitions>
 
         <!-- ===== State strip ===== -->
-        <Grid x:Name="TrakaStanja" Background="{Binding Dan.BojaStanja}" MouseLeftButtonDown="NaPrevlacenjeProzora">
+        <Grid x:Name="TrakaStanja" MouseLeftButtonDown="NaPrevlacenjeProzora">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Setter Property="Background" Value="{Binding Dan.BojaStanja}" />
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding PrikaziGraphite}" Value="True" />
+                                <Condition Binding="{Binding Dan.DanTraje}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource GraphitePanel}" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding PrikaziGraphite}" Value="True" />
+                                <Condition Binding="{Binding Dan.Aktivan}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource TekucaStavka}" />
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -300,10 +346,10 @@
                                 <DropShadowEffect BlurRadius="8" ShadowDepth="0" Color="Black" Opacity="0.9" />
                             </StackPanel.Effect>
                             <TextBlock x:Name="TrenutniNaslov" Text="{Binding Plejer.NaEtruPesma}" FontSize="18" FontWeight="SemiBold"
-                                       Foreground="{StaticResource Tekst}" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource Tekst}" TextTrimming="CharacterEllipsis"
                                        TextAlignment="Center" HorizontalAlignment="Center" />
                             <TextBlock Text="{Binding Plejer.NaEtruIzvodjac}" FontSize="12.5"
-                                       Foreground="{StaticResource Krem}" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource Krem}" TextTrimming="CharacterEllipsis"
                                        TextAlignment="Center" HorizontalAlignment="Center" Margin="0,1,0,0" />
                         </StackPanel>
 
@@ -382,9 +428,9 @@
                         </StackPanel>
                     </Button>
                     <StackPanel DockPanel.Dock="Bottom">
-                        <TextBlock x:Name="StatusSkeniranjaMenija" Text="{Binding StatusSkeniranja}" Foreground="{StaticResource Mutan}" FontSize="12" Margin="10,0,0,8"
+                        <TextBlock x:Name="StatusSkeniranjaMenija" Text="{Binding StatusSkeniranja}" Foreground="{DynamicResource Mutan}" FontSize="12" Margin="10,0,0,8"
                                    Visibility="{Binding StatusSkeniranja, Converter={StaticResource Ima}}" />
-                        <Border BorderBrush="{StaticResource Linija}" BorderThickness="0,1,0,0" Padding="0,8,0,0">
+                        <Border BorderBrush="{DynamicResource Linija}" BorderThickness="0,1,0,0" Padding="0,8,0,0">
                             <StackPanel>
                                 <Button Style="{StaticResource StavkaMenija}" Click="NaPodesavanja" ToolTip="{p:Prevod Podešavanja}" AutomationProperties.Name="{p:Prevod Podešavanja}">
                                     <StackPanel Orientation="Horizontal">
@@ -448,9 +494,9 @@
                     </StackPanel>
                     <Grid MaxWidth="420" HorizontalAlignment="Left">
                         <TextBox x:Name="Pretraga" Style="{StaticResource PoljeZaUnos}" Text="{Binding Upit, UpdateSourceTrigger=PropertyChanged}" Padding="30,8,10,8" />
-                        <TextBlock Text="&#xE721;" FontFamily="{StaticResource Ikone}" FontSize="13" Foreground="{StaticResource Bled}"
+                        <TextBlock Text="&#xE721;" FontFamily="{StaticResource Ikone}" FontSize="13" Foreground="{DynamicResource Bled}"
                                    VerticalAlignment="Center" Margin="11,0,0,0" IsHitTestVisible="False" />
-                        <TextBlock Text="Pretraži: &quot;ekv 1983&quot;, &quot;metal 90-e&quot;..." Foreground="{StaticResource Bled}" FontSize="14"
+                        <TextBlock Text="Pretraži: &quot;ekv 1983&quot;, &quot;metal 90-e&quot;..." Foreground="{DynamicResource Bled}" FontSize="14"
                                    VerticalAlignment="Center" Margin="32,0,0,0" IsHitTestVisible="False"
                                    Visibility="{Binding Upit, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
                     </Grid>
@@ -459,7 +505,7 @@
                 <StackPanel Grid.Row="1">
                 <!-- Parts of this page -->
                 <DockPanel x:Name="RedPilula" Margin="0,0,8,14" Visibility="{Binding Pilule, Converter={StaticResource Ima}}">
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding Strana.Podnaslov}" Foreground="{StaticResource Mutan}" FontSize="13" VerticalAlignment="Center"
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Strana.Podnaslov}" Foreground="{DynamicResource Mutan}" FontSize="13" VerticalAlignment="Center"
                                Margin="12,0,0,0" Visibility="{Binding Strana.Nazad, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
                     <ItemsControl ItemsSource="{Binding Pilule}">
                         <ItemsControl.ItemsPanel>
@@ -481,7 +527,7 @@
                             Margin="0,0,12,0" Command="{Binding NazadCommand}" Visibility="{Binding Strana.Nazad, Converter={StaticResource Ima}}" ToolTip="Nazad" />
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding Strana.Naslov}" Style="{StaticResource NaslovStrane}" />
-                        <TextBlock Text="{Binding Strana.Podnaslov}" Foreground="{StaticResource Mutan}" FontSize="13"
+                        <TextBlock Text="{Binding Strana.Podnaslov}" Foreground="{DynamicResource Mutan}" FontSize="13"
                                    Visibility="{Binding Strana.Podnaslov, Converter={StaticResource Ima}}" />
                     </StackPanel>
                 </DockPanel>
@@ -490,14 +536,14 @@
                 <ContentControl Grid.Row="2" Content="{Binding Strana}" Focusable="False" />
 
                 <!-- Headphones cue -->
-                <Border Grid.Row="3" Background="{StaticResource Povrsina}" CornerRadius="8" Padding="12,7" Margin="0,10,8,0"
+                <Border Grid.Row="3" Background="{DynamicResource Povrsina}" CornerRadius="8" Padding="12,7" Margin="0,10,8,0"
                         Visibility="{Binding Plejer.PreslusaNaslov, Converter={StaticResource Ima}}">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="Zaustavi" Style="{StaticResource Dugme}" Padding="10,4" Command="{Binding Plejer.ZaustaviPreslusavanjeCommand}" />
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding Plejer.PreslusaVreme}" Foreground="{StaticResource Mutan}" FontSize="12" VerticalAlignment="Center" Margin="10,0" />
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Plejer.PreslusaVreme}" Foreground="{DynamicResource Mutan}" FontSize="12" VerticalAlignment="Center" Margin="10,0" />
                         <TextBlock FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
-                            <Run Text="&#xE7F6;" FontFamily="{StaticResource Ikone}" Foreground="{StaticResource Akcenat}" />
-                            <Run Text="  Slušalice:" Foreground="{StaticResource Mutan}" />
+                            <Run Text="&#xE7F6;" FontFamily="{StaticResource Ikone}" Foreground="{DynamicResource Akcenat}" />
+                            <Run Text="  Slušalice:" Foreground="{DynamicResource Mutan}" />
                             <Run Text="{Binding Plejer.PreslusaNaslov, Mode=OneWay}" />
                         </TextBlock>
                     </DockPanel>
@@ -520,7 +566,7 @@
                 <DockPanel Margin="18,22,18,18">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <TextBlock x:Name="NaslovReda" Text="{Binding Plejer.SlediNaslov}" Style="{StaticResource NaslovSekcije}"
-                                   Foreground="{StaticResource Mutan}" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource Mutan}" TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding Plejer.SlediNaslov}" />
                         <WrapPanel x:Name="DugmadReda" Margin="0,7,0,0" Visibility="{Binding Plejer.ImaRed, Converter={StaticResource Ima}}">
                             <Button Content="Sačuvaj kao emisiju" Style="{StaticResource Dugme}" Padding="10,4" FontSize="11.5" Margin="0,0,6,0" Click="NaSacuvajRed" />
@@ -528,29 +574,29 @@
                         </WrapPanel>
                     </StackPanel>
 
-                    <Border DockPanel.Dock="Bottom" Background="{StaticResource Lcd}" CornerRadius="9" Padding="16,12" Margin="0,12,0,0"
+                    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Lcd}" CornerRadius="9" Padding="16,12" Margin="0,12,0,0"
                             Visibility="{Binding Plejer.KrajVidljiv, Converter={StaticResource Ima}}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="KRAJ" FontFamily="{StaticResource Lcd14}" FontSize="12" Foreground="{StaticResource Mutan}" Margin="0,0,10,0" />
-                                <TextBlock Text="PLEJLISTE" FontFamily="{StaticResource Lcd14}" FontSize="12" Foreground="{StaticResource Mutan}" />
+                                <TextBlock Text="KRAJ" FontFamily="{StaticResource Lcd14}" FontSize="12" Foreground="{DynamicResource Mutan}" Margin="0,0,10,0" />
+                                <TextBlock Text="PLEJLISTE" FontFamily="{StaticResource Lcd14}" FontSize="12" Foreground="{DynamicResource Mutan}" />
                             </StackPanel>
                             <p:LcdTekst x:Name="KrajLcd" Tekst="{Binding Plejer.KrajSat}" Velicina="36" Margin="0,8,0,8" HorizontalAlignment="Left" />
-                            <TextBlock Text="{Binding Plejer.KrajOpis}" FontSize="12" Foreground="{StaticResource Mutan}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Plejer.KrajOpis}" FontSize="12" Foreground="{DynamicResource Mutan}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
 
                     <DockPanel DockPanel.Dock="Bottom" Margin="6,8,6,0" Visibility="{Binding Plejer.JosOpis, Converter={StaticResource Ima}}">
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding Plejer.JosTrajanje}" Foreground="{StaticResource Mutan}" FontSize="14" />
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Plejer.JosTrajanje}" Foreground="{DynamicResource Mutan}" FontSize="14" />
                         <TextBlock Text="{Binding Plejer.JosOpis}" FontSize="14" />
                     </DockPanel>
 
                     <!-- The queue is a well: songs drop into it, and the lip lights up while files are dragged over -->
                     <p:Udubljenje x:Name="RedUsek" Zaobljenje="12" Unutrasnje="10,8,10,6"
-                                  Pozadina="{StaticResource DubinaPozadina}">
+                                  Pozadina="{DynamicResource DubinaPozadina}">
                         <Grid>
                             <StackPanel Margin="6,4" Visibility="{Binding Plejer.ImaRed, Converter={StaticResource Ima}, ConverterParameter=obrnuto}">
-                                <TextBlock Text="Red je prazan. Klikni album na zidu, dodaj muziku dugmadima ili je prevuci u prozor iz Explorer-a." Foreground="{StaticResource Mutan}" FontSize="13"
+                                <TextBlock Text="Red je prazan. Klikni album na zidu, dodaj muziku dugmadima ili je prevuci u prozor iz Explorer-a." Foreground="{DynamicResource Mutan}" FontSize="13"
                                            TextWrapping="Wrap" />
                                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                     <Button Content="+ Dodaj album" Style="{StaticResource Dugme}" Padding="11,5" FontSize="12" Margin="0,0,8,0" Click="NaDodajAlbum" />
@@ -564,10 +610,10 @@
                                         <DockPanel Height="36" ToolTip="Dupli klik pušta ovu pesmu" ToolTipService.InitialShowDelay="1500">
                                             <Button x:Name="DugmeUkloni" DockPanel.Dock="Right" Style="{StaticResource DugmeAlat}" Content="&#xE711;" Margin="4,0,-6,0"
                                                     Visibility="Collapsed" Click="NaSlediUkloni" ToolTip="Ukloni iz reda" />
-                                            <TextBlock x:Name="Vreme" DockPanel.Dock="Right" Text="{Binding Trajanje}" Foreground="{StaticResource Mutan}" FontSize="14" Margin="10,0,0,0" VerticalAlignment="Center"
+                                            <TextBlock x:Name="Vreme" DockPanel.Dock="Right" Text="{Binding Trajanje}" Foreground="{DynamicResource Mutan}" FontSize="14" Margin="10,0,0,0" VerticalAlignment="Center"
                                                        Typography.NumeralAlignment="Tabular" />
                                             <TextBlock x:Name="Znak" Text="&#xE768;" FontFamily="{StaticResource Ikone}" FontSize="10" VerticalAlignment="Center"
-                                                       Foreground="{StaticResource Akcenat}" Margin="0,0,6,0" Visibility="Collapsed" />
+                                                       Foreground="{DynamicResource Akcenat}" Margin="0,0,6,0" Visibility="Collapsed" />
                                             <TextBlock x:Name="Tekst" Text="{Binding Naslov}" FontSize="14" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                         </DockPanel>
                                         <DataTemplate.Triggers>
@@ -577,7 +623,7 @@
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Tekuca}" Value="True">
                                                 <Setter TargetName="Znak" Property="Visibility" Value="Visible" />
-                                                <Setter TargetName="Tekst" Property="Foreground" Value="{StaticResource Akcenat}" />
+                                                <Setter TargetName="Tekst" Property="Foreground" Value="{DynamicResource Akcenat}" />
                                             </DataTrigger>
                                         </DataTemplate.Triggers>
                                     </DataTemplate>
@@ -606,24 +652,24 @@
                 </Border.Style>
                 <DockPanel Margin="18,22,18,18">
                     <TextBlock DockPanel.Dock="Top" Text="OSTATAK DANA" Style="{StaticResource NaslovSekcije}" Margin="0,0,0,10" />
-                    <Border DockPanel.Dock="Bottom" Background="{StaticResource Lcd}" CornerRadius="9" Padding="16,12" Margin="0,12,0,0">
+                    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Lcd}" CornerRadius="9" Padding="16,12" Margin="0,12,0,0">
                         <StackPanel>
-                            <TextBlock Text="KRAJ PROGRAMA" FontFamily="{StaticResource Lcd14}" FontSize="13" Foreground="{StaticResource Krem}" />
+                            <TextBlock Text="KRAJ PROGRAMA" FontFamily="{StaticResource Lcd14}" FontSize="13" Foreground="{DynamicResource Krem}" />
                             <p:LcdTekst Tekst="{Binding Dan.KrajPrograma}" Velicina="36" Margin="0,8,0,4" HorizontalAlignment="Left" />
-                            <TextBlock Text="{p:Prevod pa Auto DJ na serveru}" FontSize="12" Foreground="{StaticResource Mutan}" />
+                            <TextBlock Text="{p:Prevod pa Auto DJ na serveru}" FontSize="12" Foreground="{DynamicResource Mutan}" />
                         </StackPanel>
                     </Border>
                     <!-- Same box as the queue: the day ahead is also a place songs go into -->
                     <p:Udubljenje Zaobljenje="12" Unutrasnje="14,10,14,8"
-                                  Pozadina="{StaticResource DubinaPozadina}">
+                                  Pozadina="{DynamicResource DubinaPozadina}">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                             <ItemsControl ItemsSource="{Binding Dan.Ostatak}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <DockPanel Height="26" Margin="2,0,2,0">
-                                            <TextBlock DockPanel.Dock="Left" Text="{Binding Vreme}" Width="62" Foreground="{StaticResource Mutan}" FontSize="13" VerticalAlignment="Center"
+                                            <TextBlock DockPanel.Dock="Left" Text="{Binding Vreme}" Width="62" Foreground="{DynamicResource Mutan}" FontSize="13" VerticalAlignment="Center"
                                                        Typography.NumeralAlignment="Tabular" />
-                                            <TextBlock Text="{Binding Naziv}" Foreground="{StaticResource Tekst}" FontSize="14" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Naziv}" Foreground="{DynamicResource Tekst}" FontSize="14" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                         </DockPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -635,7 +681,7 @@
         </Grid>
 
         <!-- ===== The song picked in the list, or the one playing ===== -->
-        <Border x:Name="PanelPesme" Grid.Row="3" Height="60" Background="{StaticResource Panel}" BorderBrush="{StaticResource Linija}"
+        <Border x:Name="PanelPesme" Grid.Row="3" Height="60" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Linija}"
                 BorderThickness="0,1,0,0" Padding="12,6"
                 Visibility="{Binding PrikazUEtru, Converter={StaticResource Ima}, ConverterParameter=obrnuto}">
             <Grid>
@@ -648,12 +694,12 @@
                     <Image Source="{Binding Izabrana.Omot}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Izabrana.Naslov}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Tekst}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding Izabrana.Putanja}" FontSize="12" Foreground="{StaticResource Mutan}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Izabrana.Naslov}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Tekst}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Izabrana.Putanja}" FontSize="12" Foreground="{DynamicResource Mutan}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="14,0,0,0">
-                    <TextBlock Text="{Binding Izabrana.Kvalitet}" FontSize="12" Foreground="{StaticResource Mutan}" HorizontalAlignment="Right" />
-                    <TextBlock Text="{Binding Izabrana.Pustano}" FontSize="12" Foreground="{StaticResource Mutan}" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding Izabrana.Kvalitet}" FontSize="12" Foreground="{DynamicResource Mutan}" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding Izabrana.Pustano}" FontSize="12" Foreground="{DynamicResource Mutan}" HorizontalAlignment="Right" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -670,8 +716,8 @@
                     <Button x:Name="DugmeMesanje" Style="{StaticResource DugmeDole}" Content="&#xE8B1;" Command="{Binding Plejer.PromeniMesanjeCommand}" />
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock x:Name="StatusDesno" Text="{Binding Plejer.StatusKraj}" ToolTip="{Binding Plejer.StatusKraj}" MaxWidth="380" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="{StaticResource Mutan}" VerticalAlignment="Center" Margin="0,0,14,0" />
-                    <TextBlock Text="&#xE767;" FontFamily="{StaticResource Ikone}" FontSize="14" Foreground="{StaticResource Mutan}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock x:Name="StatusDesno" Text="{Binding Plejer.StatusKraj}" ToolTip="{Binding Plejer.StatusKraj}" MaxWidth="380" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="{DynamicResource Mutan}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                    <TextBlock Text="&#xE767;" FontFamily="{StaticResource Ikone}" FontSize="14" Foreground="{DynamicResource Mutan}" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <Slider Style="{StaticResource Klizac}" Minimum="0" Maximum="1" Value="{Binding Plejer.Jacina}" ToolTip="Jačina" Width="130" VerticalAlignment="Center" />
                 </StackPanel>
                 <Grid Margin="16,0" VerticalAlignment="Center">
@@ -679,7 +725,7 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" MinWidth="120" MaxWidth="560" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="StatusLevo" Text="{Binding Plejer.StatusStavke}" ToolTip="{Binding Plejer.StatusStavke}" FontSize="13" Foreground="{StaticResource Mutan}" MaxWidth="380"
+                    <TextBlock x:Name="StatusLevo" Text="{Binding Plejer.StatusStavke}" ToolTip="{Binding Plejer.StatusStavke}" FontSize="13" Foreground="{DynamicResource Mutan}" MaxWidth="380"
                                VerticalAlignment="Center" Margin="0,0,16,0" TextTrimming="CharacterEllipsis" />
                     <p:NivoMetar x:Name="Nivo" Grid.Column="1" Height="20" VerticalAlignment="Center"
                                  Aktivan="{Binding Plejer.Svira}"
@@ -701,10 +747,10 @@
         </Border>
 
         <!-- ===== Status bar ===== -->
-        <Border Grid.Row="5" Background="{StaticResource Pozadina}" BorderBrush="{StaticResource Linija}" BorderThickness="0,1,0,0" Padding="12,0">
+        <Border Grid.Row="5" Background="{DynamicResource Pozadina}" BorderBrush="{DynamicResource Linija}" BorderThickness="0,1,0,0" Padding="12,0">
             <DockPanel LastChildFill="False">
                 <Button x:Name="DugmeVerzija" DockPanel.Dock="Right" Style="{StaticResource StavkaMenija}" Click="NaVerzije" ToolTip="Šta je novo" FontSize="12" Padding="0">
-                    <TextBlock Text="{Binding Verzija}" FontSize="12" Foreground="{StaticResource Mutan}" />
+                    <TextBlock Text="{Binding Verzija}" FontSize="12" Foreground="{DynamicResource Mutan}" />
                 </Button>
                 <Border DockPanel.Dock="Left" CornerRadius="12" Background="{Binding Plejer.PozadinaEmitovanja}"
                         BorderBrush="{Binding Plejer.IvicaEmitovanja}" BorderThickness="1" Padding="4,1,2,1"
@@ -716,9 +762,9 @@
                                        TextTrimming="CharacterEllipsis" FontSize="12" FontWeight="Bold" Foreground="#1B1206" />
                         </Border>
                         <Ellipse Width="8" Height="8" Fill="{Binding Plejer.BojaEmitovanja}" VerticalAlignment="Center" Margin="0,0,7,0" />
-                        <TextBlock Text="{Binding Plejer.StatusEmitovanja}" FontSize="12" Foreground="{StaticResource Tekst}"
+                        <TextBlock Text="{Binding Plejer.StatusEmitovanja}" FontSize="12" Foreground="{DynamicResource Tekst}"
                                    VerticalAlignment="Center" Margin="0,0,7,0" />
-                        <Border Width="1" Height="14" Background="{StaticResource Linija}" VerticalAlignment="Center" Margin="0,0,3,0" />
+                        <Border Width="1" Height="14" Background="{DynamicResource Linija}" VerticalAlignment="Center" Margin="0,0,3,0" />
                         <Button Style="{StaticResource DugmeVeze}" Command="{Binding Plejer.UkljuciEmitovanjeCommand}"
                                 Content="{Binding Plejer.NaslovEmitovanja}" ToolTip="{Binding Plejer.OpisEmitovanja}" />
                     </StackPanel>

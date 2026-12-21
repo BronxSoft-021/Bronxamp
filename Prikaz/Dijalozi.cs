@@ -18,8 +18,8 @@ public abstract class TamniDijalog : Window
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = (Brush)Application.Current.FindResource("Panel");
-        BorderBrush = (Brush)Application.Current.FindResource("PovrsinaHover");
+        SetResourceReference(BackgroundProperty, "Panel");
+        SetResourceReference(BorderBrushProperty, "PovrsinaHover");
         BorderThickness = new Thickness(1);
         FontFamily = new FontFamily("Segoe UI");
         KeyDown += (_, e) =>

@@ -48,6 +48,18 @@
     <SolidColorBrush x:Key="LcdTrake" Color="{StaticResource BojaLcd}" Opacity="0.76" />
     <SolidColorBrush x:Key="LcdDuh" Color="{StaticResource BojaLcdDuh}" />
     <SolidColorBrush x:Key="Upozorenje" Color="{StaticResource BojaUpozorenje}" />
+    <SolidColorBrush x:Key="GreskaTekst" Color="#FF8A7A" />
+    <SolidColorBrush x:Key="GreskaZnacka" Color="#C8382A" />
+    <SolidColorBrush x:Key="TekucaStavka" Color="#3A2E1A" />
+    <SolidColorBrush x:Key="IzabranaStavka" Color="#2A2118" />
+    <SolidColorBrush x:Key="TekstIzabraneStavke" Color="#FFB589" />
+    <SolidColorBrush x:Key="IvicaMenija" Color="#34343F" />
+    <SolidColorBrush x:Key="PodlogaHover" Color="#1F1F27" />
+    <SolidColorBrush x:Key="KlizacSkrola" Color="#3A3A46" />
+    <SolidColorBrush x:Key="KlizacSkrolaHover" Color="#55555F" />
+    <SolidColorBrush x:Key="KlizacSkrolaPritisnut" Color="#6B6B76" />
+    <Color x:Key="BojaIzabraneStavke">#3A2C26</Color>
+    <Color x:Key="BojaTekstaIzabraneStavke">#FFB589</Color>
 
     <!-- Floor of the place where songs go in: black at the far (top) end, panel grey at the near end -->
     <LinearGradientBrush x:Key="DubinaPozadina" StartPoint="0,0" EndPoint="0,1">
@@ -63,22 +75,22 @@
     <BooleanToVisibilityConverter x:Key="BoolUVidljivost" />
 
     <Style x:Key="KarticaPodesavanja" TargetType="TabItem">
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="Padding" Value="14,8" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Border x:Name="Kartica" Background="{StaticResource Panel}" Padding="{TemplateBinding Padding}"
+                    <Border x:Name="Kartica" Background="{DynamicResource Panel}" Padding="{TemplateBinding Padding}"
                             BorderThickness="0,0,0,2" BorderBrush="Transparent">
                         <ContentPresenter ContentSource="Header" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Kartica" Property="Background" Value="{StaticResource Povrsina}" />
+                            <Setter TargetName="Kartica" Property="Background" Value="{DynamicResource Povrsina}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Kartica" Property="Background" Value="{StaticResource Povrsina}" />
-                            <Setter TargetName="Kartica" Property="BorderBrush" Value="{StaticResource Akcenat}" />
+                            <Setter TargetName="Kartica" Property="Background" Value="{DynamicResource Povrsina}" />
+                            <Setter TargetName="Kartica" Property="BorderBrush" Value="{DynamicResource Akcenat}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -90,13 +102,13 @@
     <Style x:Key="NaslovSekcije" TargetType="TextBlock">
         <Setter Property="FontSize" Value="11" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource Bled}" />
+        <Setter Property="Foreground" Value="{DynamicResource Bled}" />
     </Style>
 
     <Style x:Key="NaslovStrane" TargetType="TextBlock">
         <Setter Property="FontSize" Value="24" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
@@ -105,7 +117,7 @@
         <Setter Property="Width" Value="46" />
         <Setter Property="Height" Value="46" />
         <Setter Property="Background" Value="#33000000" />
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="FontFamily" Value="{StaticResource Ikone}" />
         <Setter Property="FontSize" Value="15" />
         <Setter Property="Focusable" Value="False" />
@@ -137,7 +149,7 @@
         <Setter Property="Width" Value="30" />
         <Setter Property="Height" Value="30" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="FontFamily" Value="{StaticResource Ikone}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Focusable" Value="False" />
@@ -165,7 +177,7 @@
         <Setter Property="Width" Value="42" />
         <Setter Property="Height" Value="30" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="FontFamily" Value="{StaticResource Ikone}" />
         <Setter Property="FontSize" Value="10" />
         <Setter Property="Focusable" Value="False" />
@@ -203,8 +215,8 @@
     </Style>
 
     <Style x:Key="Dugme" TargetType="Button">
-        <Setter Property="Background" Value="{StaticResource Povrsina}" />
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Background" Value="{DynamicResource Povrsina}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="Padding" Value="16,8" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Cursor" Value="Hand" />
@@ -216,7 +228,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Pozadina" Property="Background" Value="{StaticResource PovrsinaHover}" />
+                            <Setter TargetName="Pozadina" Property="Background" Value="{DynamicResource PovrsinaHover}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Pozadina" Property="Opacity" Value="0.8" />
@@ -231,7 +243,7 @@
     </Style>
 
     <Style x:Key="DugmeGlavno" TargetType="Button" BasedOn="{StaticResource Dugme}">
-        <Setter Property="Background" Value="{StaticResource Akcenat}" />
+        <Setter Property="Background" Value="{DynamicResource Akcenat}" />
         <Setter Property="Foreground" Value="#1B1206" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Template">
@@ -259,7 +271,7 @@
     <!-- Quiet action inside the connection bar in the status row -->
     <Style x:Key="DugmeVeze" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource Akcenat}" />
+        <Setter Property="Foreground" Value="{DynamicResource Akcenat}" />
         <Setter Property="Padding" Value="10,3" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -273,7 +285,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Pozadina" Property="Background" Value="{StaticResource PovrsinaHover}" />
+                            <Setter TargetName="Pozadina" Property="Background" Value="{DynamicResource PovrsinaHover}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Pozadina" Property="Opacity" Value="0.75" />
@@ -289,7 +301,7 @@
 
     <!-- Left menu entry -->
     <Style x:Key="StavkaMenija" TargetType="Button">
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="FontSize" Value="15" />
@@ -303,7 +315,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Pozadina" Property="Background" Value="#1F1F27" />
+                            <Setter TargetName="Pozadina" Property="Background" Value="{DynamicResource PodlogaHover}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -314,8 +326,8 @@
     <!-- Omoti / Lista / A-Š / Godina -->
     <!-- Parts of a page, above it. The data is a NavStavka. -->
     <Style x:Key="Pilula" TargetType="Button">
-        <Setter Property="Foreground" Value="{StaticResource Mutan}" />
-        <Setter Property="Background" Value="{StaticResource Povrsina}" />
+        <Setter Property="Foreground" Value="{DynamicResource Mutan}" />
+        <Setter Property="Background" Value="{DynamicResource Povrsina}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Margin" Value="0,0,8,0" />
         <Setter Property="Focusable" Value="False" />
@@ -331,19 +343,19 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Foreground" Value="{StaticResource Tekst}" />
-                <Setter Property="Background" Value="{StaticResource PovrsinaHover}" />
+                <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
+                <Setter Property="Background" Value="{DynamicResource PovrsinaHover}" />
             </Trigger>
             <DataTrigger Binding="{Binding Aktivna}" Value="True">
-                <Setter Property="Foreground" Value="{StaticResource Tekst}" />
-                <Setter Property="Background" Value="{StaticResource PovrsinaHover}" />
+                <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
+                <Setter Property="Background" Value="{DynamicResource PovrsinaHover}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
 
     <Style x:Key="TabPrikaza" TargetType="RadioButton">
-        <Setter Property="Foreground" Value="{StaticResource Mutan}" />
+        <Setter Property="Foreground" Value="{DynamicResource Mutan}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Margin" Value="16,0,0,0" />
         <Setter Property="Focusable" Value="False" />
@@ -353,15 +365,15 @@
                 <ControlTemplate TargetType="RadioButton">
                     <StackPanel Background="Transparent">
                         <ContentPresenter />
-                        <Border x:Name="Crta" Height="2" Margin="0,5,0,0" Background="{StaticResource Akcenat}" Visibility="Hidden" />
+                        <Border x:Name="Crta" Height="2" Margin="0,5,0,0" Background="{DynamicResource Akcenat}" Visibility="Hidden" />
                     </StackPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Crta" Property="Visibility" Value="Visible" />
-                            <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -371,10 +383,10 @@
 
     <!-- ===== Input ===== -->
     <Style x:Key="PoljeZaUnos" TargetType="TextBox">
-        <Setter Property="Background" Value="{StaticResource Povrsina}" />
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
-        <Setter Property="CaretBrush" Value="{StaticResource Tekst}" />
-        <Setter Property="SelectionBrush" Value="{StaticResource Akcenat}" />
+        <Setter Property="Background" Value="{DynamicResource Povrsina}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Tekst}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource Akcenat}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Padding" Value="10,8" />
@@ -390,14 +402,14 @@
     </Style>
 
     <Style TargetType="CheckBox">
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <StackPanel Orientation="Horizontal" Background="Transparent">
-                        <Border x:Name="Kutija" Width="18" Height="18" CornerRadius="4" Background="{StaticResource Povrsina}" VerticalAlignment="Center">
+                        <Border x:Name="Kutija" Width="18" Height="18" CornerRadius="4" Background="{DynamicResource Povrsina}" VerticalAlignment="Center">
                             <TextBlock x:Name="Kvacica" Text="&#xE73E;" FontFamily="{StaticResource Ikone}" FontSize="11" Foreground="#1B1206"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Hidden" />
                         </Border>
@@ -405,7 +417,7 @@
                     </StackPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Kutija" Property="Background" Value="{StaticResource Akcenat}" />
+                            <Setter TargetName="Kutija" Property="Background" Value="{DynamicResource Akcenat}" />
                             <Setter TargetName="Kvacica" Property="Visibility" Value="Visible" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -440,7 +452,7 @@
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
                                             <Grid Background="Transparent">
-                                                <Border Height="4" CornerRadius="2" Background="{StaticResource Krem}" VerticalAlignment="Center" />
+                                                <Border Height="4" CornerRadius="2" Background="{DynamicResource Krem}" VerticalAlignment="Center" />
                                             </Grid>
                                         </ControlTemplate>
                                     </RepeatButton.Template>
@@ -453,7 +465,7 @@
                                 <Thumb Width="12" Height="12">
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
-                                            <Ellipse Fill="{StaticResource Krem}" />
+                                            <Ellipse Fill="{DynamicResource Krem}" />
                                         </ControlTemplate>
                                     </Thumb.Template>
                                 </Thumb>
@@ -470,13 +482,13 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="Palac" Background="#3A3A46" CornerRadius="4" Margin="2" />
+                    <Border x:Name="Palac" Background="{DynamicResource KlizacSkrola}" CornerRadius="4" Margin="2" />
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Palac" Property="Background" Value="#55555F" />
+                            <Setter TargetName="Palac" Property="Background" Value="{DynamicResource KlizacSkrolaHover}" />
                         </Trigger>
                         <Trigger Property="IsDragging" Value="True">
-                            <Setter TargetName="Palac" Property="Background" Value="#6B6B76" />
+                            <Setter TargetName="Palac" Property="Background" Value="{DynamicResource KlizacSkrolaPritisnut}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -537,7 +549,7 @@
 
     <!-- ListBox rows -->
     <Style x:Key="RedListe" TargetType="ListBoxItem">
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -549,10 +561,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Pozadina" Property="Background" Value="#1F1F27" />
+                            <Setter TargetName="Pozadina" Property="Background" Value="{DynamicResource PodlogaHover}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Pozadina" Property="Background" Value="#2B2B36" />
+                            <Setter TargetName="Pozadina" Property="Background" Value="{DynamicResource PovrsinaHover}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -563,7 +575,7 @@
     <Style x:Key="Lista" TargetType="ListBox">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource RedListe}" />
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
         <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
@@ -573,7 +585,7 @@
 
     <!-- Song list with columns: tight rows, the header is drawn by the GridView -->
     <Style x:Key="RedKolona" TargetType="ListViewItem">
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -587,10 +599,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Pozadina" Property="Background" Value="#1F1F27" />
+                            <Setter TargetName="Pozadina" Property="Background" Value="{DynamicResource PodlogaHover}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Pozadina" Property="Background" Value="#2B2B36" />
+                            <Setter TargetName="Pozadina" Property="Background" Value="{DynamicResource PovrsinaHover}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -638,7 +650,7 @@
     <Style x:Key="ListaKolona" TargetType="ListView">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource RedKolona}" />
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
         <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
@@ -657,7 +669,7 @@
     </Style>
 
     <Style x:Key="ZaglavljeKolone" TargetType="GridViewColumnHeader">
-        <Setter Property="Foreground" Value="{StaticResource Mutan}" />
+        <Setter Property="Foreground" Value="{DynamicResource Mutan}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Height" Value="28" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
@@ -666,14 +678,14 @@
             <Setter.Value>
                 <ControlTemplate TargetType="GridViewColumnHeader">
                     <Grid Background="Transparent">
-                        <Border BorderBrush="{StaticResource Linija}" BorderThickness="0,0,0,1" />
+                        <Border BorderBrush="{DynamicResource Linija}" BorderThickness="0,0,0,1" />
                         <ContentPresenter Margin="6,0" VerticalAlignment="Center" RecognizesAccessKey="False"
                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
                         <Thumb x:Name="PART_HeaderGripper" HorizontalAlignment="Right" Width="9" Margin="0,0,-4,0" Cursor="SizeWE">
                             <Thumb.Template>
                                 <ControlTemplate TargetType="Thumb">
                                     <Border Background="Transparent">
-                                        <Border Width="1" Margin="0,7" Background="{StaticResource Linija}" />
+                                        <Border Width="1" Margin="0,7" Background="{DynamicResource Linija}" />
                                     </Border>
                                 </ControlTemplate>
                             </Thumb.Template>
@@ -707,10 +719,11 @@
         <Setter Property="Margin" Value="0,0,5,0" />
         <Style.Triggers>
             <Trigger Property="p:IzgledEtar.Graphite" Value="True">
+                <Setter Property="Background" Value="{DynamicResource GraphiteDugme}" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="Okvir" Background="{DynamicResource GraphiteDugme}"
+                            <Border x:Name="Okvir" Background="{TemplateBinding Background}"
                                     BorderBrush="{DynamicResource GraphiteLinija}" BorderThickness="1" CornerRadius="5">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
@@ -719,7 +732,7 @@
                                     <Setter TargetName="Okvir" Property="BorderBrush" Value="{DynamicResource GraphiteJantar}" />
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="Okvir" Property="Background" Value="#232528" />
+                                    <Setter TargetName="Okvir" Property="Background" Value="{DynamicResource Panel}" />
                                     <Setter Property="Foreground" Value="{DynamicResource GraphiteJantar}" />
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
@@ -734,8 +747,8 @@
     </Style>
 
     <Style x:Key="PanelUEtru" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource Panel}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linija}" />
+        <Setter Property="Background" Value="{DynamicResource Panel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linija}" />
         <Style.Triggers>
             <Trigger Property="p:IzgledEtar.Graphite" Value="True">
                 <Setter Property="Background" Value="{DynamicResource GraphitePanel}" />
@@ -746,12 +759,12 @@
 
     <!-- Dark context menu -->
     <Style TargetType="ContextMenu">
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="HasDropShadow" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContextMenu">
-                    <Border Background="#22222B" BorderBrush="#34343F" BorderThickness="1" CornerRadius="8" Padding="4">
+                    <Border Background="{DynamicResource Povrsina}" BorderBrush="{DynamicResource IvicaMenija}" BorderThickness="1" CornerRadius="8" Padding="4">
                         <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
                     </Border>
                 </ControlTemplate>
@@ -764,14 +777,14 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Separator">
-                    <Border Height="1" Background="#34343F" Margin="8,4" />
+                    <Border Height="1" Background="{DynamicResource IvicaMenija}" Margin="8,4" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
 
     <Style TargetType="MenuItem">
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Template">
             <Setter.Value>
@@ -780,7 +793,7 @@
                         <Border x:Name="Pozadina" Background="Transparent" CornerRadius="5" Padding="12,6,10,6" MinWidth="190">
                             <DockPanel>
                                 <TextBlock x:Name="Kvacica" DockPanel.Dock="Left" Text="&#xE73E;" FontFamily="{StaticResource Ikone}" FontSize="11" Width="22"
-                                           Foreground="{StaticResource Akcenat}" VerticalAlignment="Center" Visibility="Collapsed" />
+                                           Foreground="{DynamicResource Akcenat}" VerticalAlignment="Center" Visibility="Collapsed" />
                                 <TextBlock x:Name="Strelica" DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="{StaticResource Ikone}"
                                            FontSize="9" VerticalAlignment="Center" Margin="16,0,0,0" Visibility="Collapsed" />
                                 <ContentPresenter ContentSource="Header" RecognizesAccessKey="False" VerticalAlignment="Center" />
@@ -788,7 +801,7 @@
                         </Border>
                         <Popup x:Name="PART_Popup" Placement="Right" IsOpen="{TemplateBinding IsSubmenuOpen}"
                                AllowsTransparency="True" Focusable="False" PopupAnimation="None">
-                            <Border Background="#22222B" BorderBrush="#34343F" BorderThickness="1" CornerRadius="8" Padding="4">
+                            <Border Background="{DynamicResource Povrsina}" BorderBrush="{DynamicResource IvicaMenija}" BorderThickness="1" CornerRadius="8" Padding="4">
                                 <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto">
                                     <StackPanel IsItemsHost="True" />
                                 </ScrollViewer>
@@ -806,10 +819,10 @@
                             <Setter TargetName="Kvacica" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsHighlighted" Value="True">
-                            <Setter TargetName="Pozadina" Property="Background" Value="#34343F" />
+                            <Setter TargetName="Pozadina" Property="Background" Value="{DynamicResource IvicaMenija}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Foreground" Value="{StaticResource Bled}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Bled}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -818,11 +831,11 @@
     </Style>
 
     <Style TargetType="ToolTip">
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
-                    <Border Background="#22222B" BorderBrush="#34343F" BorderThickness="1" CornerRadius="6" Padding="9,5">
+                    <Border Background="{DynamicResource Povrsina}" BorderBrush="{DynamicResource IvicaMenija}" BorderThickness="1" CornerRadius="6" Padding="9,5">
                         <ContentPresenter />
                     </Border>
                 </ControlTemplate>
@@ -832,7 +845,7 @@
 
     <!-- ComboBox -->
     <Style x:Key="PadajuciSpisak" TargetType="ComboBox">
-        <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+        <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Template">
             <Setter.Value>
@@ -841,13 +854,13 @@
                         <ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
-                                    <Border x:Name="Pozadina" Background="{StaticResource Povrsina}" CornerRadius="8">
-                                        <TextBlock Text="&#xE70D;" FontFamily="{StaticResource Ikone}" FontSize="10" Foreground="{StaticResource Mutan}"
+                                    <Border x:Name="Pozadina" Background="{DynamicResource Povrsina}" CornerRadius="8">
+                                        <TextBlock Text="&#xE70D;" FontFamily="{StaticResource Ikone}" FontSize="10" Foreground="{DynamicResource Mutan}"
                                                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,11,0" />
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Pozadina" Property="Background" Value="{StaticResource PovrsinaHover}" />
+                                            <Setter TargetName="Pozadina" Property="Background" Value="{DynamicResource PovrsinaHover}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -856,7 +869,7 @@
                         <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
                                           IsHitTestVisible="False" Margin="12,8,30,8" VerticalAlignment="Center" HorizontalAlignment="Left" />
                         <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False" PopupAnimation="None">
-                            <Border Background="#22222B" BorderBrush="#34343F" BorderThickness="1" CornerRadius="8" Padding="4"
+                            <Border Background="{DynamicResource Povrsina}" BorderBrush="{DynamicResource IvicaMenija}" BorderThickness="1" CornerRadius="8" Padding="4"
                                     MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="280">
                                 <ScrollViewer>
                                     <StackPanel IsItemsHost="True" />
@@ -870,7 +883,7 @@
         <Setter Property="ItemContainerStyle">
             <Setter.Value>
                 <Style TargetType="ComboBoxItem">
-                    <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
                     <Setter Property="HorizontalContentAlignment" Value="Left" />
                     <Setter Property="VerticalContentAlignment" Value="Center" />
                     <Setter Property="Template">
@@ -881,7 +894,7 @@
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsHighlighted" Value="True">
-                                        <Setter TargetName="Pozadina" Property="Background" Value="#34343F" />
+                                        <Setter TargetName="Pozadina" Property="Background" Value="{DynamicResource IvicaMenija}" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>

@@ -847,10 +847,11 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         }
     }
 
-    private bool PoveziStream(ProfilEmitovanja profil)
+    /// <param name="uPozadini">The connection opens off the window's thread; the bar shows how it goes.</param>
+    private bool PoveziStream(ProfilEmitovanja profil, bool uPozadini = false)
     {
         bool ok = _stream.Povezi(profil.Server, profil.Port, profil.Mount, profil.Korisnik,
-            Sistem.Zastita.Desifruj(profil.Lozinka), profil.Kbps, ImePrograma, profil.Hz, profil.Protokol, profil.StreamId);
+            Sistem.Zastita.Desifruj(profil.Lozinka), profil.Kbps, ImePrograma, profil.Hz, profil.Protokol, profil.StreamId, uPozadini);
         if (ok && Tekuca is { } pesma) _stream.NaslovPesme(pesma.Izvodjac, pesma.Naslov);
         OsveziEmitovanje();
         return ok;
@@ -859,11 +860,11 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     private static OporavakEmitovanja TrenutniOporavakEmitovanja(ProfilEmitovanja profil) =>
         new(DateTime.Today, profil.Id, profil.Server, profil.Port, profil.Mount, profil.Korisnik, profil.Protokol, profil.StreamId);
 
-    private void SacuvajOporavakEmitovanja(OporavakEmitovanja? oporavak)
+    private void SacuvajOporavakEmitovanja(OporavakEmitovanja? oporavak, bool iRezervu = false)
     {
-        if (_podesavanja.StreamOporavak == oporavak) return;
+        if (_podesavanja.StreamOporavak == oporavak && !iRezervu) return;
         _podesavanja.StreamOporavak = oporavak;
-        _podesavanja.Sacuvaj();
+        _podesavanja.Sacuvaj(iRezervu);
     }
 
     /// <param name="datumPrograma">Date of the programme that runs, or null. A night show belongs to the evening
@@ -874,7 +875,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         if (datumPrograma is { } program && _podesavanja.AktivniProfil is { } profil && profil.GreskaVeze() == null
             && (oporavak.Datum == DateTime.Today || oporavak.Datum == program)
             && oporavak == TrenutniOporavakEmitovanja(profil) with { Datum = oporavak.Datum })
-            PoveziStream(profil);
+            PoveziStream(profil, uPozadini: true);
         else
             SacuvajOporavakEmitovanja(null);
     }
@@ -898,7 +899,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         if (_stream.Zeljeno)
         {
             EmitujKadKreneDan = false;
-            SacuvajOporavakEmitovanja(null);
+            SacuvajOporavakEmitovanja(null, iRezervu: true);
             _stream.Prekini();
             _bioNaEtru = false;
             OsveziEmitovanje();
@@ -916,7 +917,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         }
         _bioNaEtru = false;   // a fresh turn-on: a drop is reported only once it has really been on air
         SacuvajOporavakEmitovanja(TrenutniOporavakEmitovanja(profil));
-        if (!PoveziStream(profil))
+        if (!PoveziStream(profil, uPozadini: true))
             Poruka?.Invoke(_stream.Poruka ?? "Emitovanje nije uspelo.");
     }
 
@@ -977,6 +978,8 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     }
 
     internal void PostaviKrajNocnogPrograma(DateTime? kraj) => _stream.PostaviKrajNocnogPrograma(kraj);
+    /// <summary>The day says whether something follows soon, so a short silence does not drop the connection.</summary>
+    internal void CuvajVezuUPauzi(bool cuvaj) => _stream.CuvajUPauzi = cuvaj;
     internal void ZavrsiNocniProgram() => _stream.ZavrsiNocniProgram();
 
     private void OsveziEmitovanje()
@@ -1049,7 +1052,8 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     public void Dispose()
     {
         _sat.Stop();
-        _podesavanja.StreamOporavak = null;
+        // After a Windows restart the day goes on, and so does the broadcast.
+        if (!App.SistemSeGasi) _podesavanja.StreamOporavak = null;
         _preslusavanje.Dispose();
         _stream.Dispose();
         _zvuk.Dispose();

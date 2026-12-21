@@ -28,7 +28,7 @@
             <Button x:Name="ProveriZvuk" Grid.Column="2" Click="NaProveru" Style="{StaticResource Dugme}"
                     Padding="9,4" VerticalAlignment="Center" />
             <Button x:Name="DugmeDnevnikRada" Grid.Column="3" Content="{p:Prevod Dnevnik rada}"
-                    ToolTip="{p:Prevod Dnevnik rada (eksperimentalno)}" Click="NaDnevnikRada"
+                    Click="NaDnevnikRada"
                     Style="{StaticResource Dugme}" Padding="9,4" Margin="6,0,0,0" VerticalAlignment="Center" />
         </Grid>
     </Border>

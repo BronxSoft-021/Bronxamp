@@ -100,17 +100,7 @@ public partial class PregledEtar : UserControl
         if (_provera == null) await Proveri(_adresa);
     }
 
-    private void NaDnevnikRada(object sender, RoutedEventArgs e)
-    {
-        if (Window.GetWindow(this) is not { } vlasnik) return;
-        if (vlasnik.OwnedWindows.OfType<DnevnikRadaPrikaz>().FirstOrDefault() is { } otvoreni)
-        {
-            if (otvoreni.WindowState == WindowState.Minimized) otvoreni.WindowState = WindowState.Normal;
-            otvoreni.Activate();
-            return;
-        }
-        new DnevnikRadaPrikaz { Owner = vlasnik }.Show();
-    }
+    private void NaDnevnikRada(object sender, RoutedEventArgs e) => App.Vm.OtvoriDnevnikRada();
 
     private async Task Proveri(Uri adresa)
     {
@@ -154,7 +144,7 @@ public partial class PregledEtar : UserControl
         StanjeZvuka.Text = Rec.T(_adresa == null ? "Adresa za slušanje nije podešena."
             : _provera is { IsCancellationRequested: false } ? "Proveravam zvuk…"
             : _ishod ?? "Zvuk još nije proveren.");
-        StanjeZvuka.Foreground = FindResource("Tekst") as Brush;
+        StanjeZvuka.SetResourceReference(TextBlock.ForegroundProperty, "Tekst");
         if (_provera == null && _ishod != null)
             StanjeZvuka.Foreground = _ishod == ProveraStrimaProzor.KljucIshoda(RezultatStrima.Zvuk)
                 ? Brushes.LightGreen : FindResource("Upozorenje") as Brush;

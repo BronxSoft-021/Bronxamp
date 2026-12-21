@@ -23,6 +23,10 @@ Kako dalje:
 
 Verzije:
 Cela istorija je u programu: klik na verziju levo dole (Verzije.cs).
+- 1.1.132.144 (21. 12. 2026.): + Classic, Graphite i Studio za ceo Bronxamp; − ručno ugašeno emitovanje ostaje ugašeno posle oporavka podešavanja.
+- 1.1.131.143 (21. 12. 2026.): − zaustavljen dan se ne vraća kao pokrenut iz rezervne kopije; − fajl koji nestane pri prekinutom čuvanju vraća se iz kopije; − dnevnik rada broji sve greške i posle 5.000 zapisa; − uključivanje emitovanja ne zaustavlja prozor; − ponovno uključivanje ne čeka zaostalu pauzu; − novi pokušaj povezivanja najkasnije na 15 s.
+- 1.1.131.137 (20. 12. 2026.): + ako program pukne usred dana, sam se ponovo pokrene i nastavi po satu; − podešavanja i složen dan imaju rezervnu kopiju, pa nestanak struje ne može da ih obriše; − dan se nastavlja i posle gašenja Windowsa.
+- 1.1.130.135 (20. 12. 2026.): + Dnevnik rada u levom meniju, sa brojem novih grešaka i čuvanjem 30 dana; − kratka pauza pred zadati termin (do 60 s) više ne prekida vezu sa serverom.
 - 1.1.129.134 (19. 12. 2026.): + prelaz između pesama i dok svira složen dan (kvačica u Podešavanjima, samo iz pesme u pesmu); + normalizacija ujednačava i jinglove.
 - 1.1.127.134 (19. 12. 2026.): + noćne emisije, okvir ikonice u boji veze, pitanje za emitovanje pri pokretanju dana, Windows obaveštenja o vezi; − blok se sastavlja po minutaži svih pesama, donja traka odbrojava do kraja segmenta.
 - 1.1.120.121 (15. 12. 2026.): oznaka verzije je kraća, 1.F.Y.Z bez datuma.

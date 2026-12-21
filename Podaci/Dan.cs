@@ -109,15 +109,13 @@ public sealed class SlozenDan
 
     public static string Putanja(string folder, DateTime datum) => Path.Combine(folder, $"{datum:yyyy-MM-dd}.json");
 
-    public void Sacuvaj(string folder)
+    /// <param name="iRezervu">The backup gets this version too: a stopped day must not come back as a running one.</param>
+    public void Sacuvaj(string folder, bool iRezervu = false)
     {
         try
         {
             Directory.CreateDirectory(folder);
-            var fajl = Putanja(folder, Pocetak);
-            var privremeni = fajl + ".novo";
-            File.WriteAllText(privremeni, JsonSerializer.Serialize(this, Format));
-            File.Move(privremeni, fajl, true);
+            Sistem.SiguranFajl.Upisi(Putanja(folder, Pocetak), JsonSerializer.Serialize(this, Format), iRezervu);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -129,7 +127,7 @@ public sealed class SlozenDan
     {
         try
         {
-            File.Delete(Putanja(folder, datum));
+            Sistem.SiguranFajl.Obrisi(Putanja(folder, datum));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -137,12 +135,16 @@ public sealed class SlozenDan
         }
     }
 
+    /// <summary>The day that was started and neither ended nor stopped. A night programme belongs to the evening before.</summary>
+    public static SlozenDan? UToku(string folder, DateTime sada) =>
+        new[] { sada.Date.AddDays(-1), sada.Date }.Select(d => Ucitaj(folder, d))
+            .FirstOrDefault(d => d is { Pokrenut: true } && sada < d.Kraj);
+
     public static SlozenDan? Ucitaj(string folder, DateTime datum)
     {
         try
         {
-            var fajl = Putanja(folder, datum);
-            return File.Exists(fajl) ? JsonSerializer.Deserialize<SlozenDan>(File.ReadAllText(fajl)) : null;
+            return Sistem.SiguranFajl.Procitaj(Putanja(folder, datum), t => JsonSerializer.Deserialize<SlozenDan>(t));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {

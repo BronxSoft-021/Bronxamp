@@ -113,6 +113,14 @@ public static class EkranTest
             var graphiteJantar = (Brush)prozor.FindResource("GraphiteJantar");
             var gornjaTraka = (FrameworkElement)prozor.FindName("GornjaTraka");
             double visinaClassic = gornjaTraka.ActualHeight, visinaLcd = lcd.ActualHeight;
+            var classicPozadina = prozor.Background;
+            var ton = Path.Combine(folder, "proba-tema.wav");
+            NapraviTon(ton, 60);
+            var pesma = DanStrana.Privremena(new(ton, "Fates Warning", "Guardian", 60), "Proba teme");
+            vm.Plejer.Red.Postavi([pesma], 0, "Proba teme");
+            await vm.Plejer.PustiTekucu();
+            await Cekaj(() => vm.Plejer.Svira && vm.Plejer.Tekuca == pesma && vm.Plejer.Pozicija > 0.5);
+            double preTeme = vm.Plejer.Pozicija;
             vm.Plejer.NaEtruPesma = "Guardian";
             vm.Plejer.NaEtruIzvodjac = "Fates Warning";
             vm.Plejer.PreostaloTekst = "02:13";
@@ -125,11 +133,16 @@ public static class EkranTest
             var izbor = (ComboBox)prozorIzgleda.FindName("IzgledUEtru");
             var sacuvaj = (Button)prozorIzgleda.FindName("DugmeSacuvaj");
             izbor.SelectedIndex = 1;
+            var grafitnaPozadina = prozor.Background;
+            var grafitniPanel = prozorIzgleda.Background;
+            Spisak.Tvrdi(grafitnaPozadina != classicPozadina && vm.PrikaziGraphite && !Podesavanja.Ucitaj().GraphiteUEtru,
+                "Graphite pregled nije promenio ceo prozor bez čuvanja");
             Klikni(sacuvaj);
             prozor.UpdateLayout();
             double visinaGraphite = gornjaTraka.ActualHeight, lcdGraphite = lcd.ActualHeight;
 
             izbor.SelectedIndex = 2;
+            Spisak.Tvrdi(prozor.Background != grafitnaPozadina && prozorIzgleda.Background != grafitniPanel, "Studio nije promenio glavni prozor i Podešavanja");
             Klikni(sacuvaj);
             prozor.UpdateLayout();
             var studioJantar = (Brush)prozor.FindResource("GraphiteJantar");
@@ -144,27 +157,85 @@ public static class EkranTest
             metar.PostaviNivo(0.78, 0.72);
             spektar.PostaviStubice(Enumerable.Range(0, 31).Select(i => Math.Clamp(0.72 - i / 72.0 + 0.17 * Math.Sin(i), 0, 1)).ToArray());
             Slika("bronxamp-u-etru-studio");
+            var jezikTeme = Rec.Jezik;
+            Rec.Jezik = "en";
+            await Cekaj(() => vm.Dan.Naslov == "On air");
+            vm.Plejer.KarticaSlediVreme = Rec.T("Sledi u {0}", "17:34:15");
+            Slika("bronxamp-on-air-studio-en");
+            Rec.Jezik = jezikTeme;
+            await Cekaj(() => vm.Dan.Naslov == Rec.T("U etru"));
+            vm.Plejer.KarticaSlediVreme = Rec.T("Sledi u {0}", "17:34:15");
 
+            vm.OtvoriAlbume();
+            await Cekaj(() => Svi<ZidPrikaz>(sadrzaj).Any(p => p.IsVisible));
+            Spisak.Tvrdi(vm.PrikaziGraphite && satTrake.Boja == studioJantar && metar.Segmentni,
+                "tema se izgubila pri prelasku u Biblioteku");
+            Slika("bronxamp-biblioteka-studio");
             prozorIzgleda.Show();
+            izbor.SelectedIndex = 0;
+            Spisak.Tvrdi(prozor.Background == classicPozadina && !metar.Segmentni && Podesavanja.Ucitaj().StudioUEtru,
+                "pregled Classic teme nije bio privremen");
+            prozorIzgleda.Close();
+            Spisak.Tvrdi(vm.PrikaziGraphite && Podesavanja.Ucitaj().StudioUEtru, "zatvaranje bez čuvanja nije vratilo Studio");
+
+            prozorIzgleda = new PodesavanjaProzor { Owner = prozor };
+            prozorIzgleda.Show();
+            izbor = (ComboBox)prozorIzgleda.FindName("IzgledUEtru");
+            sacuvaj = (Button)prozorIzgleda.FindName("DugmeSacuvaj");
             izbor.SelectedIndex = 0;
             Klikni(sacuvaj);
             Spisak.Tvrdi(!metar.Segmentni && satTrake.Boja == null && ReferenceEquals(prozor.FindResource("GraphiteJantar"), graphiteJantar)
                 && Podesavanja.Ucitaj() is { StudioUEtru: false, GraphiteUEtru: false }, "Classic nije vraćen posle Studija");
             prozorIzgleda.Close();
+            await Cekaj(() => vm.Plejer.Pozicija > preTeme + 0.2);
+            Spisak.Tvrdi(vm.Plejer.Svira && vm.Plejer.Tekuca == pesma, "promena teme je prekinula reprodukciju");
             return;
         }
 
         if (scenario == "dnevnik-rada")
         {
+            var stavka = vm.NavIzvestaj[2];
+            TextBlock Broj() => Svi<TextBlock>(sadrzaj).Single(b => b.Name == "" && b.DataContext == stavka && b.Text == stavka.Znacka && b.IsVisible);
             vm.OtvoriDan(TabDana.Dan);
-            await Cekaj(() => Svi<Button>(sadrzaj).Any(b => b.Name == "DugmeDnevnikRada" && b.IsVisible));
-            Klikni(Svi<Button>(sadrzaj).Single(b => b.Name == "DugmeDnevnikRada" && b.IsVisible));
-            var dnevnik = prozor.OwnedWindows.OfType<DnevnikRadaPrikaz>().Single();
-            var redovi = (ListBox)dnevnik.FindName("Zapisi");
+            await Cekaj(() => stavka.Znacka == null || vm.Strana == vm.Dan);
+
+            // Last night's error, left unseen: the log opens on that day, and today's errors stay new.
+            var juce = DateTime.Today.AddDays(-1);
+            if (DnevnikRada.ZaDan(juce).Length > 0)
+            {
+                Spisak.Tvrdi(stavka.Znacka != null, "sinoćna greška nije u broju posle pokretanja");
+            }
+            var pre = DnevnikRada.GresakaOd(vm.Podesavanja.DnevnikPregledan);
             Dnevnik.Greska("Probna greška dnevnika", new DirectoryNotFoundException("Fokus test"));
             DnevnikRada.Upisi(VrstaZapisaRada.Detalj, "Probni detalj");
-            bool Ima(string tekst) => redovi.Items.OfType<string>().Any(r => r.Contains(tekst));
-            await Cekaj(() => Ima("Fokus test"));
+            await Cekaj(() => stavka.Znacka == (pre + 1).ToString());
+            prozor.UpdateLayout();
+            Spisak.Tvrdi(Broj().ActualWidth > 0, "crveni broj nije prikazan u meniju");
+            Slikaj((FrameworkElement)prozor.Content, Path.Combine(folder, "bronxamp-dnevnik-znacka.png"));
+            Klikni((Button)prozor.FindName("DugmeMenija"));
+            prozor.UpdateLayout();
+            var tacka = Svi<Border>(sadrzaj).Single(b => b.Name == "Znacka" && b.DataContext == stavka);
+            Spisak.Tvrdi(tacka.IsVisible && Math.Abs(tacka.ActualWidth - 8) < 0.5 && System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(tacka) == null,
+                $"crvena tačka se ne vidi cela u skupljenom meniju: {tacka.ActualWidth:0.#}");
+            Slikaj((FrameworkElement)prozor.Content, Path.Combine(folder, "bronxamp-dnevnik-uzak.png"));
+            Klikni((Button)prozor.FindName("DugmeMenija"));
+
+            await Cekaj(() => Svi<Button>(sadrzaj).Any(b => b.Name == "DugmeDnevnikRada" && b.IsVisible));
+            Klikni(Svi<Button>(sadrzaj).Single(b => b.Name == "DugmeDnevnikRada" && b.IsVisible));
+            await Cekaj(() => Svi<DnevnikRadaPrikaz>(sadrzaj).Any(d => d.IsVisible));
+            Spisak.Tvrdi(stavka.Aktivna, "stavka menija nije označena");
+            var dnevnik = Svi<DnevnikRadaPrikaz>(sadrzaj).Single();
+            var dani = (ComboBox)dnevnik.FindName("Dani");
+            if (DnevnikRada.ZaDan(juce).Length > 0)
+            {
+                Spisak.Tvrdi(((DanDnevnika)dani.SelectedItem).Datum == juce, "dnevnik se nije otvorio na danu nepregledane greške");
+                await Cekaj(() => stavka.Znacka == "1");
+                Slikaj((FrameworkElement)prozor.Content, Path.Combine(folder, "bronxamp-dnevnik-juce.png"));
+                dani.SelectedIndex = 0;
+            }
+            var redovi = (ListBox)dnevnik.FindName("Zapisi");
+            bool Ima(string tekst) => redovi.Items.OfType<RedDnevnika>().Any(r => r.Opis.Contains(tekst));
+            await Cekaj(() => Ima("Fokus test") && stavka.Znacka == null);
             Spisak.Tvrdi(!Ima("Probni detalj"), "detalji su vidljivi pre uključivanja filtera");
             ((CheckBox)dnevnik.FindName("Detalji")).IsChecked = true;
             Spisak.Tvrdi(Ima("Probni detalj"), "filter ne prikazuje detalje");
@@ -177,8 +248,21 @@ public static class EkranTest
             var sada = DateTimeOffset.Now;
             Spisak.Tvrdi(DnevnikRada.PoslednjihDesetMinuta(sada).Any(z => z.Vrsta == VrstaZapisaRada.Oznaka)
                 && DnevnikRada.PoslednjihDesetMinuta(sada.AddMinutes(11)).Length == 0, "kopiranje ne primenjuje interval od 10 minuta");
-            Slikaj((FrameworkElement)dnevnik.Content, Path.Combine(folder, "bronxamp-dnevnik-rada.png"));
-            dnevnik.Close();
+            prozor.UpdateLayout();
+            Slikaj((FrameworkElement)prozor.Content, Path.Combine(folder, "bronxamp-dnevnik-rada.png"));
+
+            // An error while the log is open is seen at once; on another page it counts again.
+            Dnevnik.Greska("Greška dok je dnevnik otvoren");
+            await Cekaj(() => Ima("dok je dnevnik otvoren"));
+            await Cekaj(() => stavka.Znacka == null);
+            vm.OtvoriDan(TabDana.Dan);
+            Dnevnik.Greska("Greška posle izlaska");
+            await Cekaj(() => stavka.Znacka == "1");
+            Rec.Jezik = "en";
+            vm.OtvoriDnevnikRada();
+            await Cekaj(() => stavka.Znacka == null && stavka.Naziv == "Activity log");
+            prozor.UpdateLayout();
+            Slikaj((FrameworkElement)prozor.Content, Path.Combine(folder, "bronxamp-dnevnik-rada-en.png"));
             return;
         }
         if (scenario == "ikona-kod-sata")

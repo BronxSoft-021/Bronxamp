@@ -41,17 +41,17 @@
                             <ColumnDefinition Width="62" />
                             <ColumnDefinition Width="36" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="Rb" Text="{Binding Rb}" Foreground="{StaticResource Bled}" FontSize="12" VerticalAlignment="Center" />
-                        <TextBlock x:Name="Znak" Text="&#xE768;" FontFamily="{StaticResource Ikone}" FontSize="11" Foreground="{StaticResource Akcenat}"
+                        <TextBlock x:Name="Rb" Text="{Binding Rb}" Foreground="{DynamicResource Bled}" FontSize="12" VerticalAlignment="Center" />
+                        <TextBlock x:Name="Znak" Text="&#xE768;" FontFamily="{StaticResource Ikone}" FontSize="11" Foreground="{DynamicResource Akcenat}"
                                    VerticalAlignment="Center" Visibility="Collapsed" />
                         <TextBlock Grid.Column="1" Text="&#xE7BA;" FontFamily="{StaticResource Ikone}" FontSize="13" Foreground="{StaticResource Upozorenje}"
                                    VerticalAlignment="Center" ToolTip="{Binding Upozorenje}"
                                    Visibility="{Binding Upozorenje, Converter={StaticResource Ima}}" />
                         <TextBlock x:Name="Naslov" Grid.Column="2" Text="{Binding Naslov}" FontSize="13" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
-                        <TextBlock Grid.Column="3" Text="{Binding Izvodjac}" Foreground="{StaticResource Mutan}" FontSize="13" VerticalAlignment="Center"
+                        <TextBlock Grid.Column="3" Text="{Binding Izvodjac}" Foreground="{DynamicResource Mutan}" FontSize="13" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
-                        <TextBlock Grid.Column="4" Text="{Binding Trajanje}" Foreground="{StaticResource Mutan}" FontSize="13" VerticalAlignment="Center"
+                        <TextBlock Grid.Column="4" Text="{Binding Trajanje}" Foreground="{DynamicResource Mutan}" FontSize="13" VerticalAlignment="Center"
                                    HorizontalAlignment="Right" />
                         <Button x:Name="DugmeUkloni" Grid.Column="5" Style="{StaticResource DugmeAlat}" Content="&#xE711;" HorizontalAlignment="Right" Height="24" Width="24"
                                 Visibility="Hidden" Click="NaUkloniRed" ToolTip="Ukloni iz emisije" />
@@ -63,14 +63,14 @@
                         <DataTrigger Binding="{Binding Tekuca}" Value="True">
                             <Setter TargetName="Znak" Property="Visibility" Value="Visible" />
                             <Setter TargetName="Rb" Property="Visibility" Value="Hidden" />
-                            <Setter TargetName="Naslov" Property="Foreground" Value="{StaticResource Akcenat}" />
+                            <Setter TargetName="Naslov" Property="Foreground" Value="{DynamicResource Akcenat}" />
                         </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <TextBlock Grid.Row="1" Text="Desni klik na album ili pesmu i „Dodaj u emisiju“." Foreground="{StaticResource Mutan}" FontSize="16"
+        <TextBlock Grid.Row="1" Text="Desni klik na album ili pesmu i „Dodaj u emisiju“." Foreground="{DynamicResource Mutan}" FontSize="16"
                    HorizontalAlignment="Center" VerticalAlignment="Center" x:Name="Prazna" />
 
         <ListBox Grid.Row="1" Style="{StaticResource Lista}" ItemsSource="{Binding Istorija}"
@@ -83,9 +83,9 @@
                             <ColumnDefinition Width="3*" />
                             <ColumnDefinition Width="2*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding Vreme}" Foreground="{StaticResource Mutan}" FontSize="13" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Vreme}" Foreground="{DynamicResource Mutan}" FontSize="13" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding Pesma}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="2" Text="{Binding Izvodjac}" Foreground="{StaticResource Mutan}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2" Text="{Binding Izvodjac}" Foreground="{DynamicResource Mutan}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                     </Grid>
                 </DataTemplate>
             </ListBox.ItemTemplate>

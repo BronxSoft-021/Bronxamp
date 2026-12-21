@@ -35,6 +35,51 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("", "21. 12. 2026.",
+        [
+            new("Classic, Graphite i Studio sada važe za ceo Bronxamp. Izaberi temu u Podešavanja → Opšte → Tema aplikacije i odmah je vidi dok muzika svira.",
+                "Classic, Graphite and Studio now apply throughout Bronxamp. Choose a theme in Settings → General → App theme to preview it while music plays."),
+        ],
+        [
+            new("Ručno ugašeno emitovanje ostaje ugašeno i kada se podešavanja vrate iz rezervne kopije.",
+                "Broadcasting that you stopped manually stays off when settings are restored from a backup."),
+        ]),
+        new("", "21. 12. 2026.",
+        [],
+        [
+            new("Dan koji si zaustavio ostaje zaustavljen i kad se njegov fajl ošteti. Ranije je rezervna kopija mogla da ga vrati kao dan koji traje, pa bi program sam krenuo.",
+                "A day you stopped stays stopped even if its file is damaged. Before, the backup could bring it back as a running day, and the program would start by itself."),
+            new("Ako nestanak struje prekine čuvanje baš kad se fajl menja, podešavanja i dan se vraćaju iz kopije pored njega, a ne nestaju.",
+                "If a power cut interrupts saving just as the file is being swapped, the settings and the day are restored from the copy beside it instead of disappearing."),
+            new("Dnevnik rada pokazuje i broji sve greške dana, i kad zapisa ima više od 5.000.",
+                "The activity log shows and counts every error of the day, also when there are more than 5,000 entries."),
+            new("Uključivanje emitovanja više ne zaustavlja prozor dok server odgovara. Veza se otvara u pozadini, a traka dole pokazuje kako ide.",
+                "Turning broadcasting on no longer freezes the window while the server answers. The connection opens in the background and the bar at the bottom shows how it goes."),
+            new("Kad ugasiš pa ponovo uključiš emitovanje, program više ne čeka pauzu zaostalu od ranijeg neuspelog pokušaja.",
+                "When you turn broadcasting off and on again, the program no longer waits out a pause left from an earlier failed attempt."),
+            new("Kad server ne odgovara, program pokušava ponovo najkasnije na 15 sekundi umesto na 30.",
+                "When the server does not answer, the program tries again at least every 15 seconds instead of every 30."),
+        ]),
+        new("", "20. 12. 2026.",
+        [
+            new("Ako program pukne dok dan traje, sam se ponovo pokrene i nastavi po satu, a greška ostaje u dnevniku rada. Kad ga sam zatvoriš ili zaustaviš dan, ne pokreće se ponovo.",
+                "If the program crashes while a day is running, it starts again by itself and continues by the clock, and the error stays in the activity log. When you close it or stop the day yourself, it does not start again."),
+        ],
+        [
+            new("Nestanak struje više ne može da obriše podešavanja ni da zaustavi nastavak dana. Ako se fajl ošteti, program ga sam vrati iz rezervne kopije i to upiše u dnevnik rada.",
+                "A power cut can no longer wipe the settings or stop the day from carrying on. If a file is damaged, the program restores it from a backup by itself and notes it in the activity log."),
+            new("Kad se Windows ugasi ili restartuje usred dana, dan više ne ostaje zaustavljen. Otvori Bronxamp i program se nastavlja po satu.",
+                "When Windows shuts down or restarts in the middle of a day, the day is no longer left stopped. Open Bronxamp and the programme continues by the clock."),
+        ]),
+        new("", "20. 12. 2026.",
+        [
+            new("Dnevnik rada je stavka u levom meniju. Greške su crvene i uvek se vide, a crveni broj pored stavke pokazuje koliko ima novih. Zapisi se čuvaju 30 dana, po danima, i ostaju posle ponovnog pokretanja.",
+                "The activity log is an entry in the left menu. Errors are red and always visible, and a red number next to the entry counts the new ones. Entries are kept for 30 days, by day, and survive a restart."),
+        ],
+        [
+            new("Kratka pauza pred zadati termin više ne prekida vezu sa serverom. Ako do sledeće stavke ima najviše 60 sekundi, veza ostaje otvorena i slušaoci čuju tišinu. Kod duže pauze veza se prekida kao i ranije.",
+                "A short pause before a fixed time no longer drops the server connection. When the next item is at most 60 seconds away, the connection stays open and listeners hear silence. In a longer pause it closes as before."),
+        ]),
         new("", "19. 12. 2026.",
         [
             new("Prelaz između pesama može da radi i dok svira složen dan: Podešavanja, „Prelaz i dok svira dan“. Preklapaju se samo dve pesme zaredom, a jinglovi, hit dana, vesti i emisije ne. Program prelaze uračuna u satnicu. Važi od sledećeg slaganja dana.",

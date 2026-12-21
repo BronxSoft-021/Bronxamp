@@ -18,6 +18,9 @@ public sealed class Podesavanja
 
     public double Prelaz { get; set; } = 3;
     public bool PrelazUAlbumima { get; set; }
+    /// <summary>When the activity log was last looked at; errors after that are counted in the menu.</summary>
+    public DateTimeOffset? DnevnikPregledan { get; set; }
+
     public bool PrelazUDanu { get; set; }
     public int UpozorenjeNedelja { get; set; } = 8;
 
@@ -99,8 +102,7 @@ public sealed class Podesavanja
     {
         try
         {
-            if (File.Exists(Putanje.Podesavanja))
-                return IzJson(File.ReadAllText(Putanje.Podesavanja));
+            if (Sistem.SiguranFajl.Procitaj(Putanje.Podesavanja, IzJson) is { } p) return p;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -154,14 +156,11 @@ public sealed class Podesavanja
         return p;
     }
 
-    public void Sacuvaj()
+    public void Sacuvaj(bool iRezervu = false)
     {
         try
         {
-            // Through a temporary file, so a crash during the write cannot leave a broken file behind.
-            var privremeni = Putanje.Podesavanja + ".novo";
-            File.WriteAllText(privremeni, JsonSerializer.Serialize(this, Format));
-            File.Move(privremeni, Putanje.Podesavanja, true);
+            Sistem.SiguranFajl.Upisi(Putanje.Podesavanja, JsonSerializer.Serialize(this, Format), iRezervu);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException
                                        or ArgumentException or NotSupportedException)

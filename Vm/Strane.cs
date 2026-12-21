@@ -434,6 +434,9 @@ public sealed partial class EmitovanoStrana : Strana
     }
 }
 
+/// <summary>The activity log. The view reads it by itself, because it changes all the time.</summary>
+public sealed class DnevnikRadaStrana : Strana;
+
 public sealed record IzvodjacStavka(string Ime, string Opis, IReadOnlyList<Album> Albumi);
 
 public sealed partial class IzvodjaciStrana : Strana

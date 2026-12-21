@@ -18,10 +18,23 @@ public sealed class JedanPrimerak : IDisposable
 
     public event Action<string>? Stiglo;
 
+    private static string Ime() =>
+        $"BronxSoftBronxamp-{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Putanje.Podaci.ToLowerInvariant())))[..16]}";
+
+    /// <summary>A player with this data folder is running.</summary>
+    public static bool Radi
+    {
+        get
+        {
+            if (!Mutex.TryOpenExisting(Ime(), out var brava)) return false;
+            brava.Dispose();
+            return true;
+        }
+    }
+
     public JedanPrimerak()
     {
-        var hes = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Putanje.Podaci.ToLowerInvariant())))[..16];
-        _ime = $"BronxSoftBronxamp-{hes}";
+        _ime = Ime();
         _brava = new Mutex(true, _ime, out bool prvi);
         Prvi = prvi;
     }

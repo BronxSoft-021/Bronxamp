@@ -749,8 +749,9 @@ public sealed class LcdTekst : Grid
             t.FontSize = Velicina;
             t.FontWeight = Bold ? FontWeights.Bold : FontWeights.Normal;
         }
-        _duh.Foreground = (Brush)FindResource("LcdDuh");
-        _cifre.Foreground = Boja ?? (Brush)FindResource("Krem");
+        _duh.SetResourceReference(TextBlock.ForegroundProperty, "LcdDuh");
+        if (Boja is { } boja) _cifre.Foreground = boja;
+        else _cifre.SetResourceReference(TextBlock.ForegroundProperty, "Krem");
     }
 
     private void Osvezi()

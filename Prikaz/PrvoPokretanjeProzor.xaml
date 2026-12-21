@@ -3,15 +3,15 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Prvo pokretanje Bronxampa" Width="580" SizeToContent="Height"
         ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
-        Background="{StaticResource Panel}" Foreground="{StaticResource Tekst}">
-    <Border Background="{StaticResource Panel}" Padding="24">
+        Background="{DynamicResource Panel}" Foreground="{DynamicResource Tekst}">
+    <Border Background="{DynamicResource Panel}" Padding="24">
     <StackPanel>
         <TextBlock Text="Prvo pokretanje Bronxampa" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,16" />
-        <TabControl x:Name="Koraci" Background="{StaticResource Panel}" BorderBrush="{StaticResource Linija}"
+        <TabControl x:Name="Koraci" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Linija}"
                     ItemContainerStyle="{StaticResource KarticaPodesavanja}" MinHeight="160" SelectionChanged="NaPromenuKoraka">
             <TabControl.Resources>
                 <Style TargetType="TextBlock">
-                    <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
                 </Style>
             </TabControl.Resources>
             <TabItem Header="1 · Glavni izlaz">

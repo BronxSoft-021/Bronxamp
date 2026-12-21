@@ -22,6 +22,7 @@ public partial class App : Application
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
         SistemSeGasi = true;
+        Cuvar.Prati(false);
         base.OnSessionEnding(e);
     }
 
@@ -37,6 +38,18 @@ public partial class App : Application
             a.SetObserved();
         };
 
+        if (e.Args is [Cuvar.Argument, var broj, ..] && int.TryParse(broj, out int pid))
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            new Thread(() =>
+            {
+                try { Cuvar.Cuvaj(pid, () => SistemSeGasi); }
+                catch (Exception ex) { Dnevnik.Greska("Čuvar programa", ex); }
+                Dispatcher.BeginInvoke(() => Shutdown());
+            }) { IsBackground = true, Name = "Cuvar" }.Start();
+            return;
+        }
+
         // A second start only hands its request over to the running player.
         _primerak = new JedanPrimerak();
         if (!_primerak.Prvi)
@@ -51,6 +64,7 @@ public partial class App : Application
 
         // The language has to be known before the menu and the window are built.
         Rec.Jezik = Podesavanja.Ucitaj().Jezik;
+        DnevnikRada.Upisi(VrstaZapisaRada.Dogadjaj, Rec.T("Bronxamp {0} je pokrenut.", Verzije.Trenutna));
 
         // Every window and page is translated when it loads, and again when the language changes.
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
@@ -60,6 +74,8 @@ public partial class App : Application
         Rec.Promenjen += PrevodSvega.PrimeniNaSve;
 
         Vm = new GlavniVm(Dispatcher, e.Args.Contains("--bez-zvuka"));
+        // The screen tests run this class inside their own program, which must not be started again as a guard.
+        if (System.Reflection.Assembly.GetEntryAssembly() == typeof(App).Assembly) Vm.Dan.ProgramDana += Cuvar.Prati;
         var prozor = new GlavniProzor(Vm);
         MainWindow = prozor;
         prozor.Show();
@@ -138,9 +154,11 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        Cuvar.Prati(false);
         _mediji?.Dispose();
         _primerak?.Dispose();
         Vm?.Dispose();
+        if (Vm != null) DnevnikRada.Upisi(VrstaZapisaRada.Dogadjaj, Rec.T("Bronxamp je zatvoren."));
         base.OnExit(e);
     }
 }

@@ -10,6 +10,7 @@ public static class Putanje
     public static string Greske => Path.Combine(Podaci, "greske.log");
     public static string Omoti => Path.Combine(Podaci, "omoti");
     public static string Dani => Path.Combine(Podaci, "dani");
+    public static string DnevnikRada => Path.Combine(Podaci, "dnevnik");
     public static string Emitovano => Path.Combine(Podaci, "emitovano");
 
     private static string Odredi()

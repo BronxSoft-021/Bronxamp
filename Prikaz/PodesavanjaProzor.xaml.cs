@@ -38,6 +38,7 @@ public partial class PodesavanjaProzor : Window
 
         var p = _vm.Podesavanja;
         IzgledUEtru.SelectedIndex = p.StudioUEtru ? 2 : p.GraphiteUEtru ? 1 : 0;
+        Closed += (_, _) => _vm.PrimeniTemu(p.GraphiteUEtru, p.StudioUEtru);
         IcalAdresa.Password = _sacuvanaIcalAdresa = GoogleIcal.UcitajAdresu();
         TestKalendara.IsEnabled = _sacuvanaIcalAdresa.Length > 0;
         Closed += (_, _) => _testKalendara?.Cancel();
@@ -425,6 +426,12 @@ public partial class PodesavanjaProzor : Window
         }
     }
 
+    private void NaTemu(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || sender is not ComboBox { SelectedItem: ComboBoxItem izbor }) return;
+        _vm.PrimeniTemu(izbor.Tag is "Graphite", izbor.Tag is "Studio");
+    }
+
     private bool SacuvajPodesavanja()
     {
         var p = _vm.Podesavanja;
@@ -468,8 +475,8 @@ public partial class PodesavanjaProzor : Window
 
         if (!string.Equals(p.FolderJinglovi, PutanjaJinglova.Text, StringComparison.OrdinalIgnoreCase))
             _vm.Dan.PostaviFolderJinglovi(PutanjaJinglova.Text);
-        _vm.PodesiIzgledEtar(IzgledUEtru.SelectedItem is ComboBoxItem { Tag: "Graphite" });
-        _vm.PodesiStudio(IzgledUEtru.SelectedItem is ComboBoxItem { Tag: "Studio" });
+        p.GraphiteUEtru = IzgledUEtru.SelectedItem is ComboBoxItem { Tag: "Graphite" };
+        p.StudioUEtru = IzgledUEtru.SelectedItem is ComboBoxItem { Tag: "Studio" };
         p.Sacuvaj();
         _vm.Plejer.PripremiSledecu();
         return true;

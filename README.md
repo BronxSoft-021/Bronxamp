@@ -4,7 +4,7 @@ Music player and internet radio automation for Windows.
 
 **[Download the latest setup or portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/latest)** · [What changed](RELEASE-NOTES.md) · [Development roadmap](ROADMAP.md)
 
-**1.1.129.134** · Phase 1
+**1.1.132.144** · Phase 1
 
 **[English](#english) · [Srpski](#srpski)**
 
@@ -28,9 +28,9 @@ Press **F1** to open Help and search the instructions in the selected language.
 
 ![Compact On air screen with stream status and schedule](dizajn/on-air-compact-en.png)
 
-The On air screen has three skins: Classic, Graphite and **Studio**.
+Choose **Classic**, **Graphite** or **Studio** in **Settings → General → App theme**. The theme applies throughout Bronxamp and previews while music plays.
 
-![On air with the Studio skin](dizajn/on-air-studio-en.png)
+![Bronxamp with the Studio app theme](dizajn/app-theme-studio-en.png)
 
 **Broadcast channels** keep source credentials and listener audio checks separate for each Icecast or SHOUTcast destination.
 
@@ -175,9 +175,9 @@ Pritisni **F1** da otvoriš Pomoć i pretražiš uputstvo na izabranom jeziku.
 
 ![Kompaktni ekran U etru sa statusom strima i programskom šemom](dizajn/on-air-compact-sr.png)
 
-Ekran U etru ima tri izgleda: Classic, Graphite i **Studio**.
+Izaberi **Classic**, **Graphite** ili **Studio** u **Podešavanja → Opšte → Tema aplikacije**. Tema važi za ceo Bronxamp i odmah se vidi dok muzika svira.
 
-![U etru u izgledu Studio](dizajn/on-air-studio-sr.png)
+![Bronxamp u temi Studio](dizajn/app-theme-studio-sr.png)
 
 **Kanali za emitovanje** odvojeno čuvaju podatke za prijavu i adresu slušaoca za svaki Icecast ili SHOUTcast kanal.
 

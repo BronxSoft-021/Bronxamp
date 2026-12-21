@@ -117,6 +117,43 @@ public static class StreamTest
 
     public static Task OporavakPoslePonoci() => NaUiNiti(ProveriNocniOporavak);
 
+    public static Task RucnoUgasenoPosleOporavka() => NaUiNiti(ProveriRucnoUgaseno);
+
+    private static Task ProveriRucnoUgaseno(Dispatcher ui)
+    {
+        var folder = NoviFolder();
+        using var baza = new Baza(Path.Combine(folder, "biblioteka.db"));
+        var omoti = new Omoti(Path.Combine(folder, "omoti"));
+        var podesavanja = new Podesavanja
+        {
+            ProfiliEmitovanja = [new("proba", "Proba", "127.0.0.1", 8000, "/test.mp3",
+                Lozinka: Bronxamp.Sistem.Zastita.Sifruj("proba"))],
+            AktivniProfilId = "proba",
+        };
+
+        using (var plejer = new PlejerVm(baza, omoti, podesavanja, ui, bezZvuka: true))
+        {
+            plejer.UkljuciEmitovanjeCommand.Execute(null);
+            Tvrdi(plejer.EmitovanjeUToku && Podesavanja.Ucitaj().StreamOporavak != null, "uključeno emitovanje nije sačuvano");
+
+            plejer.UkljuciEmitovanjeCommand.Execute(null);
+            Tvrdi(!plejer.EmitovanjeUToku, "emitovanje nije ručno ugašeno");
+        }
+
+        File.WriteAllText(Putanje.Podesavanja, "{");
+        var vraceno = Podesavanja.Ucitaj();
+        Tvrdi(vraceno.AktivniProfilId == "proba" && vraceno.StreamOporavak == null,
+            "rezerva nije vratila podešavanja sa ugašenim emitovanjem");
+
+        File.Delete(Putanje.Podesavanja);
+        vraceno = Podesavanja.Ucitaj();
+        Tvrdi(vraceno.AktivniProfilId == "proba", "podešavanja nisu vraćena kada glavni fajl nedostaje");
+        using var ponovo = new PlejerVm(baza, omoti, vraceno, ui, bezZvuka: true);
+        ponovo.NastaviEmitovanje(DateTime.Today);
+        Tvrdi(!ponovo.EmitovanjeUToku && vraceno.StreamOporavak == null, "rezerva je vratila ručno ugašeno emitovanje");
+        return Task.CompletedTask;
+    }
+
     private static Task NaUiNiti(Func<Dispatcher, Task> provera)
     {
         var gotovo = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -143,7 +180,7 @@ public static class StreamTest
         }) { IsBackground = true };
         nit.SetApartmentState(ApartmentState.STA);
         nit.Start();
-        return gotovo.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        return gotovo.Task.WaitAsync(TimeSpan.FromSeconds(60));
     }
 
     /// <summary>Restarted at 00:05: last evening's programme goes on, and so does the cast turned on that evening.</summary>
@@ -307,14 +344,35 @@ public static class StreamTest
         sada = pocetak;
         await dan.Pokreni();
         Tvrdi(dan.Aktivan && plejer.Tekuca?.Naslov == "Uvod", "uvod nije krenuo");
+        async Task CekajStatus(string status)
+        {
+            var sat = Stopwatch.StartNew();
+            while (plejer.StatusEmitovanja != status && sat.Elapsed < TimeSpan.FromSeconds(8)) await Task.Delay(50);
+            Tvrdi(plejer.StatusEmitovanja == status, $"emitovanje: „{plejer.StatusEmitovanja}“, očekivano „{status}“");
+        }
+        string cekaMuziku = Bronxamp.Prikaz.Rec.T("Čeka muziku");
+        await CekajStatus(povezan);
         sada = pocetak.AddSeconds(2);
         cekanje.Restart();
         while (!dan.Ceka && cekanje.Elapsed < TimeSpan.FromSeconds(5)) await Task.Delay(50);
         Tvrdi(dan.Ceka && !plejer.Svira && plejer.Tekuca == null, "plejer nije sačekao posle uvoda");
+
+        // Eight seconds to the show: the connection stays. The watch looks every 2 s, so 5 s cover two looks.
+        bool prekinuta = false;
+        void PratiVezu(object? _, System.ComponentModel.PropertyChangedEventArgs e) => prekinuta |= plejer.StatusEmitovanja != povezan;
+        plejer.PropertyChanged += PratiVezu;
+        await Task.Delay(5000);
+        plejer.PropertyChanged -= PratiVezu;
+        Tvrdi(dan.Ceka && !prekinuta && plejer.StatusEmitovanja == povezan, "kratka pauza u danu je prekinula vezu");
+
+        // A minute and a half to the show: the listeners get the server's Auto DJ, as before.
+        sada = emisija.AddSeconds(-90);
+        await CekajStatus(cekaMuziku);
         sada = emisija;
         cekanje.Restart();
         while (!plejer.Svira && cekanje.Elapsed < TimeSpan.FromSeconds(4)) await Task.Delay(50);
         Tvrdi(dan.Aktivan && plejer.Tekuca?.Naslov == "Posle rupe", "emisija nije krenula u zadato vreme");
+        await CekajStatus(povezan);
         dan.Zaustavi();
 
         sada = pocetak;
@@ -517,6 +575,76 @@ public static class StreamTest
         Tvrdi(stream.Stanje != StreamStanje.Greska, $"kad muzika stane ne sme da bude greška: {stream.Stanje} {stream.Poruka}");
         Tvrdi(stream.CekaZvuk, "posle stajanja muzike program treba da čeka muziku");
         Tvrdi(stream.Zeljeno, "program je odustao umesto da čeka");
+    }
+
+    /// <summary>
+    /// Turning on from the window: the call returns at once and the watch opens the connection. A pause left from an
+    /// earlier failed attempt must not hold up the new turn-on.
+    /// </summary>
+    public static async Task PovezivanjeUPozadini()
+    {
+        var wav = ZvukTestovi.Wav(NoviFolder());
+        using var zvuk = new ZvukPlejer();
+        Tvrdi(zvuk.Pokreni(0), "BASS nije pokrenut");
+        Tvrdi(await zvuk.PustiAsync(new ZvukStavka(wav)), "ton nije pušten");
+
+        using var server = new LazniIcecast();
+        using var stream = new StreamEmisija(zvuk);
+        Tvrdi(!stream.Povezi("127.0.0.1", 1, "/test.mp3", "source", "lozinka", 128, "Bronxamp test"), "veza na zatvoren port je uspela");
+        stream.Prekini();
+
+        var sat = Stopwatch.StartNew();
+        Tvrdi(stream.Povezi("127.0.0.1", server.Port, "/test.mp3", "source", "lozinka", 128, "Bronxamp test", uPozadini: true),
+            "povezivanje u pozadini nije prihvaćeno");
+        Tvrdi(sat.ElapsedMilliseconds < 300 && stream.Zeljeno, $"povezivanje je zadržalo pozivaoca {sat.ElapsedMilliseconds} ms");
+        while (stream.Stanje != StreamStanje.NaEtru && sat.Elapsed < TimeSpan.FromSeconds(5)) await Task.Delay(50);
+        Tvrdi(stream.Stanje == StreamStanje.NaEtru && server.BrojIzvora > 0, $"nije se povezao u pozadini: {stream.Stanje} {stream.Poruka}");
+        Tvrdi(sat.Elapsed < TimeSpan.FromSeconds(1.5), $"povezivanje je čekalo staru pauzu: {sat.Elapsed.TotalSeconds:0.0} s");
+        stream.Prekini();
+    }
+
+    /// <summary>The day waits for a fixed time: the same connection stays, with silence at real-time speed, and music goes on in it.</summary>
+    public static async Task KratkaPauza()
+    {
+        const int kbps = 128;
+        var folder = NoviFolder();
+        using var zvuk = new ZvukPlejer();
+        Tvrdi(zvuk.Pokreni(0), "BASS nije pokrenut");
+        Tvrdi(await zvuk.PustiAsync(new ZvukStavka(ZvukTestovi.NapisiWav(folder, "kratka.wav", 440, 0, 44100 * 2))), "ton nije pušten");
+
+        using var server = new LazniIcecast();
+        using var stream = new StreamEmisija(zvuk) { CuvajUPauzi = true };
+        Tvrdi(stream.Povezi("127.0.0.1", server.Port, "/test.mp3", "source", "lozinka", kbps, "Bronxamp test"),
+            $"nije se povezao: {stream.Poruka}");
+
+        // The song ends by itself, like in the day: the mixer stops.
+        var cekanje = Stopwatch.StartNew();
+        while (zvuk.Stanje == ZvukStanje.Svira && cekanje.Elapsed < TimeSpan.FromSeconds(8)) await Task.Delay(50);
+        Tvrdi(zvuk.Stanje == ZvukStanje.Stoji, "pesma se nije završila");
+        await Task.Delay(1000);
+
+        long pre = server.BajtovaZvuka;
+        cekanje.Restart();
+        await Task.Delay(6000);   // three looks of the watch
+        double brzina = (server.BajtovaZvuka - pre) * 8 / cekanje.Elapsed.TotalSeconds / 1000;
+        Tvrdi(stream.Stanje == StreamStanje.NaEtru && !stream.CekaZvuk, $"veza nije ostala u pauzi: {stream.Stanje} {stream.Poruka}");
+        Tvrdi(Math.Abs(brzina - kbps) < kbps * 0.15, $"tišina ne ide brzinom zvuka: {brzina:0} kbps");
+
+        Tvrdi(await zvuk.PustiAsync(new ZvukStavka(ZvukTestovi.Wav(folder))), "sledeća stavka nije puštena");
+        pre = server.BajtovaZvuka;
+        cekanje.Restart();
+        await Task.Delay(5000);
+        double posle = (server.BajtovaZvuka - pre) * 8 / cekanje.Elapsed.TotalSeconds / 1000;
+        Tvrdi(stream.Stanje == StreamStanje.NaEtru && server.BrojIzvora == 1, $"posle pauze je otvorena nova veza: {server.BrojIzvora}");
+        Tvrdi(Math.Abs(posle - kbps) < kbps * 0.15, $"posle pauze muzika ne ide svojom brzinom: {posle:0} kbps");
+        Console.WriteLine($"      pauza {brzina:0} kbps, posle nje {posle:0} kbps, veza: {server.BrojIzvora}");
+
+        // Nothing follows any more: it closes as before.
+        zvuk.Pauza();
+        stream.CuvajUPauzi = false;
+        cekanje.Restart();
+        while (!stream.CekaZvuk && cekanje.Elapsed < TimeSpan.FromSeconds(8)) await Task.Delay(100);
+        Tvrdi(stream.CekaZvuk, "veza stoji iako ništa ne sledi");
     }
 
     public static async Task SporNaslov()

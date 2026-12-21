@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:p="clr-namespace:Bronxamp.Prikaz"
-        Background="{StaticResource Panel}" Foreground="{StaticResource Tekst}">
+        Background="{DynamicResource Panel}" Foreground="{DynamicResource Tekst}">
     <UserControl.Resources>
         <Style x:Key="RedIzvora" TargetType="ListViewItem" BasedOn="{StaticResource RedKolona}">
             <Setter Property="Height" Value="32" />
@@ -16,11 +16,11 @@
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
-    <Border Background="{StaticResource Panel}" Padding="10">
+    <Border Background="{DynamicResource Panel}" Padding="10">
     <DockPanel>
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
             <TextBlock Text="{p:Prevod Izvori}" FontSize="18" FontWeight="SemiBold" />
-            <TextBlock x:Name="Datum" Foreground="{StaticResource Mutan}" />
+            <TextBlock x:Name="Datum" Foreground="{DynamicResource Mutan}" />
         </StackPanel>
         <Grid>
             <Grid.ColumnDefinitions>
@@ -31,8 +31,8 @@
             <DockPanel>
                 <Button DockPanel.Dock="Bottom" Content="{p:Prevod Folder emisija}" Style="{StaticResource Dugme}"
                         Click="NaFolderEmisija" Margin="0,8,0,0" />
-                <TreeView x:Name="Folderi" SelectedItemChanged="NaIzvor" Background="{StaticResource Panel}"
-                          Foreground="{StaticResource Tekst}" BorderBrush="{StaticResource Linija}">
+                <TreeView x:Name="Folderi" SelectedItemChanged="NaIzvor" Background="{DynamicResource Panel}"
+                          Foreground="{DynamicResource Tekst}" BorderBrush="{DynamicResource Linija}">
                     <TreeView.ItemContainerStyle>
                         <Style TargetType="TreeViewItem">
                             <Setter Property="HorizontalContentAlignment" Value="Left" />
@@ -40,10 +40,10 @@
                         </Style>
                     </TreeView.ItemContainerStyle>
                     <TreeView.Resources>
-                        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#3A2C26" />
-                        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#FFB589" />
-                        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#3A2C26" />
-                        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FFB589" />
+                        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="{DynamicResource BojaIzabraneStavke}" />
+                        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="{DynamicResource BojaTekstaIzabraneStavke}" />
+                        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="{DynamicResource BojaIzabraneStavke}" />
+                        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="{DynamicResource BojaTekstaIzabraneStavke}" />
                     </TreeView.Resources>
                 </TreeView>
             </DockPanel>
@@ -60,7 +60,7 @@
                     <TextBlock x:Name="Izvor" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                 </DockPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,9,0,0">
-                    <TextBlock x:Name="Status" Foreground="{StaticResource Mutan}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="Status" Foreground="{DynamicResource Mutan}" TextWrapping="Wrap" />
                     <WrapPanel x:Name="Termin" VerticalAlignment="Center" Margin="0,8,0,0">
                         <TextBlock Text="{p:Prevod Početak}" VerticalAlignment="Center" Margin="0,0,5,0" />
                         <TextBox x:Name="Pocetak" Width="64" Style="{StaticResource PoljeZaUnos}" Padding="4" />
@@ -72,11 +72,11 @@
                         <StackPanel x:Name="AkcijeIzvora" DockPanel.Dock="Right">
                             <Button x:Name="Dodaj" Click="NaDodavanje" Style="{StaticResource DugmeGlavno}" IsEnabled="False" />
                         </StackPanel>
-                        <TextBlock x:Name="Zbir" Foreground="{StaticResource Mutan}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <TextBlock x:Name="Zbir" Foreground="{DynamicResource Mutan}" VerticalAlignment="Center" Margin="0,0,12,0" />
                     </DockPanel>
                 </StackPanel>
-                <ListView x:Name="Pesme" ItemContainerStyle="{StaticResource RedIzvora}" Background="{StaticResource Panel}" Foreground="{StaticResource Tekst}"
-                          BorderBrush="{StaticResource Linija}" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                <ListView x:Name="Pesme" ItemContainerStyle="{StaticResource RedIzvora}" Background="{DynamicResource Panel}" Foreground="{DynamicResource Tekst}"
+                          BorderBrush="{DynamicResource Linija}" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                           PreviewMouseLeftButtonDown="NaPocetakPrevlacenja" PreviewMouseMove="NaPrevlacenje">
                     <ListView.View>
                         <GridView ColumnHeaderContainerStyle="{StaticResource ZaglavljeKolone}">

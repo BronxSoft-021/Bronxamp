@@ -14,8 +14,8 @@
         <!-- Number of the song; the playing one gets the arrow instead -->
         <DataTemplate x:Key="CelijaRb">
             <Grid>
-                <TextBlock x:Name="Rb" Text="{Binding Rb}" Foreground="{StaticResource Bled}" FontSize="12" VerticalAlignment="Center" />
-                <TextBlock x:Name="Znak" Text="&#xE768;" FontFamily="{StaticResource Ikone}" FontSize="10" Foreground="{StaticResource Akcenat}"
+                <TextBlock x:Name="Rb" Text="{Binding Rb}" Foreground="{DynamicResource Bled}" FontSize="12" VerticalAlignment="Center" />
+                <TextBlock x:Name="Znak" Text="&#xE768;" FontFamily="{StaticResource Ikone}" FontSize="10" Foreground="{DynamicResource Akcenat}"
                            VerticalAlignment="Center" Visibility="Collapsed" />
             </Grid>
             <DataTemplate.Triggers>
@@ -30,7 +30,7 @@
             <TextBlock x:Name="Naslov" Text="{Binding Naslov}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding Tekuca}" Value="True">
-                    <Setter TargetName="Naslov" Property="Foreground" Value="{StaticResource Akcenat}" />
+                    <Setter TargetName="Naslov" Property="Foreground" Value="{DynamicResource Akcenat}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -39,7 +39,7 @@
             <TextBlock x:Name="Izvodjac" Text="{Binding Izvodjac}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding Tekuca}" Value="True">
-                    <Setter TargetName="Izvodjac" Property="Foreground" Value="{StaticResource Akcenat}" />
+                    <Setter TargetName="Izvodjac" Property="Foreground" Value="{DynamicResource Akcenat}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -87,7 +87,7 @@
             </ListView.View>
         </ListView>
 
-        <TextBlock Grid.Row="1" Text="{Binding Prazno}" Foreground="{StaticResource Mutan}" FontSize="16"
+        <TextBlock Grid.Row="1" Text="{Binding Prazno}" Foreground="{DynamicResource Mutan}" FontSize="16"
                    HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
                    Visibility="{Binding Prazno, Converter={StaticResource Ima}}" />
     </Grid>

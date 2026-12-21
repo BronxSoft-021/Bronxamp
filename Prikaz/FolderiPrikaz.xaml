@@ -11,10 +11,10 @@
 
         <TreeView x:Name="Stablo" ItemsSource="{Binding Koreni}" Background="Transparent" BorderThickness="0" Margin="0,0,12,0"
                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                  Foreground="{StaticResource Tekst}" SelectedItemChanged="NaIzbor">
+                  Foreground="{DynamicResource Tekst}" SelectedItemChanged="NaIzbor">
             <TreeView.ItemContainerStyle>
                 <Style TargetType="TreeViewItem">
-                    <Setter Property="Foreground" Value="{StaticResource Tekst}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
                     <Setter Property="FontSize" Value="13" />
                     <Setter Property="Padding" Value="2,3" />
                     <Setter Property="HorizontalContentAlignment" Value="Left" />
@@ -23,7 +23,7 @@
             </TreeView.ItemContainerStyle>
             <TreeView.ItemTemplate>
                 <HierarchicalDataTemplate DataType="{x:Type vm:FolderCvor}" ItemsSource="{Binding Deca}">
-                    <TextBlock Text="{Binding Naziv}" ToolTip="{Binding Putanja}" Foreground="{StaticResource Tekst}" />
+                    <TextBlock Text="{Binding Naziv}" ToolTip="{Binding Putanja}" Foreground="{DynamicResource Tekst}" />
                 </HierarchicalDataTemplate>
             </TreeView.ItemTemplate>
         </TreeView>

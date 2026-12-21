@@ -1846,6 +1846,9 @@ public sealed partial class DanStrana : Strana
     private static string ImeDela(string naziv) =>
         naziv is PodelaDana.PesmeBezBloka or "Hit dana" or "Početak dana" or "Emisija" or "Vesti" ? Rec.T(naziv) : naziv;
 
+    /// <summary>The programme of the day has started (true) or ended (false).</summary>
+    public event Action<bool>? ProgramDana;
+
     private async Task PokreniPoSatu()
     {
         if (_dan == null || _dan.Stavke.Count == 0 || Aktivan || Ceka) return;
@@ -1863,6 +1866,7 @@ public sealed partial class DanStrana : Strana
         _budan.Ukljuci();
         _sat.Start();
         DnevnikRada.Upisi(VrstaZapisaRada.Dogadjaj, Rec.T("Program dana je pokrenut."));
+        ProgramDana?.Invoke(true);
 
         OsveziOstatak();
         await PustiPoSatu(sada);
@@ -1908,10 +1912,7 @@ public sealed partial class DanStrana : Strana
     public async Task NastaviAkoTreba()
     {
         var sada = Sada();
-        var dan = SlozenDan.Ucitaj(Putanje.Dani, sada.Date.AddDays(-1));
-        if (dan is not { Pokrenut: true } || sada >= dan.Kraj)
-            dan = SlozenDan.Ucitaj(Putanje.Dani, sada.Date);
-        if (dan is not { Pokrenut: true } || sada >= dan.Kraj) return;
+        if (SlozenDan.UToku(Putanje.Dani, sada) is not { } dan) return;
         IzabranDan = Datumi.FirstOrDefault(d => d.Datum == dan.Pocetak.Date) ?? IzabranDan;
         Prikazi(dan);
         Tab = TabDana.Dan;
@@ -2081,10 +2082,24 @@ public sealed partial class DanStrana : Strana
             : Rec.T("{0} čeka kraj trenutne stavke.", KarticaZadato);
     }
 
+    /// <summary>
+    /// While an item plays the next one is enough: how long the wait will be is known only once it ends, and this
+    /// is asked again 200 ms later. After the last item there is nothing to wait for and the cast closes as always.
+    /// </summary>
+    private bool SledecaJeBlizu(DateTime sada)
+    {
+        int sledeca = _tekuca + 1;
+        if (_dan == null || sledeca >= _dan.Stavke.Count || (!Aktivan && !Ceka)) return false;
+        if (Aktivan && !_plejer.Stoji) return true;
+        return _dan.Stavke[sledeca].Pocetak < _dan.Kraj
+            && (_dan.Stavke[sledeca].Pocetak - sada).TotalSeconds <= Zvuk.StreamEmisija.NajduzaPauza;
+    }
+
     private void Otkucaj()
     {
         if (_dan == null) return;
         var sada = Sada();
+        _plejer.CuvajVezuUPauzi(SledecaJeBlizu(sada));
 
         if (Ceka)
         {
@@ -2126,6 +2141,7 @@ public sealed partial class DanStrana : Strana
     private void Zavrsi(string poruka, bool prirodanKraj = true)
     {
         _plejer.EmitujKadKreneDan = false;
+        _plejer.CuvajVezuUPauzi(false);
         if (prirodanKraj) _plejer.ZavrsiNocniProgram();
         else _plejer.PostaviKrajNocnogPrograma(null);
         _sat.Stop();
@@ -2141,8 +2157,9 @@ public sealed partial class DanStrana : Strana
         if (_dan != null)
         {
             _dan.Pokrenut = false;
-            _dan.Sacuvaj(Putanje.Dani);
+            _dan.Sacuvaj(Putanje.Dani, iRezervu: true);
         }
+        ProgramDana?.Invoke(false);
         foreach (var r in Stavke) r.Tekuca = false;
         Stanje = Rec.T(poruka);
         UpisiUDnevnik($"KRAJ  {poruka}");

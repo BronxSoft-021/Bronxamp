@@ -1,31 +1,46 @@
-<Window x:Class="Bronxamp.Prikaz.DnevnikRadaPrikaz"
+<UserControl x:Class="Bronxamp.Prikaz.DnevnikRadaPrikaz"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:p="clr-namespace:Bronxamp.Prikaz"
-             Title="{p:Prevod Dnevnik rada (eksperimentalno)}" Width="740" Height="420" MinWidth="480" MinHeight="240"
-             ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
-             Background="{StaticResource Panel}" Foreground="{StaticResource Tekst}">
-    <DockPanel Margin="12">
-                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,5">
-                    <Button x:Name="Oznaci" Content="{p:Prevod Zabeleži trenutak}" Click="NaOznaku"
-                            Style="{StaticResource Dugme}" Padding="8,4" Margin="0,0,6,4" />
-                    <Button Content="{p:Prevod Kopiraj poslednjih 10 minuta}" Click="NaKopiranje"
-                            Style="{StaticResource Dugme}" Padding="8,4" Margin="0,0,6,4" />
-                    <CheckBox x:Name="Detalji" Content="{p:Prevod Detaljno}" Foreground="{StaticResource Tekst}"
-                              Checked="NaFilter" Unchecked="NaFilter" VerticalAlignment="Center" Margin="4,0,8,4" />
-                    <CheckBox x:Name="SamoGreske" Content="{p:Prevod Samo greške}" Foreground="{StaticResource Tekst}"
-                              Checked="NaFilter" Unchecked="NaFilter" VerticalAlignment="Center" Margin="4,0,8,4" />
-                    <TextBlock x:Name="PovratnaPoruka" Foreground="{StaticResource Mutan}" VerticalAlignment="Center" Margin="0,0,0,4" />
-                </WrapPanel>
-                <TextBlock x:Name="Prazno" DockPanel.Dock="Top" Text="{p:Prevod Još nema zapisa u ovoj sesiji.}"
-                           Foreground="{StaticResource Mutan}" Margin="4,3,0,2" />
-                <ListBox x:Name="Zapisi" Style="{StaticResource Lista}"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="4,2" />
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+             xmlns:p="clr-namespace:Bronxamp.Prikaz">
+    <DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <ComboBox x:Name="Dani" Style="{StaticResource PadajuciSpisak}" DisplayMemberPath="Naziv" SelectionChanged="NaDan"
+                      Width="190" Margin="0,0,14,4" AutomationProperties.Name="{p:Prevod Dan}" />
+            <CheckBox x:Name="Detalji" Content="{p:Prevod Detaljno}" Foreground="{DynamicResource Tekst}"
+                      ToolTip="{p:Prevod Prikaži i puštene pesme i poslate naslove}"
+                      Checked="NaFilter" Unchecked="NaFilter" VerticalAlignment="Center" Margin="0,0,12,4" />
+            <CheckBox x:Name="SamoGreske" Content="{p:Prevod Samo greške}" Foreground="{DynamicResource Tekst}"
+                      Checked="NaFilter" Unchecked="NaFilter" VerticalAlignment="Center" Margin="0,0,14,4" />
+            <Button x:Name="Oznaci" Content="{p:Prevod Zabeleži trenutak}" Click="NaOznaku"
+                    Style="{StaticResource Dugme}" Padding="8,4" Margin="0,0,6,4" />
+            <Button x:Name="KopirajDeset" Content="{p:Prevod Kopiraj poslednjih 10 minuta}" Click="NaKopiranje"
+                    Style="{StaticResource Dugme}" Padding="8,4" Margin="0,0,6,4" />
+            <Button x:Name="KopirajPrikazano" Content="{p:Prevod Kopiraj prikazano}" Click="NaKopiranje" Visibility="Collapsed"
+                    Style="{StaticResource Dugme}" Padding="8,4" Margin="0,0,6,4" />
+            <TextBlock x:Name="PovratnaPoruka" Foreground="{DynamicResource Mutan}" VerticalAlignment="Center" Margin="4,0,0,4" />
+        </WrapPanel>
+        <TextBlock x:Name="Prazno" DockPanel.Dock="Top" Foreground="{DynamicResource Mutan}" Margin="4,3,0,2" />
+        <ListBox x:Name="Zapisi" Style="{StaticResource Lista}">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <DockPanel Margin="4,2">
+                        <TextBlock Text="{Binding Vreme}" FontFamily="Consolas" FontSize="13" Foreground="{DynamicResource Mutan}" Width="76" />
+                        <TextBlock x:Name="Opis" Text="{Binding Opis}" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Tekst}" />
+                    </DockPanel>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Vrsta}" Value="Greska">
+                            <Setter TargetName="Opis" Property="Foreground" Value="{StaticResource GreskaTekst}" />
+                            <Setter TargetName="Opis" Property="FontWeight" Value="SemiBold" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Vrsta}" Value="Oznaka">
+                            <Setter TargetName="Opis" Property="Foreground" Value="{StaticResource Upozorenje}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Vrsta}" Value="Detalj">
+                            <Setter TargetName="Opis" Property="Foreground" Value="{DynamicResource Mutan}" />
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
     </DockPanel>
-</Window>
+</UserControl>

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Runtime.InteropServices;
@@ -20,7 +21,7 @@ public enum StreamStanje { Iskljucen, Povezuje, NaEtru, Greska }
 public sealed class StreamEmisija : IDisposable
 {
     /// <summary>Waiting between attempts to get back on the server, in seconds; the last one repeats.</summary>
-    private static readonly int[] Pauze = [2, 5, 10, 20, 30];
+    private static readonly int[] Pauze = [2, 5, 10, 15];
 
     private readonly ZvukPlejer _zvuk;
     private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(6) };
@@ -33,6 +34,7 @@ public sealed class StreamEmisija : IDisposable
         string? url, string? genre, string? description, string? headers, int bitrate, int flags);
     private readonly EncodeNotifyProcedure _obavestenje;   // a field: BASS must not lose the delegate
     private readonly Timer _nadzornik;
+    private readonly Timer _tisina;
     private readonly object _katanac = new();
     private readonly SemaphoreSlim _slanjeNaslova = new(1);
 
@@ -79,7 +81,65 @@ public sealed class StreamEmisija : IDisposable
         _zvuk = zvuk;
         _obavestenje = Obavestenje;
         _nadzornik = new Timer(Nadzor, null, Timeout.Infinite, Timeout.Infinite);
+        _tisina = new Timer(_ => PosaljiTisinu(), null, Timeout.Infinite, Timeout.Infinite);
     }
+
+    /// <summary>The longest pause a connection is kept through. Longer ones leave the listeners to the Auto DJ.</summary>
+    public const int NajduzaPauza = 60;
+
+    private const int KorakTisineMs = 100;
+    private volatile bool _cuvajUPauzi;
+    private long _pocetakTisine;   // Stopwatch ticks; 0 while music plays
+    private long _poslatoTisine;   // frames written since then
+
+    /// <summary>
+    /// The day is waiting for its next item, which starts soon: the connection stays open and the server gets
+    /// silence meanwhile. Without this every short wait for a fixed time threw the listeners off the stream.
+    /// </summary>
+    public bool CuvajUPauzi { set => _cuvajUPauzi = value; }
+
+    /// <summary>True while the pause is short enough to keep the connection. Called while holding the lock.</summary>
+    private bool PremoscavaPauzu => _cuvajUPauzi
+        && (_pocetakTisine == 0 || Stopwatch.GetElapsedTime(_pocetakTisine).TotalSeconds <= NajduzaPauza + 5);
+
+    /// <summary>Feeds the encoder real-time silence while the mixer gives it nothing.</summary>
+    private void PosaljiTisinu()
+    {
+        // Connecting can hold the lock for seconds; nothing has to be sent then.
+        if (!Monitor.TryEnter(_katanac)) return;
+        try
+        {
+            if (_enkoder == 0 || _puklo || _zvuk.Stanje == ZvukStanje.Svira)
+            {
+                _pocetakTisine = 0;
+                return;
+            }
+            if (_pocetakTisine == 0)
+            {
+                if (!_cuvajUPauzi) return;
+                _pocetakTisine = Stopwatch.GetTimestamp();
+                _poslatoTisine = 0;
+                Dnevnik.Upisi("Emitovanje: pauza do sledeće stavke, veza ostaje otvorena");
+            }
+            if (!PremoscavaPauzu) return;
+
+            long treba = (long)(Stopwatch.GetElapsedTime(_pocetakTisine).TotalSeconds * _zvuk.Frekvencija) - _poslatoTisine;
+            while (treba > 0)
+            {
+                int okvira = (int)Math.Min(treba, NulaOkvira);
+                if (!BassEnc.EncodeWrite(_enkoder, Nule, okvira * 2 * sizeof(float))) return;
+                _poslatoTisine += okvira;
+                treba -= okvira;
+            }
+        }
+        finally
+        {
+            Monitor.Exit(_katanac);
+        }
+    }
+
+    private const int NulaOkvira = 4096;
+    private static readonly float[] Nule = new float[NulaOkvira * 2];
 
     /// <summary>True while the user wants to be on the server but nothing plays, so the stream is not opened.</summary>
     public bool CekaZvuk { get; private set; }
@@ -185,8 +245,10 @@ public sealed class StreamEmisija : IDisposable
     }
 
     /// <summary>Turns sending on and keeps it on: a dropped connection is repaired without the user.</summary>
+    /// <param name="uPozadini">The connection is opened by the watch thread, not by the caller: a slow server must
+    /// not hold up the window. The result then only says the request was taken.</param>
     public bool Povezi(string host, int port, string mount, string korisnik, string lozinka, int kbps, string naziv,
-        int izlazHz = 0, ProtokolEmitovanja protokol = ProtokolEmitovanja.Icecast, int? streamId = null)
+        int izlazHz = 0, ProtokolEmitovanja protokol = ProtokolEmitovanja.Icecast, int? streamId = null, bool uPozadini = false)
     {
         lock (_katanac)
         {
@@ -200,6 +262,7 @@ public sealed class StreamEmisija : IDisposable
             _ukljucenoU = Sada();
             Ponoc = false;
             _korak = 0;
+            _sledeciPokusaj = DateTime.MinValue;   // a pause left from an earlier failure does not hold up a new turn-on
             _puklo = false;
             Interlocked.Exchange(ref _prekidOdUtcTicks, 0);
             _nadzornik.Change(2000, 2000);
@@ -211,6 +274,12 @@ public sealed class StreamEmisija : IDisposable
                 return true;
             }
             CekaZvuk = false;
+            if (uPozadini)
+            {
+                Postavi(StreamStanje.Povezuje, null);
+                _nadzornik.Change(0, 2000);
+                return true;
+            }
             return Pokreni();
         }
     }
@@ -403,6 +472,8 @@ public sealed class StreamEmisija : IDisposable
             Dnevnik.Upisi($"Emitovanje: veza obnovljena posle {trajanje:g}. Stavka: {stavka ?? "—"}");
             Interlocked.Exchange(ref _prekidOdUtcTicks, 0);
         }
+        _pocetakTisine = 0;
+        _tisina.Change(KorakTisineMs, KorakTisineMs);
         Postavi(StreamStanje.NaEtru, null);
         return true;
     }
@@ -438,7 +509,8 @@ public sealed class StreamEmisija : IDisposable
             {
                 // Nothing plays any more (queue ran out or pause): close the cast at once instead of sending
                 // silence to the server, and wait for music like before the first song. Not a failure.
-                if (_zvuk.Stanje != ZvukStanje.Svira)
+                // A short wait inside the day is the exception: PosaljiTisinu keeps the connection alive.
+                if (_zvuk.Stanje != ZvukStanje.Svira && !PremoscavaPauzu)
                 {
                     PrekiniEnkoder();
                     CekaZvuk = true;
@@ -499,6 +571,7 @@ public sealed class StreamEmisija : IDisposable
     private void PrekiniEnkoder()
     {
         if (_enkoder == 0) return;
+        _tisina.Change(Timeout.Infinite, Timeout.Infinite);
         BassEnc.EncodeStop(_enkoder);
         _enkoder = 0;
     }
@@ -531,6 +604,7 @@ public sealed class StreamEmisija : IDisposable
             PrekiniEnkoder();
         }
         _nadzornik.Dispose();
+        _tisina.Dispose();
     }
 }
 

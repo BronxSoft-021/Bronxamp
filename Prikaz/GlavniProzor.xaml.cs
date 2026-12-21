@@ -30,7 +30,6 @@ public partial class GlavniProzor : Window
     private const int AppCommandPlay = 46, AppCommandPause = 47;
 
     private readonly GlavniVm _vm;
-    private readonly Brush _akcenat;
     private readonly Brush _bela = Brushes.White;
     private readonly Brush _tamno = new SolidColorBrush(Color.FromRgb(0x1B, 0x12, 0x06));
     public IkonaKodSata? IkonaSata { get; private set; }
@@ -40,7 +39,6 @@ public partial class GlavniProzor : Window
         _vm = vm;
         DataContext = vm;
         InitializeComponent();
-        _akcenat = (Brush)FindResource("Akcenat");
 
         var p = vm.Podesavanja;
         UzakMeni = p.UzakMeni;
@@ -218,7 +216,7 @@ public partial class GlavniProzor : Window
     {
         if (upaljeno)
         {
-            dugme.Background = _akcenat;
+            dugme.SetResourceReference(BackgroundProperty, "Akcenat");
             dugme.Foreground = _tamno;
         }
         else
@@ -287,7 +285,8 @@ public partial class GlavniProzor : Window
             SakrijKodSata();
             return;
         }
-        _vm.Dan.Zaustavi();
+        // Windows is closing the program, not the people: the day stays running and goes on after the restart.
+        if (!App.SistemSeGasi) _vm.Dan.Zaustavi();
         var p = _vm.Podesavanja;
         p.Uvecan = WindowState == WindowState.Maximized;
         var okvir = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
@@ -303,7 +302,6 @@ public partial class GlavniProzor : Window
     private void SakrijKodSata()
     {
         Ikona().Vidljiva = true;
-        OwnedWindows.OfType<DnevnikRadaPrikaz>().FirstOrDefault()?.Close();
         Hide();
     }
 

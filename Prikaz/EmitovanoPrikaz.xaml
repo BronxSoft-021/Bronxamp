@@ -22,7 +22,7 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <TextBlock Grid.Row="1" Text="Još ništa nije emitovano." Foreground="{StaticResource Mutan}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+        <TextBlock Grid.Row="1" Text="Još ništa nije emitovano." Foreground="{DynamicResource Mutan}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"
                    Visibility="{Binding Linije.Count, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
     </Grid>
 </UserControl>

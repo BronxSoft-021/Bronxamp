@@ -1,20 +1,50 @@
-# Bronxamp 1.1.129.134
+# Bronxamp 1.1.132.144
 
 ## English
 
+### App themes
+
+- **Classic**, **Graphite** and **Studio** apply to the entire interface, from the sidebar and programme schedule to the library and player controls.
+- In **Settings → General → App theme**, select a theme to preview it while music plays. **Save** or **OK** keeps the theme. **Cancel** restores the previous selection.
+- If you use **Stop broadcasting**, Bronxamp keeps broadcasting off after restoring settings from a backup.
+
+![Bronxamp with the Studio app theme](https://raw.githubusercontent.com/BronxSoft-021/Bronxamp/v1.1.132.144/dizajn/app-theme-studio-en.png)
+
 **+** new · **−** fix
 
+**+** After a crash during the day the program starts again by itself and continues by the clock.<br>
+**+** The activity log is in the left menu and is kept for 30 days.<br>
 **+** The crossfade between songs can work while a built day plays.<br>
 **+** Normalization evens out the jingles too.<br>
 **+** The icon next to the clock has a frame in the colour of the connection.<br>
 **+** Starting the day with broadcasting off asks whether to turn it on.<br>
 **+** A Windows notification tells you when the server connection drops and when it is back.<br>
 **+** Late-night shows can be added while the programme is running.<br>
+**−** A power cut can no longer wipe the settings or stop the day from carrying on.<br>
+**−** A stopped day stays stopped even if its file is damaged.<br>
+**−** A file lost when saving is cut off is restored from the copy beside it.<br>
+**−** The activity log counts every error of the day, also past 5,000 entries.<br>
+**−** The encoder starts opening the source connection in the background.<br>
+**−** Turning broadcasting off and on again no longer waits out an old pause.<br>
+**−** After a failed connection, the retry pause is capped at 15 seconds.<br>
+**−** The day continues after Windows restarts, once you open Bronxamp.<br>
+**−** A short pause before a fixed time no longer drops the connection.<br>
 **−** The icon's tooltip follows the current track and the state of the broadcast.<br>
 **−** The bottom bar counts down to the end of the segment and names the next scheduled item.<br>
 **−** A block is put together from the lengths of all the songs in its folder.<br>
 **−** Slots after midnight belong to the previous evening's schedule.<br>
 **−** The version list marks new features with + and fixes with −.
+
+### Activity log in the left menu
+
+- Open **Reports → Activity log**. Errors are red and always visible. **Details** adds every song, title and connection attempt.
+- A red number next to the entry counts the new errors and goes away once you look at them.
+- Entries are kept on the computer for 30 days, by day, so last night can still be read after a restart.
+
+### Short pauses keep the connection
+
+- When the day waits for a fixed time and the next item is at most 60 seconds away, the server connection stays open and listeners hear silence. It used to close and reconnect.
+- In a longer pause the connection closes until the music starts, so the server's Auto DJ can take over.
 
 ### Crossfade during the day
 
@@ -75,9 +105,9 @@ The sections below describe earlier Phase 1 releases.
 - The top bar counts down while Bronxamp waits for the scheduled start or the next item after a gap.
 - While the day is running or broadcasting is on, **X** hides the window in the system tray. Click the Bronxamp icon next to the clock to restore the window. When both are stopped, **X** closes the program.
 
-### New skins for the On air screen
+### Original On air skins
 
-Choose a skin in **Settings → General → On air appearance**. Playback continues while you switch. The skin applies only to the On air screen.
+These screenshots show the original On air designs before the themes were extended to the rest of the app.
 
 - **Graphite:** graphite panels, an amber clock and digits, a segmented spectrum and a segmented stereo meter.
 - **Studio:** the same layout and sizes as Graphite, with blue-black panels and an ice-blue clock, digits and spectrum.
@@ -126,19 +156,49 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 
 ## Srpski
 
+### Teme aplikacije
+
+- **Classic**, **Graphite** i **Studio** važe za ceo interfejs, od bočnog menija i programske šeme do biblioteke i komandi plejera.
+- U **Podešavanja → Opšte → Tema aplikacije** izaberi temu da je odmah vidiš dok muzika svira. **Sačuvaj** ili **OK** zadržava temu. **Otkaži** vraća prethodni izbor.
+- Ako klikneš **Prekini emitovanje**, Bronxamp zadržava emitovanje ugašeno i nakon vraćanja podešavanja iz rezervne kopije.
+
+![Bronxamp u temi Studio](https://raw.githubusercontent.com/BronxSoft-021/Bronxamp/v1.1.132.144/dizajn/app-theme-studio-sr.png)
+
 **+** novo · **−** ispravka
 
+**+** Ako program pukne usred dana, sam se ponovo pokrene i nastavi po satu.<br>
+**+** Dnevnik rada je u levom meniju i čuva se 30 dana.<br>
 **+** Prelaz između pesama može da radi i dok svira složen dan.<br>
 **+** Normalizacija ujednačava i jinglove.<br>
 **+** Ikonica kod sata ima okvir u boji veze.<br>
 **+** Kad pokreneš dan bez emitovanja, program pita da li da ga uključi.<br>
 **+** Windows obaveštenje stiže kad veza sa serverom pukne i kad se vrati.<br>
 **+** Noćna emisija može da se doda dok program traje.<br>
+**−** Nestanak struje više ne može da obriše podešavanja ni da zaustavi nastavak dana.<br>
+**−** Zaustavljen dan ostaje zaustavljen i kad mu se fajl ošteti.<br>
+**−** Fajl koji nestane kad se čuvanje prekine vraća se iz kopije pored njega.<br>
+**−** Dnevnik rada broji sve greške dana, i posle 5.000 zapisa.<br>
+**−** Enkoder pokreće otvaranje veze sa serverom u pozadini.<br>
+**−** Ponovno uključivanje emitovanja ne čeka zaostalu pauzu.<br>
+**−** Posle neuspešnog povezivanja pauza do ponovnog pokušaja ograničena je na 15 sekundi.<br>
+**−** Dan se nastavlja i posle restarta Windowsa, kad otvoriš Bronxamp.<br>
+**−** Kratka pauza pred zadati termin više ne prekida vezu.<br>
 **−** Uz ikonicu piše pesma koja sada svira i stanje emitovanja.<br>
 **−** Donja traka odbrojava do kraja segmenta i piše šta je sledeće po satnici.<br>
 **−** Blok se sastavlja po minutaži svih pesama iz foldera.<br>
 **−** Termini posle ponoći pripadaju šemi prethodne večeri.<br>
 **−** Spisak verzija obeležava novo znakom +, a ispravke znakom −.
+
+### Dnevnik rada u levom meniju
+
+- Otvori **Izveštaj → Dnevnik rada**. Greške su crvene i uvek se vide. **Detaljno** dodaje svaku pesmu, naslov i pokušaj povezivanja.
+- Crveni broj pored stavke pokazuje koliko ima novih grešaka, a nestaje kad ih pogledaš.
+- Zapisi se čuvaju na računaru 30 dana, po danima, pa sinoćni program vidiš i posle ponovnog pokretanja.
+
+### Kratka pauza ne prekida vezu
+
+- Kad program čeka zadati termin, a do sledeće stavke ima najviše 60 sekundi, veza sa serverom ostaje otvorena i slušaoci čuju tišinu. Ranije se prekidala, pa ponovo uspostavljala.
+- Kod duže pauze veza se prekida dok muzika ne krene, pa na serveru može da preuzme Auto DJ.
 
 ### Prelaz tokom dana
 
@@ -199,9 +259,9 @@ Delovi ispod opisuju ranija izdanja prve faze.
 - Gornja traka odbrojava dok Bronxamp čeka zakazani početak ili sledeću stavku posle rupe u rasporedu.
 - Dok program dana traje ili je emitovanje uključeno, **X** sklanja prozor među ikonice pored sata. Klikni na ikonicu Bronxampa da vratiš prozor. Kada su dan i emitovanje zaustavljeni, **X** zatvara program.
 
-### Novi izgledi ekrana U etru
+### Prvobitni izgledi ekrana U etru
 
-Izgled se bira u **Podešavanja → Opšte → Izgled ekrana U etru**. Muzika pri promeni nastavlja da svira. Izgled važi samo na ekranu U etru.
+Slike prikazuju prvobitne izglede ekrana U etru pre nego što su teme proširene na ostatak aplikacije.
 
 - **Graphite:** grafitni paneli, jantarni sat i brojevi, segmentni spektar i segmentni stereo metar.
 - **Studio:** isti raspored i iste veličine kao Graphite, sa plavo-crnim panelima i ledeno plavim satom, brojevima i spektrom.

@@ -23,6 +23,9 @@ public sealed partial class NavStavka(string naziv, string ikona, Action akcija,
 
     [ObservableProperty] private bool _aktivna;
 
+    /// <summary>A red number after the name; null hides it.</summary>
+    [ObservableProperty] private string? _znacka;
+
     [RelayCommand]
     private void Otvori() => akcija();
 
@@ -72,27 +75,16 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
     public ObservableCollection<NavStavka> NavEmisije { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PrikaziGraphite))]
     [NotifyPropertyChangedFor(nameof(PrikazUEtru))]
     private Strana? _strana;
 
-    /// <summary>The skinned On air screen (Graphite or Studio: same layout, own palette).</summary>
-    public bool PrikaziGraphite => PrikazUEtru && (Podesavanja.GraphiteUEtru || Podesavanja.StudioUEtru);
+    [ObservableProperty] private bool _prikaziGraphite;
     public bool PrikazUEtru => Strana == Dan && Dan.NaDanu;
 
-    public void PodesiIzgledEtar(bool graphite)
+    public void PrimeniTemu(bool graphite, bool studio)
     {
-        Podesavanja.GraphiteUEtru = graphite;
-        OnPropertyChanged(nameof(PrikaziGraphite));
-    }
-
-    /// <summary>Studio is the Graphite layout with its own palette.</summary>
-    public void PodesiStudio(bool studio)
-    {
-        Podesavanja.StudioUEtru = studio;
-        if (studio) Podesavanja.GraphiteUEtru = false;
-        IzgledEtar.PrimeniBoje(studio);
-        OnPropertyChanged(nameof(PrikaziGraphite));
+        IzgledEtar.PrimeniBoje(graphite, studio);
+        PrikaziGraphite = graphite || studio;
     }
 
     /// <summary>The pills above the page in this part of the program. Null where there are none.</summary>
@@ -114,7 +106,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         _ui = ui;
         _emisijeStrana = new EmisijeStrana(NavEmisije);
         Podesavanja = Podesavanja.Ucitaj();
-        IzgledEtar.PrimeniBoje(Podesavanja.StudioUEtru);
+        PrimeniTemu(Podesavanja.GraphiteUEtru, Podesavanja.StudioUEtru);
         Baza = new Baza(Putanje.Baza);
         Katalog = new Katalog(Baza);
         Skener = new Skener(Baza, Katalog, () => Podesavanja.Normalizuj);
@@ -128,10 +120,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         Dan.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(DanStrana.NaDanu))
-            {
                 OnPropertyChanged(nameof(PrikazUEtru));
-                OnPropertyChanged(nameof(PrikaziGraphite));
-            }
             if (e.PropertyName == nameof(DanStrana.Tab) && Strana == Dan) Aktiviraj(NavProgram[MestoUMeniju(Dan.Tab)]);
         };
         Plejer.Poruka += PrikaziPoruku;
@@ -171,6 +160,10 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         NavMuzika.Add(new NavStavka("Folderi", "\uE8B7", OtvoriFoldere));
         NavIzvestaj.Add(new NavStavka("Emitovano", "\uE8FD", OtvoriEmitovano));
         NavIzvestaj.Add(new NavStavka("Statistika", "\uE9D2", OtvoriNajslusanije));
+        NavIzvestaj.Add(new NavStavka("Dnevnik rada", "\uE7BA", OtvoriDnevnikRada));
+        DnevnikRada.ObrisiStare(DateTime.Today);
+        DnevnikRada.NovaGreska += NaNovuGresku;
+        OsveziZnackuDnevnika();
 
         PiluleBiblioteke.Add(new NavStavka("Albumi", "", OtvoriAlbume));
         PiluleBiblioteke.Add(new NavStavka("Izvođači", "", OtvoriIzvodjace));
@@ -266,6 +259,32 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         PrikaziTabove = false;
         Strana = new EmitovanoStrana { Naslov = Rec.T("Emitovano") };
         _osveziStranu = null;
+    }
+
+    public void OtvoriDnevnikRada()
+    {
+        Aktiviraj(NavIzvestaj[2]);
+        PrikaziTabove = false;
+        Strana = new DnevnikRadaStrana { Naslov = Rec.T("Dnevnik rada") };
+        _osveziStranu = null;
+    }
+
+    private void NaNovuGresku() => _ui.BeginInvoke(OsveziZnackuDnevnika);
+
+    private void OsveziZnackuDnevnika()
+    {
+        int novih = DnevnikRada.GresakaOd(Podesavanja.DnevnikPregledan);
+        NavIzvestaj[2].Znacka = novih == 0 ? null : novih > 99 ? "99+" : novih.ToString();
+    }
+
+    /// <summary>This day of the log is on screen, so errors up to its end are no longer new. Kept over a restart.</summary>
+    public void PregledanDnevnik(DateTime dan)
+    {
+        if (DnevnikRada.PrvaGreskaOd(Podesavanja.DnevnikPregledan) is not { } prva || prva.LocalDateTime.Date > dan.Date) return;
+        var krajDana = new DateTimeOffset(dan.Date.AddDays(1).AddTicks(-1));
+        Podesavanja.DnevnikPregledan = krajDana < DateTimeOffset.Now ? krajDana : DateTimeOffset.Now;
+        Podesavanja.Sacuvaj();
+        OsveziZnackuDnevnika();
     }
 
     private void NaPromenuKataloga()
@@ -976,6 +995,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        DnevnikRada.NovaGreska -= NaNovuGresku;
         Skener.Dispose();
         Plejer.Dispose();
         Podesavanja.Sacuvaj();
