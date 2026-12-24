@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace Bronxamp.Podaci;
 
-public enum VrstaStavke { Pesma, Jingl, JinglHit, HitDana, Spica, JinglEmisije, Emisija, Vesti }
+public enum VrstaStavke { Pesma, Jingl, JinglHit, HitDana, Spica, JinglEmisije, Emisija, Vesti, ZavrsnaSpica }
 
 public enum VrstaJingla { Opsti, HitDana, Spica, Emisija, Retko, NeKoristi }
 
@@ -60,10 +60,9 @@ public sealed class UlazDana
     /// <summary>The block starts this much before the slot, so the hit itself lands about on the hour.</summary>
     public double PreHita { get; init; } = 15;
 
-    /// <summary>The opening is the people's choice, never drawn at random.</summary>
+    /// <summary>The opening and the closing are the people's choice, never drawn at random. A day may have no closing.</summary>
     public FajlDana? Spica { get; init; }
-    public FajlDana? PocetniJinglHita { get; init; }
-    public FajlDana? PocetniJingl { get; init; }
+    public FajlDana? SpicaKraj { get; init; }
 
     public FajlDana? HitDana { get; init; }
     public IReadOnlyList<FajlDana> JingloviHita { get; init; } = [];
@@ -144,7 +143,10 @@ public sealed class SlozenDan
     {
         try
         {
-            return Sistem.SiguranFajl.Procitaj(Putanja(folder, datum), t => JsonSerializer.Deserialize<SlozenDan>(t));
+            var dan = Sistem.SiguranFajl.Procitaj(Putanja(folder, datum), t => JsonSerializer.Deserialize<SlozenDan>(t));
+            // Days built before asked for two jingles at the start of the day, which the program now picks itself.
+            dan?.Problemi.RemoveAll(p => p.StartsWith("Izaberi jingl "));
+            return dan;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -219,8 +221,8 @@ public sealed class SlaganjeDana
         _granicaDana = u.Kraj;
         _blokovi = u.Emisije.Where(e => e.Blok).OrderBy(e => VremePrograma(e.Vreme, u.Pocetak.TimeOfDay)).ToList();
 
-        // A jingle plays once a day, so what the opening took is out for the rest of it.
-        var uzeti = new[] { u.Spica, u.PocetniJinglHita, u.PocetniJingl }.Where(f => f != null).Select(f => f!.Putanja).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // A jingle plays once a day, so the opening and the closing are out for the rest of it.
+        var uzeti = new[] { u.Spica, u.SpicaKraj }.Where(f => f != null).Select(f => f!.Putanja).ToHashSet(StringComparer.OrdinalIgnoreCase);
         _jinglovi = u.Jinglovi.Where(j => !uzeti.Contains(j.Putanja)).ToList();
         _jingloviHita = u.JingloviHita.Where(j => !uzeti.Contains(j.Putanja)).ToList();
     }
@@ -250,6 +252,9 @@ public sealed class SlaganjeDana
     public static DateTime DatumPrograma(DateTime vreme) =>
         vreme.TimeOfDay < PocetakPrograma ? vreme.Date.AddDays(-1) : vreme.Date;
 
+    /// <summary>The slot the opening hit stands for: 9 h.</summary>
+    public static DateTime PrviHit(DateTime pocetak) => pocetak.Date.AddHours(9);
+
     public static TimeSpan VremePrograma(TimeSpan vreme, TimeSpan pocetak) =>
         vreme < pocetak ? vreme.Add(TimeSpan.FromDays(1)) : vreme;
 
@@ -259,17 +264,22 @@ public sealed class SlaganjeDana
     private void Radi()
     {
         if (_u.Spica == null) _problemi.Add("Izaberi uvodnu špicu (dole, u delu Napredno).");
-        if (_u.PocetniJinglHita == null) _problemi.Add("Izaberi jingl za hit dana na početku dana (dole, u delu Napredno).");
-        if (_u.PocetniJingl == null) _problemi.Add("Izaberi jingl posle hita na početku dana (dole, u delu Napredno).");
         if (_u.HitDana == null) _problemi.Add("Nije izabran hit dana.");
         if (_u.Jinglovi.Count == 0) _problemi.Add("Nema jinglova za ubacivanje.");
 
         if (_u.Spica != null) Dodaj(VrstaStavke.Spica, _u.Spica, _u.Pocetak);
+        // News "before the hit" of 9 h: the first hit opens the day, so they go between the opening and its block.
+        if (_u.HitDana != null && _u.Vesti.FirstOrDefault(v => v.PreHita && v.Termin == PrviHit(_u.Pocetak)) is { } rane)
+        {
+            Dodaj(VrstaStavke.Vesti, rane.Fajl);
+            _stavke[^1].NazivZadatog = "Vesti";
+        }
         if (_u.HitDana != null)
         {
-            if (_u.PocetniJinglHita != null) Dodaj(VrstaStavke.JinglHit, _u.PocetniJinglHita);
+            if (UzmiZaDatum(_jingloviHita) is { } najava) Dodaj(VrstaStavke.JinglHit, najava);
+            else _problemi.Add($"Nema dovoljno jinglova za hit dana, onaj u {_kraj:HH:mm} ide bez njega.");
             Dodaj(VrstaStavke.HitDana, _u.HitDana);
-            if (_u.PocetniJingl != null) Dodaj(VrstaStavke.Jingl, _u.PocetniJingl);
+            if (UzmiZaDatum(_jinglovi) is { } posle) Dodaj(VrstaStavke.Jingl, posle);
         }
 
         var dogadjaji = _u.TerminiHita.Select(t => new Dogadjaj(t.AddSeconds(-_u.PreHita), null))
@@ -386,10 +396,15 @@ public sealed class SlaganjeDana
         EmitujOdlozeno();
         if (_krajCeleEmisije > _u.Kraj || dogadjaji.Any(d => !d.KrajBloka && d.Vreme >= _u.Kraj && d.Emisija is { Fajlovi.Count: > 0 }))
         {
-            _granicaDana = Max(_u.Kraj, _kraj);
             IzostaviOstatak(_kraj);
+            DodajZavrsnuSpicu();
+            _granicaDana = Max(_u.Kraj, _kraj);
         }
-        else ZavrsiDan();
+        else
+        {
+            ZavrsiDan();
+            DodajZavrsnuSpicu();
+        }
         foreach (var e in _u.Emisije.Where(e => e.Fajlovi.Count == 0))
             _problemi.Add($"Emisija „{e.Naziv}“ nema nijedan fajl.");
     }
@@ -437,6 +452,32 @@ public sealed class SlaganjeDana
         return f;
     }
 
+    /// <summary>For the start of the day: goes round with the date, so no two days in a row open with the same jingle.</summary>
+    private FajlDana? UzmiZaDatum(List<FajlDana> kesa)
+    {
+        if (kesa.Count == 0) return null;
+        int dan = DateOnly.FromDateTime(_u.Pocetak).DayNumber;
+        var f = kesa.OrderBy(j => j.Putanja, StringComparer.OrdinalIgnoreCase).ElementAt(dan % kesa.Count);
+        kesa.Remove(f);
+        return f;
+    }
+
+    /// <summary>The last thing in the day: right after the last song, or up to midnight when songs ran out before it.</summary>
+    private void DodajZavrsnuSpicu()
+    {
+        if (_u.SpicaKraj is not { } spica) return;
+        var najranije = _u.Kraj.AddSeconds(-spica.Trajanje);
+        if (_kraj >= najranije)
+        {
+            Dodaj(VrstaStavke.ZavrsnaSpica, spica);
+            return;
+        }
+        Dodaj(VrstaStavke.ZavrsnaSpica, spica, najranije);
+        // A guide only: no song is dropped so that the closing would be on time.
+        _stavke[^1].Okvirno = true;
+        _stavke[^1].NazivZadatog = PodelaDana.ZavrsnaSpica;
+    }
+
     private void ManjakJinglova()
     {
         if (_prijavljenManjak) return;
@@ -462,14 +503,17 @@ public sealed class SlaganjeDana
         int pre = _stavke.Count;
         if (uklopiNajavu && zadato is { } termin && _jinglovi.Count > 0 && _jingloviHita.Count > 0)
         {
-            var par = (from uvod in _jinglovi
+            var parovi = (from uvod in _jinglovi
                        from najava in _jingloviHita
                        where !string.Equals(uvod.Putanja, najava.Putanja, StringComparison.OrdinalIgnoreCase)
                        let trajanje = uvod.Trajanje + najava.Trajanje
-                       orderby Math.Abs((Max(_kraj, termin) - termin).TotalSeconds + trajanje - _u.PreHita)
-                       select (uvod, najava)).FirstOrDefault();
-            if (par.uvod != null)
+                       select (uvod, najava, greska: Math.Abs((Max(_kraj, termin) - termin).TotalSeconds + trajanje - _u.PreHita))).ToList();
+            if (parovi.Count > 0)
             {
+                // Any pair about as good as the best one, so the same two jingles do not announce the hit every day.
+                double najbolje = parovi.Min(p => p.greska);
+                parovi.RemoveAll(p => p.greska > najbolje + 1);
+                var par = parovi[_slucajno.Next(parovi.Count)];
                 _jinglovi.Remove(par.uvod);
                 _jingloviHita.Remove(par.najava);
                 Dodaj(VrstaStavke.Jingl, par.uvod, zadato);
@@ -557,7 +601,7 @@ public sealed class SlaganjeDana
         while (_pesme.Count > 0 && _kraj < granica) DodajPesmu();
         IzostaviOstatak(_kraj);
 
-        double fali = (_u.Kraj - _kraj).TotalSeconds;
+        double fali = (_u.Kraj - _kraj).TotalSeconds - (_u.SpicaKraj?.Trajanje ?? 0);
         if (fali > _u.Tolerancija)
             _problemi.Add($"Fali pesama za {Vreme.Dugo(fali)} do {_u.Kraj:HH:mm}.");
     }
@@ -1095,6 +1139,8 @@ public static class PodelaDana
         return (delovi[k].Naziv, delovi[kraj].Do - 1);
     }
 
+    public const string ZavrsnaSpica = "Završna špica";
+
     public static List<DeoDana> Podeli(IReadOnlyList<StavkaDana> s)
     {
         var delovi = new List<DeoDana>();
@@ -1126,8 +1172,11 @@ public static class PodelaDana
             if (i == 0) Pocni(0, x.Vrsta == VrstaStavke.Spica ? "Početak dana" : x.NazivZadatog ?? imeBloka,
                 x.Vrsta == VrstaStavke.Spica ? VrstaDela.Pocetak : x.Zadato != null ? VrstaDela.Blok : VrstaDela.Pesme);
             else if (hit) Pocni(i, "Hit dana", VrstaDela.Hit);
+            else if (x.Vrsta == VrstaStavke.ZavrsnaSpica) { Pocni(i, ZavrsnaSpica, VrstaDela.Emisija); imaEmisiju = true; }
             else if (x.Vrsta == VrstaStavke.Vesti) { Pocni(i, "Vesti", VrstaDela.Emisija); imaEmisiju = true; }
             else if (x.Zadato != null) Pocni(i, x.NazivZadatog ?? "Emisija", VrstaDela.Blok);
+            // The opening hit after the 9 h news is a line of its own, not part of the news.
+            else if (x.Vrsta == VrstaStavke.JinglHit && s[i - 1].Vrsta == VrstaStavke.Vesti) Pocni(i, "Hit dana", VrstaDela.Hit);
             else if (vrsta is VrstaDela.Hit or VrstaDela.Pocetak)
             {
                 // The hit block is jingle, jingle of the hit, the hit and one jingle after it; then the songs carry on.

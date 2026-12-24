@@ -105,10 +105,14 @@ public static class RedTestovi
     public static Task PodesavanjaIVerzije()
     {
         // The default settings must be writable as they are: a broken Save button shipped once.
-        var p = new Podesavanja { Prelaz = 2.5, PrelazUDanu = true, Slusalice = "Š" };
+        var p = new Podesavanja { Prelaz = 2.5, PrelazUDanu = true, Slusalice = "Š",
+            Mikrofon = "Microphone", JacinaMuzike = 0.7, JacinaMikrofona = 1.15, JacinaMastera = 0.8,
+            Talkover = false, MixerOtvoren = false, KonzolaUEtru = true };
         p.Sacuvaj();
         var ucitano = Podesavanja.Ucitaj();
         Tvrdi(ucitano.Prelaz == 2.5 && ucitano.PrelazUDanu && ucitano.Slusalice == "Š" && ucitano.Levo == null, "podešavanja se ne čuvaju");
+        Tvrdi(ucitano.Mikrofon == "Microphone" && ucitano.JacinaMuzike == 0.7 && ucitano.JacinaMikrofona == 1.15
+            && ucitano.JacinaMastera == 0.8 && !ucitano.Talkover && !ucitano.MixerOtvoren && ucitano.KonzolaUEtru, "podešavanja Studio miksera se ne čuvaju");
         Tvrdi(!ucitano.GraphiteUEtru && !Podesavanja.IzJson("{}").GraphiteUEtru, "Classic je podrazumevani izgled");
 
         p.Levo = 240;

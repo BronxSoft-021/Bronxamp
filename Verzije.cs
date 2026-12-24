@@ -35,6 +35,35 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("", "24. 12. 2026.",
+        [
+            new("U „Podesi vesti“ samo biraš: od 9h pre hita dana (9, 11, 13, 15) ili od 10h (10, 12, 14, 16). U 9h idu špica, vesti, pa hit.",
+                "In Schedule news you just choose: from 9:00 before the hit of the day (9, 11, 13, 15) or from 10:00 (10, 12, 14, 16). At 9 the opening, the news, then the hit play."),
+            new("Dugme za mikrofon pored U ETRU, u svakoj temi, i taster F9: drži dok govoriš, ili klikni kratko da ostane uključen. Uključen mikrofon broji vreme.",
+                "A microphone button next to ON AIR in every theme, and the F9 key: hold while you speak, or click briefly to leave it on. An open microphone counts the time."),
+            new("Dugme za temu dole desno: Classic, Graphite, Studio i Console jednim klikom, bez otvaranja Podešavanja.",
+                "A theme button at the bottom right: Classic, Graphite, Studio and Console in one click, without opening Settings."),
+            new("Špica za kraj dana: izabereš je jednom u delu Napredno i ona svakog dana ide poslednja. Nije obavezna.",
+                "A closing for the day: choose it once under Advanced and it plays last every day. It is optional."),
+            new("Faza 2: nova tema Console, pored tema Classic, Graphite i Studio. Ima tamne panele sa narandžastim detaljima, veliki sat, spisak Sledi i preglednu šemu na ekranu U etru. Sklopivi mikser prikazuje odvojene kanale muzike, mikrofona i mastera sa meračima nivoa.",
+                "Phase 2: the new Console theme joins Classic, Graphite and Studio. It has dark panels with orange details, a large clock, the Next list and a clear On air schedule. The collapsible mixer provides separate music, microphone and master channels with level meters."),
+            new("Izaberi mikrofon i uključi ga za govor uživo uz muziku. Talkover automatski utišava muziku tokom govora, a zatim vraća njen nivo. Limiter mastera može odmah da se uključi ili isključi. Mikrofon je isključen pri pokretanju programa.",
+                "Choose a microphone and turn it on for live speech over music. Talkover automatically lowers the music during speech and restores its level afterwards. The master limiter can be switched on or off immediately. The microphone starts off when the application opens."),
+            new("Dugme U ETRU je u levom uglu gornje trake u svakoj temi i pozeleni kad se program poveže na server. Klikom se emitovanje uključuje i gasi.",
+                "The ON AIR button is in the left corner of the top bar in every theme and turns green once Bronxamp is connected to the server. Click it to start or stop broadcasting."),
+        ],
+        [
+            new("Teme Classic, Graphite i Studio imaju svaka svoju, preglednu gornju traku. Naslov i vremena više ne stoje preko talasa, a u temi Studio hit dana se jasno razlikuje od jingla.",
+                "Classic, Graphite and Studio each have their own clear top bar. The title and times no longer sit on top of the spectrum, and in Studio the hit of the day stands out from the jingles."),
+            new("Mikrofon ide samo u emitovanje, a ne na zvučnike računara, pa ne može da zapišti. Bira se i u Podešavanja → Zvuk.",
+                "The microphone goes only into the broadcast, not to this computer's speakers, so it cannot feed back. It can also be chosen in Settings → Audio."),
+            new("Dugme U ETRU gasi emitovanje odmah, bez pitanja.",
+                "The ON AIR button stops the broadcast at once, without asking."),
+            new("Jinglove uz hit dana na početku dana program sada bira sam, svaki dan druge. Ti biraš samo špicu.",
+                "The program now picks the jingles around the hit at the start of the day by itself, different ones every day. You only choose the opening."),
+            new("Sastavi dan koristi ceo ekran: levo je šta ide danas, desno Pokreni dan i dan po satima. Polja i dugmad se jasno vide, prazna polja za početak dana imaju oznaku „Nije izabrano“, a prazne trake su sklonjene.",
+                "Build the day uses the whole screen: what goes on today on the left, starting the day and the day by the hours on the right. Fields and buttons stand out, empty fields for the start of the day say \"Not chosen\", and empty strips are gone."),
+        ]) { PocetakRazvojneFaze = 2 },
         new("", "21. 12. 2026.",
         [
             new("Classic, Graphite i Studio sada važe za ceo Bronxamp. Izaberi temu u Podešavanja → Opšte → Tema aplikacije i odmah je vidi dok muzika svira.",

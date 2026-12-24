@@ -76,15 +76,38 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PrikazUEtru))]
+    [NotifyPropertyChangedFor(nameof(NaStraniDana))]
     private Strana? _strana;
 
     [ObservableProperty] private bool _prikaziGraphite;
+    [ObservableProperty] private bool _samoGraphite;
+    [ObservableProperty] private bool _prikaziStudio;
+    [ObservableProperty] private bool _prikaziKonzolu;
     public bool PrikazUEtru => Strana == Dan && Dan.NaDanu;
+    /// <summary>Build the day, Jingles or On air: the library search and its buttons have nothing to do there.</summary>
+    public bool NaStraniDana => Strana == Dan;
 
-    public void PrimeniTemu(bool graphite, bool studio)
+    public void PrimeniTemu(bool graphite, bool studio, bool konzola)
     {
-        IzgledEtar.PrimeniBoje(graphite, studio);
-        PrikaziGraphite = graphite || studio;
+        IzgledEtar.PrimeniBoje(graphite, studio, konzola);
+        PrikaziGraphite = graphite || studio || konzola;
+        SamoGraphite = graphite && !studio && !konzola;
+        PrikaziStudio = studio && !konzola;
+        PrikaziKonzolu = konzola;
+        Plejer?.PostaviStudio(konzola);   // the colours are set before the player exists
+    }
+
+    public static readonly string[] Teme = ["Classic", "Graphite", "Studio", "Console"];
+    public string Tema => PrikaziKonzolu ? "Console" : PrikaziStudio ? "Studio" : SamoGraphite ? "Graphite" : "Classic";
+
+    /// <summary>The theme button by the volume: applied and remembered at once.</summary>
+    public void IzaberiTemu(string tema)
+    {
+        Podesavanja.GraphiteUEtru = tema == "Graphite";
+        Podesavanja.StudioUEtru = tema == "Studio";
+        Podesavanja.KonzolaUEtru = tema == "Console";
+        Podesavanja.Sacuvaj();
+        PrimeniTemu(Podesavanja.GraphiteUEtru, Podesavanja.StudioUEtru, Podesavanja.KonzolaUEtru);
     }
 
     /// <summary>The pills above the page in this part of the program. Null where there are none.</summary>
@@ -106,12 +129,13 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         _ui = ui;
         _emisijeStrana = new EmisijeStrana(NavEmisije);
         Podesavanja = Podesavanja.Ucitaj();
-        PrimeniTemu(Podesavanja.GraphiteUEtru, Podesavanja.StudioUEtru);
+        PrimeniTemu(Podesavanja.GraphiteUEtru, Podesavanja.StudioUEtru, Podesavanja.KonzolaUEtru);
         Baza = new Baza(Putanje.Baza);
         Katalog = new Katalog(Baza);
         Skener = new Skener(Baza, Katalog, () => Podesavanja.Normalizuj);
         Omoti = new Omoti(Putanje.Omoti);
         Plejer = new PlejerVm(Baza, Omoti, Podesavanja, ui, bezZvuka, Katalog);
+        Plejer.PostaviStudio(PrikaziKonzolu);
 
         Dan = new DanStrana(Plejer, Podesavanja, ui);
         Izabrana = new IzabranaPesma(Omoti, ui);

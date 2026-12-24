@@ -41,7 +41,8 @@ public sealed class ZvukPlejer : IDisposable
 
     private readonly ConcurrentDictionary<int, Kanal> _kanali = new();
     private readonly bool _dekodiranje;
-    private readonly Ekvilajzer _ekvilajzer = new(2);
+    private readonly Ekvilajzer _ekvilajzer = new(4);
+    private readonly StudioMikser _studio = new();
 
     public Func<ZvukStavka, double>? PojacanjeZaStavku { get; init; }
 
@@ -51,6 +52,11 @@ public sealed class ZvukPlejer : IDisposable
     private readonly SyncProcedure _naKrajMiksera;
     private readonly SyncProcedure _naPrelaz;
     private readonly SyncProcedure _naPrelazCuje;
+    private readonly SyncProcedure _naKrajIzvora;
+    private volatile bool _pauzaIzvora;
+    private volatile bool _mikrofonURedu;
+    private bool _studioSpreman;
+    private int _uredjajMonitora;
 
     private int _mikser;
     private int _limiter;   // limiter on the mixer (0 = none)
@@ -90,9 +96,30 @@ public sealed class ZvukPlejer : IDisposable
         _naKrajMiksera = NaKrajMiksera;
         _naPrelaz = NaPrelaz;
         _naPrelazCuje = NaPrelazCuje;
+        _naKrajIzvora = NaKrajIzvora;
     }
 
     public int Mikser => _mikser;
+    public bool MikrofonUkljucen => _mikrofonURedu;
+    public bool MonitorMikrofona => _studio.Monitor;
+    public bool ImaZvukaZaEmitovanje => Stanje == ZvukStanje.Svira || MikrofonUkljucen;
+    public float JacinaMuzike { get => _studio.JacinaMuzike; set => _studio.JacinaMuzike = value; }
+    public float JacinaMikrofona { get => _studio.JacinaMikrofona; set => _studio.JacinaMikrofona = value; }
+    public float JacinaMastera { get => _studio.JacinaMastera; set => _studio.JacinaMastera = value; }
+    public bool Talkover { get => _studio.Talkover; set => _studio.Talkover = value; }
+    public float ZadrskaTalkovera { get => _studio.Zadrska; set => _studio.Zadrska = value; }
+    /// <summary>For tests: what the microphone would have captured.</summary>
+    internal void DodajUlazMikrofona(ReadOnlySpan<float> semplovi)
+    {
+        _studio.Proba = true;
+        _studio.DodajUlaz(semplovi);
+    }
+    public double NivoMuzikeL => Stanje == ZvukStanje.Svira ? _studio.MuzikaL : 0;
+    public double NivoMuzikeR => Stanje == ZvukStanje.Svira ? _studio.MuzikaR : 0;
+    public double NivoMikrofonaL => _studio.MikrofonNivo;
+    public double NivoMikrofonaR => _studio.MikrofonNivo;
+    public double NivoMasteraL => ImaZvukaZaEmitovanje ? _studio.MasterL : 0;
+    public double NivoMasteraR => ImaZvukaZaEmitovanje ? _studio.MasterR : 0;
 
     /// <summary>Sample rate of the mixer (= the sound card's rate). The encoder must be told this one.</summary>
     public int Frekvencija { get; private set; } = 44100;
@@ -111,6 +138,73 @@ public sealed class ZvukPlejer : IDisposable
             if (info.IsEnabled)
                 spisak.Add(new IzlazniUredjaj(i, info.Name, info.IsDefault));
         return spisak;
+    }
+
+    public static IReadOnlyList<IzlazniUredjaj> Mikrofoni()
+    {
+        var spisak = new List<IzlazniUredjaj>();
+        for (int i = 0; Bass.RecordGetDeviceInfo(i, out var info); i++)
+            if (info.IsEnabled)
+                spisak.Add(new IzlazniUredjaj(i, info.Name, info.IsDefault));
+        return spisak;
+    }
+
+    public bool UkljuciMikrofon(int uredjaj)
+    {
+        if (!_studioSpreman || _mikser == 0) return false;
+        if (MikrofonUkljucen) return true;
+        if (!_studio.PokreniMikrofon(uredjaj)) return false;
+        if (PokreniMikserZaMikrofon()) return true;
+        IskljuciMikrofon();
+        return false;
+    }
+
+    // The capture source is opened separately; this controls the music mixer's continuous output.
+    internal bool PokreniMikserZaMikrofon()
+    {
+        if (_mikser == 0) return false;
+        _mikrofonURedu = true;
+        // Keep the existing, queued music mixer. While the mic is open, an empty music queue produces
+        // silence into the DSP, which adds the live input. The original end-of-queue path returns on mic off.
+        Bass.ChannelFlags(_mikser, BassFlags.MixerNonStop, BassFlags.MixerNonStop | BassFlags.MixerEnd);
+        if (Stanje == ZvukStanje.Pauza) PauzirajIzvore(true);
+        return _dekodiranje || Bass.ChannelIsActive(_mikser) == PlaybackState.Playing || Bass.ChannelPlay(_mikser, false);
+    }
+
+    public bool ProveriMikrofon()
+    {
+        if (!MikrofonUkljucen) return false;
+        if (_studio.ProveriMikrofon()) return true;
+        IskljuciMikrofon();
+        return false;
+    }
+
+    public void IskljuciMikrofon()
+    {
+        if (!MikrofonUkljucen) return;
+        _studio.ZaustaviMikrofon();
+        _mikrofonURedu = false;
+        _uredjajMonitora = 0;
+        if (_mikser == 0) return;
+        if (Stanje == ZvukStanje.Pauza && !_dekodiranje) Bass.ChannelPause(_mikser);
+        PauzirajIzvore(false);
+        Bass.ChannelFlags(_mikser, BassFlags.MixerEnd, BassFlags.MixerNonStop | BassFlags.MixerEnd);
+        if (Stanje == ZvukStanje.Stoji && !_dekodiranje) Bass.ChannelStop(_mikser);
+    }
+
+    public bool UkljuciMonitorMikrofona(int uredjaj)
+    {
+        if (uredjaj == _uredjaj || uredjaj <= 0) return false;
+        if (MonitorMikrofona && _uredjajMonitora != uredjaj) IskljuciMonitorMikrofona();
+        if (!_studio.PokreniMonitor(uredjaj)) return false;
+        _uredjajMonitora = uredjaj;
+        return true;
+    }
+
+    public void IskljuciMonitorMikrofona()
+    {
+        _studio.ZaustaviMonitor();
+        _uredjajMonitora = 0;
     }
 
     /// <param name="uredjaj">BASS device number: -1 default, 0 no sound (used by tests).</param>
@@ -148,6 +242,8 @@ public sealed class ZvukPlejer : IDisposable
         Bass.ChannelSetSync(_mikser, SyncMikserRed, 0, _naRedCuje);
         Bass.ChannelSetSync(_mikser, SyncFlags.End, 0, _naKrajMiksera);
         Bass.ChannelSetAttribute(_mikser, ChannelAttribute.Volume, _jacina);
+        _studioSpreman = _studio.Postavi(_mikser, Frekvencija);
+        if (!_studioSpreman) Dnevnik.Upisi($"Studio mikser: {Bass.LastError}");
         return true;
     }
 
@@ -163,6 +259,7 @@ public sealed class ZvukPlejer : IDisposable
             return false;
         }
         _uredjaj = uredjaj;
+        if (_uredjajMonitora == uredjaj) IskljuciMonitorMikrofona();
         Glasnoca.Uredjaj = uredjaj;
         return true;
     }
@@ -253,13 +350,16 @@ public sealed class ZvukPlejer : IDisposable
         try
         {
             OcistiSve(novi.Ruckica);
-            if (!BassMix.MixerAddChannel(_mikser, novi.Ruckica, IzvorAutoBrisanje | BassFlags.MixerChanDownMix))
+            var zastavice = IzvorAutoBrisanje | BassFlags.MixerChanDownMix;
+            if (MikrofonUkljucen && _pauzaPosleUcitavanja) zastavice |= BassFlags.MixerChanPause;
+            if (!BassMix.MixerAddChannel(_mikser, novi.Ruckica, zastavice))
             {
                 Dnevnik.Upisi($"Dodavanje u mikser: {Bass.LastError}");
                 Oslobodi(novi.Ruckica);
                 return false;
             }
 
+            BassMix.ChannelSetSync(novi.Ruckica, SyncFlags.End, 0, _naKrajIzvora);
             UvodnaRampa(novi);
 
             Volatile.Write(ref _mix, novi);
@@ -269,20 +369,27 @@ public sealed class ZvukPlejer : IDisposable
             if (_pauzaPosleUcitavanja)
             {
                 // Pause was pressed while the file was opening: the song waits at its start.
-                Bass.ChannelStop(_mikser);
-                Bass.ChannelSetPosition(_mikser, 0);
+                if (MikrofonUkljucen) PauzirajIzvore(true);
+                else
+                {
+                    Bass.ChannelStop(_mikser);
+                    Bass.ChannelSetPosition(_mikser, 0);
+                }
                 _pauzaPosleUcitavanja = false;
                 Stanje = ZvukStanje.Pauza;
                 return true;
             }
 
-            if (!_dekodiranje) Bass.ChannelPlay(_mikser, true);
+            PauzirajIzvore(false);
+            if (!_dekodiranje && (!MikrofonUkljucen || Bass.ChannelIsActive(_mikser) != PlaybackState.Playing))
+                Bass.ChannelPlay(_mikser, !MikrofonUkljucen);
             Stanje = ZvukStanje.Svira;
             return true;
         }
         finally
         {
-            Bass.ChannelFlags(_mikser, BassFlags.MixerEnd, BassFlags.MixerEnd);
+            Bass.ChannelFlags(_mikser, MikrofonUkljucen ? BassFlags.MixerNonStop : BassFlags.MixerEnd,
+                BassFlags.MixerNonStop | BassFlags.MixerEnd);
         }
     }
 
@@ -328,14 +435,17 @@ public sealed class ZvukPlejer : IDisposable
 
     private void StaviURed(Kanal novi, double prelaz)
     {
-        if (!BassMix.MixerAddChannel(_mikser, novi.Ruckica,
-                IzvorAutoBrisanje | BassFlags.MixerChanDownMix | BassFlags.MixerChanNoRampin))
+        var zastavice = IzvorAutoBrisanje | BassFlags.MixerChanDownMix | BassFlags.MixerChanNoRampin;
+        if (_pauzaIzvora) zastavice |= BassFlags.MixerChanPause;
+        if (!BassMix.MixerAddChannel(_mikser, novi.Ruckica, zastavice))
         {
             Dnevnik.Upisi($"Red miksera: {Bass.LastError}");
             Oslobodi(novi.Ruckica);
             return;
         }
 
+        BassMix.ChannelSetSync(novi.Ruckica, SyncFlags.End, 0, _naKrajIzvora);
+        if (!_pauzaIzvora) BassMix.ChannelFlags(novi.Ruckica, 0, BassFlags.MixerChanPause);
         UvodnaRampa(novi);
 
         var tekuci = Volatile.Read(ref _mix);
@@ -375,7 +485,8 @@ public sealed class ZvukPlejer : IDisposable
     {
         if (UcitavaSe) _pauzaPosleUcitavanja = true;
         if (Stanje != ZvukStanje.Svira) return;
-        Bass.ChannelPause(_mikser);
+        if (MikrofonUkljucen) PauzirajIzvore(true);
+        else Bass.ChannelPause(_mikser);
         Stanje = ZvukStanje.Pauza;
     }
 
@@ -383,6 +494,7 @@ public sealed class ZvukPlejer : IDisposable
     {
         _pauzaPosleUcitavanja = false;
         if (Stanje != ZvukStanje.Pauza) return;
+        PauzirajIzvore(false);
         Bass.ChannelPlay(_mikser, false);
         Stanje = ZvukStanje.Svira;
     }
@@ -392,8 +504,18 @@ public sealed class ZvukPlejer : IDisposable
         Interlocked.Increment(ref _generacija);
         Interlocked.Increment(ref _generacijaSledece);
         OcistiSve();
-        Bass.ChannelStop(_mikser);
+        _pauzaIzvora = false;
+        if (!MikrofonUkljucen) Bass.ChannelStop(_mikser);
         Stanje = ZvukStanje.Stoji;
+    }
+
+    private void PauzirajIzvore(bool pauza)
+    {
+        if (_pauzaIzvora == pauza) return;
+        _pauzaIzvora = pauza;
+        foreach (var ruckica in _kanali.Keys)
+            if (BassMix.ChannelGetMixer(ruckica) == _mikser)
+                BassMix.ChannelFlags(ruckica, pauza ? BassFlags.MixerChanPause : 0, BassFlags.MixerChanPause);
     }
 
     public void Premotaj(double sekunde)
@@ -417,7 +539,7 @@ public sealed class ZvukPlejer : IDisposable
     /// <summary>Fills the array with an FFT of what is currently audible. Returns false when nothing plays.</summary>
     public bool Spektar(float[] podaci)
     {
-        if (_mikser == 0 || Stanje != ZvukStanje.Svira) return false;
+        if (_mikser == 0 || !ImaZvukaZaEmitovanje) return false;
         return Bass.ChannelGetData(_mikser, podaci, (int)DataFlags.FFT4096) > 0;
     }
 
@@ -428,7 +550,7 @@ public sealed class ZvukPlejer : IDisposable
     public bool Nivo(out double levo, out double desno)
     {
         levo = desno = 0;
-        if (_mikser == 0 || Stanje != ZvukStanje.Svira) return false;
+        if (_mikser == 0 || !ImaZvukaZaEmitovanje) return false;
         int paket = Bass.ChannelGetLevel(_mikser);
         if (paket < 0) return false;
         levo = Math.Clamp((paket & 0xFFFF) / 32768.0, 0, 1);
@@ -579,11 +701,18 @@ public sealed class ZvukPlejer : IDisposable
         _ = Task.Run(() => ZavrsiRed(generacija));
     }
 
+    private void NaKrajIzvora(int sync, int kanal, int podatak, IntPtr korisnik)
+    {
+        if (!MikrofonUkljucen || Volatile.Read(ref _cuje) is not { } stavka || stavka.Ruckica != kanal) return;
+        int generacija = Volatile.Read(ref _generacija);
+        _ = Task.Run(() => ZavrsiRed(generacija, stavka));
+    }
+
     /// <summary>
     /// The end call arrives with a delay, so a new song may already have started, and it can also come a
     /// moment before BASS reports the mixer as stopped. Hence a few looks instead of a single one.
     /// </summary>
-    private async Task ZavrsiRed(int generacija)
+    private async Task ZavrsiRed(int generacija, Kanal? poslednja = null)
     {
         for (int pokusaj = 0; pokusaj < 12; pokusaj++)
         {
@@ -592,8 +721,12 @@ public sealed class ZvukPlejer : IDisposable
                 Volatile.Read(ref _uRedu) != null || UcitavaSe)
                 return;
 
-            if (Bass.ChannelIsActive(_mikser) == PlaybackState.Stopped)
+            bool krajUzMikrofon = poslednja != null && _cuje == poslednja && _mix == poslednja &&
+                                  BassMix.ChannelGetMixer(poslednja.Ruckica) != _mikser;
+            if (poslednja != null && _cuje != poslednja) return;
+            if (krajUzMikrofon || Bass.ChannelIsActive(_mikser) == PlaybackState.Stopped)
             {
+                if (Stanje == ZvukStanje.Stoji) return;
                 Stanje = ZvukStanje.Stoji;
                 Volatile.Write(ref _cuje, null);
                 Volatile.Write(ref _mix, null);
@@ -606,6 +739,7 @@ public sealed class ZvukPlejer : IDisposable
 
     public void Dispose()
     {
+        _studio.Dispose();
         if (_mikser != 0)
         {
             OcistiSve();

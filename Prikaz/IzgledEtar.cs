@@ -4,7 +4,7 @@ using System.Windows.Media;
 namespace Bronxamp.Prikaz;
 
 /// <summary>
-/// The app palette and the console controls shared by Graphite and Studio.
+/// The app palette and the console controls shared by Graphite, Studio and Console.
 /// </summary>
 public static class IzgledEtar
 {
@@ -14,6 +14,13 @@ public static class IzgledEtar
 
     public static bool GetGraphite(DependencyObject element) => (bool)element.GetValue(GraphiteProperty);
     public static void SetGraphite(DependencyObject element, bool value) => element.SetValue(GraphiteProperty, value);
+
+    public static readonly DependencyProperty KonzolaProperty = DependencyProperty.RegisterAttached(
+        "Konzola", typeof(bool), typeof(IzgledEtar),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
+
+    public static bool GetKonzola(DependencyObject element) => (bool)element.GetValue(KonzolaProperty);
+    public static void SetKonzola(DependencyObject element, bool value) => element.SetValue(KonzolaProperty, value);
 
     private static ResourceDictionary? _tema;
 
@@ -28,6 +35,7 @@ public static class IzgledEtar
         ["Mutan"] = Kist("#BABFC3"),
         ["Bled"] = Kist("#949CA3"),
         ["Akcenat"] = Kist("#FFB642"),
+        ["Istaknuto"] = Kist("#FFB642"),
         ["Krem"] = Kist("#F1E8D6"),
         ["Lcd"] = Kist("#111315"),
         ["LcdDuh"] = Kist("#3A3329"),
@@ -55,6 +63,7 @@ public static class IzgledEtar
         ["Mutan"] = Kist("#B5C7DB"),
         ["Bled"] = Kist("#8CA5C0"),
         ["Akcenat"] = Kist("#6CD2FF"),
+        ["Istaknuto"] = Kist("#FFD27A"),
         ["Krem"] = Kist("#DDEEFF"),
         ["Lcd"] = Kist("#0B0F15"),
         ["LcdDuh"] = Kist("#20394A"),
@@ -79,11 +88,48 @@ public static class IzgledEtar
         ["GraphiteDugme"] = Preliv("#4A5870", "#2B3445", "#222A38"),
     };
 
-    public static void PrimeniBoje(bool graphite, bool studio)
+    /// <summary>Charcoal with orange: the theme that also has the broadcast mixer.</summary>
+    private static ResourceDictionary KonzolaBoje() => new()
+    {
+        ["Pozadina"] = Kist("#101214"),
+        ["Panel"] = Kist("#191C20"),
+        ["Povrsina"] = Kist("#24282D"),
+        ["PovrsinaHover"] = Kist("#343A40"),
+        ["Linija"] = Kist("#30353A"),
+        ["Tekst"] = Kist("#F3F4F5"),
+        ["Mutan"] = Kist("#B9BEC4"),
+        ["Bled"] = Kist("#858D95"),
+        ["Akcenat"] = Kist("#FF9F25"),
+        ["Istaknuto"] = Kist("#FF9F25"),
+        ["Krem"] = Kist("#F3F4F5"),
+        ["Lcd"] = Kist("#111416"),
+        ["LcdDuh"] = Kist("#30291F"),
+        ["TekucaStavka"] = Kist("#714511"),
+        ["IzabranaStavka"] = Kist("#43301C"),
+        ["TekstIzabraneStavke"] = Kist("#FFF4DD"),
+        ["BojaIzabraneStavke"] = Boja("#43301C"),
+        ["BojaTekstaIzabraneStavke"] = Boja("#FFF4DD"),
+        ["IvicaMenija"] = Kist("#30353A"),
+        ["PodlogaHover"] = Kist("#292D31"),
+        ["KlizacSkrola"] = Kist("#41474D"),
+        ["KlizacSkrolaHover"] = Kist("#5C636B"),
+        ["KlizacSkrolaPritisnut"] = Kist("#757D85"),
+        ["DubinaPozadina"] = Preliv("#141719", "#171A1D", "#1C1F23"),
+        ["GraphitePozadina"] = Kist("#101214"),
+        ["GraphiteLinija"] = Kist("#34393F"),
+        ["GraphiteJantar"] = Kist("#FF9F25"),
+        ["GraphiteLcd"] = Kist("#111416"),
+        ["GraphiteLcdPregled"] = Kist("#171A1D"),
+        ["GraphiteSpektar"] = Kist("#E89123"),
+        ["GraphitePanel"] = Preliv("#21252A", "#191C20", "#17191C"),
+        ["GraphiteDugme"] = Preliv("#353A40", "#2B3035", "#24282D"),
+    };
+
+    public static void PrimeniBoje(bool graphite, bool studio, bool konzola)
     {
         if (Application.Current is not { } app) return;
         var recnici = app.Resources.MergedDictionaries;
-        var tema = studio ? StudioBoje() : graphite ? GrafitneBoje() : null;
+        var tema = konzola ? KonzolaBoje() : studio ? StudioBoje() : graphite ? GrafitneBoje() : null;
         int prethodna = _tema == null ? -1 : recnici.IndexOf(_tema);
         if (prethodna >= 0 && tema != null) recnici[prethodna] = tema;
         else if (prethodna >= 0) recnici.RemoveAt(prethodna);

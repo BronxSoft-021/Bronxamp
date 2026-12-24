@@ -109,7 +109,7 @@ public sealed class StreamEmisija : IDisposable
         if (!Monitor.TryEnter(_katanac)) return;
         try
         {
-            if (_enkoder == 0 || _puklo || _zvuk.Stanje == ZvukStanje.Svira)
+            if (_enkoder == 0 || _puklo || _zvuk.ImaZvukaZaEmitovanje)
             {
                 _pocetakTisine = 0;
                 return;
@@ -267,7 +267,7 @@ public sealed class StreamEmisija : IDisposable
             Interlocked.Exchange(ref _prekidOdUtcTicks, 0);
             _nadzornik.Change(2000, 2000);
             // Nothing plays: opening the stream now would only make Icecast time it out after ~15 s.
-            if (_zvuk.Stanje != ZvukStanje.Svira)
+            if (!_zvuk.ImaZvukaZaEmitovanje)
             {
                 CekaZvuk = true;
                 Postavi(StreamStanje.Povezuje, PorukaCeka);
@@ -510,7 +510,7 @@ public sealed class StreamEmisija : IDisposable
                 // Nothing plays any more (queue ran out or pause): close the cast at once instead of sending
                 // silence to the server, and wait for music like before the first song. Not a failure.
                 // A short wait inside the day is the exception: PosaljiTisinu keeps the connection alive.
-                if (_zvuk.Stanje != ZvukStanje.Svira && !PremoscavaPauzu)
+                if (!_zvuk.ImaZvukaZaEmitovanje && !PremoscavaPauzu)
                 {
                     PrekiniEnkoder();
                     CekaZvuk = true;
@@ -523,7 +523,7 @@ public sealed class StreamEmisija : IDisposable
                 catch { ziv = false; }
                 if (ziv && !_puklo) return;
 
-                bool svira = _zvuk.Stanje == ZvukStanje.Svira;
+                bool svira = _zvuk.ImaZvukaZaEmitovanje;
                 Dnevnik.Upisi($"Emitovanje: prekidam enkoder (aktivan={ziv}, puklo={_puklo}, svira={svira}, BASS={Bass.LastError})");
                 PrekiniEnkoder();
 
@@ -544,7 +544,7 @@ public sealed class StreamEmisija : IDisposable
             if (!Zeljeno || DateTime.UtcNow < _sledeciPokusaj) return;
 
             // Nothing plays: do not open the stream, Icecast would time out a source that sends no audio.
-            if (_zvuk.Stanje != ZvukStanje.Svira)
+            if (!_zvuk.ImaZvukaZaEmitovanje)
             {
                 CekaZvuk = true;
                 if (Stanje != StreamStanje.Povezuje || Poruka != PorukaCeka)

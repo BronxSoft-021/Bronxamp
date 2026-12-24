@@ -1,6 +1,20 @@
-# Bronxamp 1.1.132.144
+# Bronxamp 1.2.139.149
 
 ## English
+
+### Phase 2: themes, microphone and news
+
+- The new **Console** theme joins Classic, Graphite and Studio: dark surfaces, orange details, a large clock and a collapsible Broadcast mixer.
+- An optional **closing** plays last every day. The jingles around the first hit are picked by the program, different ones every day.
+- **News** plays four times a day: from 9:00 before the hit of the day, or from 10:00.
+- A **microphone button** next to ON AIR, and **F9**: hold to talk, or click to leave it on. The microphone goes only to the broadcast, never to the speakers.
+- A **theme button** next to the volume switches the theme at once.
+- **Build the day** uses the whole screen in two columns, with Start the day visible at once and clearly marked fields.
+- Classic, Graphite and Studio each have their own top bar. The title and times no longer sit on top of the spectrum.
+- The **ON AIR** button in the left corner turns green once Bronxamp is connected to the server. It works in every theme; one click starts or stops the broadcast.
+- Music, Microphone and Master have independent gain and stereo level meters. Select a microphone, use the MIC button (orange MIC ON means live), enable Talkover to automatically duck music during speech, or enable the master Limiter. The microphone starts off when the application opens. Monitor is available if a separate headphones output is selected.
+- The microphone has been checked by automated tests only, not yet with a real device. Try it off air first.
+- The Windows x64 installer upgrades the regular Bronxamp installation. The portable ZIP can be extracted and run with `Bronxamp.exe`.
 
 ### App themes
 
@@ -155,6 +169,20 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 ---
 
 ## Srpski
+
+### Faza 2: teme, mikrofon i vesti
+
+- Nova tema **Console** stoji pored tema Classic, Graphite i Studio: tamne površine, narandžasti detalji, veliki sat i sklopivi Mikser emitovanja.
+- **Špica za kraj dana**, ako je imaš, ide poslednja svakog dana. Jinglove uz prvi hit program bira sam, svaki dan druge.
+- **Vesti** idu četiri puta dnevno: od 9h pre hita dana ili od 10h.
+- **Dugme za mikrofon** pored U ETRU i taster **F9**: drži dok govoriš, ili klikni da ostane uključen. Mikrofon ide samo u emitovanje, nikad na zvučnike.
+- **Dugme za temu** pored jačine zvuka menja temu odmah.
+- **Sastavi dan** koristi ceo ekran u dve kolone, Pokreni dan se vidi odmah, a polja su jasno označena.
+- Classic, Graphite i Studio imaju svaka svoju gornju traku. Naslov i vremena više ne stoje preko talasa.
+- Dugme **U ETRU** u levom uglu pozeleni kad se program poveže na server. Radi u svakoj temi, a jedan klik uključuje ili gasi emitovanje.
+- Muzika, Mikrofon i Master imaju nezavisne klizače jačine i stereo merače nivoa. Izaberi mikrofon, koristi dugme MIC (narandžasto MIC ON znači da govor ide uživo), uključi Talkover za automatsko utišavanje muzike tokom govora ili uključi Limiter mastera. Mikrofon je isključen pri pokretanju programa. Monitor je dostupan kada je izabran poseban izlaz za slušalice.
+- Mikrofon je proveren samo automatskim testovima, još ne sa pravim uređajem. Prvo ga probaj van etra.
+- Windows x64 instalater nadograđuje redovnu instalaciju. Prenosivi ZIP raspakuj i pokreni `Bronxamp.exe`.
 
 ### Teme aplikacije
 

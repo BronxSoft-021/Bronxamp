@@ -21,8 +21,6 @@ public static class DanTestovi
         Kraj = Dan.AddDays(1),
         TerminiHita = new[] { 11, 13, 15, 17, 19, 21, 23 }.Select(h => Dan.AddHours(h)).ToList(),
         Spica = new FajlDana(@"X:\spica.mp3", "", "Špica", 15),
-        PocetniJinglHita = new FajlDana(@"X:\pocetni hit.mp3", "", "Hit dana", 8),
-        PocetniJingl = new FajlDana(@"X:\pocetni.mp3", "", "Prvi", 10),
         HitDana = new FajlDana(@"X:\hit.mp3", "Izvođač", "Hit", 200),
         JingloviHita = Fajlovi("JinglHit", 9, 6, 15, 1),
         Jinglovi = Fajlovi("Jingl", 200, 5, 80, 2),
@@ -163,11 +161,12 @@ public static class DanTestovi
         var album = new[] { Fajl("Album", "Prva", 400), Fajl("Album", "Druga", 410) };
         var dan = SlaganjeDana.Slozi(new UlazDana
         {
-            Pocetak = pocetak, Kraj = termin.AddHours(1), Tolerancija = 15,
+            // The program adds its own two jingles to the opening hit, so the day starts that much earlier.
+            Pocetak = pocetak.AddSeconds(-16), Kraj = termin.AddHours(1), Tolerancija = 15,
             HitDana = Fajl("Hit", "Hit", 135), TerminiHita = [termin, termin.AddMinutes(15)],
             Jinglovi = [Fajl("Jinglovi", "J1", 7), Fajl("Jinglovi", "J2", 9), Fajl("Jinglovi", "J3", 45),
-                Fajl("Jinglovi", "J4", 8)],
-            JingloviHita = [Fajl("Jinglovi", "Hit J1", 8), Fajl("Jinglovi", "Hit J2", 9)],
+                Fajl("Jinglovi", "J4", 8), Fajl("Jinglovi", "J5", 8)],
+            JingloviHita = [Fajl("Jinglovi", "Hit J1", 8), Fajl("Jinglovi", "Hit J2", 9), Fajl("Jinglovi", "Hit J3", 8)],
             Plejliste = [("Muzika", [.. visak, .. rezerva]), ("Drugi folder", [Fajl("Drugi", "Tuđa pesma", 570)])],
             Emisije = [new("Album", termin.AddMinutes(7).TimeOfDay, album, null)],
         }, 7);
@@ -202,6 +201,20 @@ public static class DanTestovi
             "odloženi hit sledi posle vesti");
         var predHit = s.Last(x => x.Vrsta == VrstaStavke.Vesti);
         Tvrdi(predHit.Pocetak == Dan.AddHours(17).AddSeconds(-105), "vesti pred hit završavaju kad počinje blok hita");
+        // Four times a day with the first one at 9 h: the opening, the news, then the opening hit.
+        var u = Ulaz();
+        var rano = SlaganjeDana.Slozi(new UlazDana
+        {
+            Pocetak = u.Pocetak, Kraj = u.Kraj, TerminiHita = u.TerminiHita, Spica = u.Spica, HitDana = u.HitDana,
+            JingloviHita = u.JingloviHita, Jinglovi = u.Jinglovi, Pesme = u.Pesme,
+            Vesti = new[] { 9, 11, 13, 15 }.Select(h => new VestiDana(vesti, Dan.AddHours(h), true)).ToList(),
+        }, 7).Stavke;
+        Tvrdi(rano[0].Vrsta == VrstaStavke.Spica && rano[1].Vrsta == VrstaStavke.Vesti && rano[2].Vrsta == VrstaStavke.JinglHit
+            && rano[3].Vrsta == VrstaStavke.HitDana, "u 9h idu špica, vesti, jingl, hit");
+        Tvrdi(rano.Count(x => x.Vrsta == VrstaStavke.Vesti) == 4, "vesti ne idu četiri puta");
+        Tvrdi(rano[1].Pocetak == rano[0].Pocetak.AddSeconds(u.Spica!.Trajanje), "vesti u 9h ne idu odmah posle špice");
+        var delovi = PodelaDana.Podeli(rano);
+        Tvrdi(delovi[1].Naziv == "Vesti" && delovi[1].Do == 2 && delovi[2].Naziv == "Hit dana", "vesti u 9h nisu svoj red u danu po satima");
         Tvrdi(Vm.DanStrana.TerminiVesti("10:00–16:00").Select(t => t.Hours).SequenceEqual(new[] { 10, 12, 14, 16 }),
             "raspon određuje sve termine na dva sata, uključujući poslednji");
         return Task.CompletedTask;
@@ -325,7 +338,7 @@ public static class DanTestovi
 
             Tvrdi(s[0].Vrsta == VrstaStavke.Spica && s[0].Pocetak == Dan.AddHours(9).AddSeconds(-15), "dan počinje špicom u 08:59:45");
             Tvrdi(s[1].Vrsta == VrstaStavke.JinglHit && s[2].Vrsta == VrstaStavke.HitDana && s[3].Vrsta == VrstaStavke.Jingl, "početni blok");
-            Tvrdi(s[1].Fajl.Naslov == "Hit dana" && s[3].Fajl.Naslov == "Prvi", "početak dana je izbor korisnika, ne slučajan");
+            Tvrdi(s.All(x => x.Vrsta != VrstaStavke.ZavrsnaSpica), "završna špica nije izabrana, a ide");
             Tvrdi(s.Count(x => x.Vrsta == VrstaStavke.HitDana) == 8, "hit dana ide na početku i u sedam termina");
 
             var zadate = s.Where(x => x.Zadato != null && x.Vrsta != VrstaStavke.Spica).ToList();
@@ -453,7 +466,63 @@ public static class DanTestovi
         var jinglovi = dan.Stavke.Where(x => x.Vrsta is VrstaStavke.Jingl or VrstaStavke.JinglHit).Select(x => x.Fajl.Putanja).ToList();
         Tvrdi(jinglovi.Distinct().Count() == jinglovi.Count, "ponavljanje kad jinglova ima malo");
         Tvrdi(dan.Problemi.Any(p => p.StartsWith("Ponestalo je jinglova")), "manjak jinglova mora da se prijavi");
-        Tvrdi(dan.Problemi.Any(p => p.StartsWith("Izaberi jingl za hit")), "neizabran početak mora da se prijavi");
+        Tvrdi(dan.Problemi.Any(p => p.StartsWith("Nema dovoljno jinglova za hit")), "manjak jinglova za hit mora da se prijavi");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The people choose only the opening and the closing; the jingles around the hit differ from day to day.</summary>
+    public static Task SpiceIJingloviPocetka()
+    {
+        var kraj = new FajlDana(@"X:\Jingl\5.mp3", "", "Odjava", 20);
+        SlozenDan Za(int pomak, int pesama = 260, IReadOnlyList<EmisijaDana>? emisije = null, FajlDana? spica = null)
+        {
+            var u = Ulaz(pesama, emisije);
+            return SlaganjeDana.Slozi(new UlazDana
+            {
+                Pocetak = u.Pocetak.AddDays(pomak), Kraj = u.Kraj.AddDays(pomak), TerminiHita = u.TerminiHita.Select(t => t.AddDays(pomak)).ToList(),
+                Spica = u.Spica, SpicaKraj = spica ?? kraj, HitDana = u.HitDana, JingloviHita = u.JingloviHita, Jinglovi = u.Jinglovi,
+                Pesme = u.Pesme, Emisije = u.Emisije,
+            }, 1000 + pomak);
+        }
+
+        var dani = Enumerable.Range(0, 14).Select(i => Za(i).Stavke).ToList();
+        foreach (var (juce, danas) in dani.Zip(dani.Skip(1)))
+        {
+            Tvrdi(danas[1].Vrsta == VrstaStavke.JinglHit && danas[1].Fajl != juce[1].Fajl, "isti jingl za hit dva dana zaredom");
+            Tvrdi(danas[3].Vrsta == VrstaStavke.Jingl && danas[3].Fajl != juce[3].Fajl, "isti jingl posle hita dva dana zaredom");
+        }
+        var uTerminu = dani.Select(d => d[d.FindIndex(x => x.NazivZadatog == "Hit dana")].Fajl).Distinct().Count();
+        Console.WriteLine($"      jinglova pred hit u 11h za 14 dana: {uTerminu}");
+        Tvrdi(uTerminu >= 5, "pred hit u 11h ide stalno isti jingl");
+
+        foreach (var s in dani)
+        {
+            Tvrdi(s[^1].Vrsta == VrstaStavke.ZavrsnaSpica && s.Count(x => x.Fajl.Putanja == kraj.Putanja) == 1, "završna špica ide jednom, na samom kraju");
+            Tvrdi(Math.Abs((s[^1].Pocetak - s[^2].Pocetak.AddSeconds(s[^2].Fajl.Trajanje)).TotalSeconds) < 0.01, "završna špica ne ide odmah posle poslednje pesme");
+            var poslednjiDeo = PodelaDana.Podeli(s)[^1];
+            Tvrdi(poslednjiDeo.Naziv == PodelaDana.ZavrsnaSpica && poslednjiDeo.Od == s.Count - 1, "završna špica nije svoj red u danu po satima");
+        }
+
+        // Songs ran out: the hole stays, and the closing ends right at midnight.
+        var malo = Za(0, pesama: 60);
+        Tvrdi(malo.Stavke[^1].Vrsta == VrstaStavke.ZavrsnaSpica && malo.Stavke[^1].Pocetak.AddSeconds(20) == Dan.AddDays(1), "završna špica treba da se završi u ponoć");
+        Tvrdi(malo.Problemi.Any(p => p.StartsWith("Fali pesama") && p.EndsWith("00:00.")), "manjak pesama do ponoći nije prijavljen");
+        var pred = malo.Stavke.Count - 2;
+        malo.Stavke.InsertRange(pred + 1, Fajlovi("Dodata", 30, 200, 300, 9).Select(f => new StavkaDana { Vrsta = VrstaStavke.Pesma, Fajl = f }));
+        TokDana.Preracunaj(malo.Stavke, pred, malo.Stavke[pred].Pocetak, 0);
+        Tvrdi(TokDana.ZaPreskakanje(malo.Stavke, pred, Dan.AddDays(1).AddMinutes(-3), 0, 5).Count == 0, "zbog završne špice se preskaču pesme");
+
+        // A show past midnight still leaves the closing for the very end; the same file may open and close the day.
+        var nocna = Za(0, emisije: [new EmisijaDana("Noćna", new TimeSpan(23, 30, 0), [new FajlDana(@"X:\nocna.mp3", "", "Noćna", 5400)], null)], spica: Ulaz().Spica);
+        var z = nocna.Stavke[^1];
+        Tvrdi(z.Vrsta == VrstaStavke.ZavrsnaSpica && z.Fajl == nocna.Stavke[0].Fajl, "posle noćne emisije nema završne špice");
+        Tvrdi(nocna.Kraj == z.Pocetak.AddSeconds(z.Fajl.Trajanje), "dan se završava pre završne špice");
+
+        var folder = Path.Combine(Radni, "dani-spica");
+        malo.Problemi.Add("Izaberi jingl posle hita na početku dana (dole, u delu Napredno).");
+        malo.Sacuvaj(folder);
+        Tvrdi(!SlozenDan.Ucitaj(folder, malo.Pocetak)!.Problemi.Any(p => p.StartsWith("Izaberi jingl")), "stari dan traži izbor koga više nema");
+        Tvrdi(SlozenDan.Ucitaj(folder, malo.Pocetak)!.Stavke[^1].Vrsta == VrstaStavke.ZavrsnaSpica, "završna špica nije sačuvana");
         return Task.CompletedTask;
     }
 
@@ -528,10 +597,11 @@ public static class DanTestovi
     {
         var dan = SlaganjeDana.Slozi(Ulaz(), 7);
         var s = dan.Stavke;
-        var cilj = s[40];
+        int mesto = s.FindIndex(40, x => x.Vrsta == VrstaStavke.Pesma);
+        var cilj = s[mesto];
 
         var nadjeno = TokDana.ZaVreme(s, cilj.Pocetak.AddSeconds(12));
-        Tvrdi(nadjeno is { Indeks: 40 } && Math.Abs(nadjeno.Value.Pomak - 12) < 0.01, $"posle pada: {nadjeno}");
+        Tvrdi(nadjeno is { } n && n.Indeks == mesto && Math.Abs(nadjeno.Value.Pomak - 12) < 0.01, $"posle pada: {nadjeno}");
         Tvrdi(TokDana.ZaVreme(s, Dan.AddHours(8)) == null, "pre početka nema šta da svira");
         Tvrdi(TokDana.ZaVreme(s, Dan.AddDays(1).AddHours(2)) == null, "posle kraja nema šta da svira");
 
@@ -541,7 +611,7 @@ public static class DanTestovi
         dan.Sacuvaj(folder);
         var ucitan = SlozenDan.Ucitaj(folder, Dan);
         Tvrdi(ucitan?.Prelaz == 6.5, "prelaz nije sačuvan uz dan");
-        Tvrdi(ucitan is { Pokrenut: true } && ucitan.Stavke.Count == s.Count && ucitan.Stavke[40].Pocetak == cilj.Pocetak, "dan nije sačuvan kako treba");
+        Tvrdi(ucitan is { Pokrenut: true } && ucitan.Stavke.Count == s.Count && ucitan.Stavke[mesto].Pocetak == cilj.Pocetak, "dan nije sačuvan kako treba");
         return Task.CompletedTask;
     }
 
@@ -625,7 +695,7 @@ public static class DanTestovi
         var dan = SlaganjeDana.Slozi(new UlazDana
         {
             Pocetak = ulaz.Pocetak, Kraj = ulaz.Kraj, TerminiHita = ulaz.TerminiHita, Spica = ulaz.Spica,
-            PocetniJinglHita = ulaz.PocetniJinglHita, PocetniJingl = ulaz.PocetniJingl, HitDana = ulaz.HitDana,
+            HitDana = ulaz.HitDana,
             JingloviHita = ulaz.JingloviHita, Jinglovi = ulaz.Jinglovi, Emisije = ulaz.Emisije, Plejliste = plejliste,
         }, 7);
         var s = dan.Stavke;

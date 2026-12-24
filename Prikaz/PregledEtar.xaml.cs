@@ -151,6 +151,8 @@ public partial class PregledEtar : UserControl
         StanjeZvuka.ToolTip = _provereno is { } vreme
             ? $"{StanjeZvuka.Text}\n{Rec.T("Poslednja provera u {0}", vreme.ToString("HH:mm:ss"))}"
             : StanjeZvuka.Text;
+        VremeProvere.Text = _provereno is { } provera ? Rec.T("Provereno {0}", provera.ToString("HH:mm:ss")) : "";
+        VremeProvere.ToolTip = StanjeZvuka.ToolTip;
         ProveriZvuk.Content = Rec.T(_adresa == null ? "Podesi adresu" : "Proveri zvuk");
         ProveriZvuk.IsEnabled = _provera == null;
     }

@@ -48,12 +48,12 @@ if (args.Length >= 2 && args[0] == "--mp3")
     return 0;
 }
 
-var filter = args.FirstOrDefault();
+// Several filters may be given; a test runs when its name holds any of them.
 int pali = 0, ukupno = 0;
 
 foreach (var (ime, test) in Spisak.Svi)
 {
-    if (filter != null && !ime.Contains(filter, StringComparison.OrdinalIgnoreCase)) continue;
+    if (args.Length > 0 && !args.Any(f => ime.Contains(f, StringComparison.OrdinalIgnoreCase))) continue;
     ukupno++;
     try
     {

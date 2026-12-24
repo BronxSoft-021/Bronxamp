@@ -44,6 +44,8 @@ public static class PomocTestovi
             Tvrdi(PomocProzor.Pronadji("dark metal").Any(r => r.Odlomak.Contains("izaberi folder ručno")), "pomoć za delimično uparivanje");
             Tvrdi(PomocProzor.Pronadji("ručno dodaj pesme").Any(r => r.Odlomak.Contains("Izaberi drugi folder")), "pomoć za dopunu iz foldera");
             Tvrdi(PomocProzor.Pronadji("tema aplikacije").Any(r => r.Odlomak.Contains("dok muzika svira")), "pomoć za teme");
+            Tvrdi(PomocProzor.Pronadji("mikser emitovanja").Any(r => r.Odlomak.Contains("stereo VU")), "pomoć za mikser");
+            Tvrdi(PomocProzor.Pronadji("mikrofon talkover").Any(r => r.Odlomak.Contains("utišava muziku")), "pomoć za Talkover");
             Tvrdi(PomocProzor.Pronadji("ikonice pored sata").Any(r => r.Odlomak.Contains("da vratiš prozor")), "pomoć za vraćanje prozora");
             Tvrdi(PomocProzor.Pronadji("dnevnik rada").Any(r => r.Odlomak.Contains("Crveni broj pored stavke")), "pomoć za dnevnik rada");
             foreach (var upit in new[] { "ne cujem slusalice", "не чујем слушалице" })
@@ -59,6 +61,9 @@ public static class PomocTestovi
             Tvrdi(PomocProzor.Pronadji("dark metal").Any(r => r.Odlomak.Contains("choose the folder manually")), "English help for partial matching");
             Tvrdi(PomocProzor.Pronadji("add songs manually").Any(r => r.Odlomak.Contains("Choose another folder")), "English help for filling a slot from a folder");
             Tvrdi(PomocProzor.Pronadji("app theme").Any(r => r.Odlomak.Contains("while music keeps playing")), "English help for app themes");
+            Tvrdi(PomocProzor.Pronadji("broadcast mixer").Any(r => r.Odlomak.Contains("stereo VU")), "English help for mixer");
+            Tvrdi(PomocProzor.Pronadji("microphone talkover").Any(r => r.Odlomak.Contains("lowers the music")), "English help for Talkover");
+            Tvrdi(PomocProzor.Pronadji("tema console").Any() && PomocProzor.Pronadji("console theme").Any(), "pomoć za temu Console");
             Tvrdi(PomocProzor.Pronadji("system tray").Any(r => r.Odlomak.Contains("to restore the window")), "English help for restoring the window");
             Tvrdi(PomocProzor.Pronadji("activity log").Any(r => r.Odlomak.Contains("counts new errors")), "English help for the activity log");
             Tvrdi(PomocProzor.Pronadji("Google Calendar will not load").Any(r => r.Odlomak.StartsWith("Google Calendar will not load")), "engleski upit");
@@ -87,6 +92,7 @@ public static class PomocTestovi
             Tvrdi(Rec.T("Pomoć (F1)") == "Help (F1)", "savet dugmeta za pomoć");
             Tvrdi(Rec.T("Dodaj u omiljeno") == "Add to favourites", "stavka menija za omiljeno");
             Tvrdi(Rec.T("Preslušaj na slušalicama") == "Cue on headphones", "stavka menija za preslušavanje");
+            Tvrdi(Rec.T("Mikser emitovanja") == "Broadcast mixer" && Rec.T("Mikrofon") == "Microphone", "nazivi miksera i mikrofona");
         }
         finally
         {

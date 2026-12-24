@@ -45,6 +45,7 @@
                                 <ComboBoxItem Content="Classic" />
                                 <ComboBoxItem Content="Graphite" Tag="Graphite" />
                                 <ComboBoxItem Content="Studio" Tag="Studio" />
+                                <ComboBoxItem Content="Console" Tag="Console" />
                             </ComboBox>
                             <TextBlock Text="EMISIJE" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
                             <StackPanel Orientation="Horizontal">
@@ -98,11 +99,14 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition />
                                     <RowDefinition />
+                                    <RowDefinition />
                                 </Grid.RowDefinitions>
                                 <TextBlock Text="Izlaz" Foreground="{DynamicResource Tekst}" FontSize="13" VerticalAlignment="Center" />
                                 <ComboBox x:Name="Izlaz" Grid.Column="1" Style="{StaticResource PadajuciSpisak}" />
                                 <TextBlock Grid.Row="1" Text="Izlaz za preslušavanje" Foreground="{DynamicResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
                                 <ComboBox x:Name="Slusalice" Grid.Row="1" Grid.Column="1" Style="{StaticResource PadajuciSpisak}" Margin="0,8,0,0" />
+                                <TextBlock Grid.Row="2" Text="Mikrofon" Foreground="{DynamicResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,8,0,0" />
+                                <ComboBox x:Name="IzborMikrofona" Grid.Row="2" Grid.Column="1" Style="{StaticResource PadajuciSpisak}" Margin="0,8,0,0" />
                             </Grid>
                             <TextBlock x:Name="StatusIzlaza" Foreground="{DynamicResource Mutan}" FontSize="12"
                                        TextWrapping="Wrap" Margin="0,6,0,0" />

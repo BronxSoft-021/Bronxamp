@@ -53,6 +53,8 @@ public partial class DanPrikaz : UserControl
         };
         Unloaded += (_, _) => ZatvoriIzvore();
         ListaDana.SizeChanged += (_, _) => Rastegni();
+        Priprema.SizeChanged += (_, e) => RasporediPripremu(e.NewSize.Width >= 1100);
+        RasporediPripremu(false);
         ListaDana.SelectionChanged += (_, _) => App.Vm.Izabrana.Izaberi(
             ListaDana.SelectedItem is DanRed red ? DanStrana.Privremena(red.Stavka.Fajl, red.VrstaNaziv) : null);
         DataContextChanged += (_, e) =>
@@ -118,7 +120,7 @@ public partial class DanPrikaz : UserControl
     /// <summary>Artist and title share what the fixed columns leave.</summary>
     private void Rastegni()
     {
-        double ostalo = ListaDana.ActualWidth - 72 - 96 - 66 - 72 - 82 - 84 - 16;
+        double ostalo = ListaDana.ActualWidth - 38 - 72 - 104 - 66 - 72 - 82 - 84 - 16;
         if (ostalo < 300) ostalo = 300;
         KolonaIzvodjac.Width = ostalo * 0.45;
         KolonaNaslov.Width = ostalo * 0.55;
@@ -253,6 +255,24 @@ public partial class DanPrikaz : UserControl
     private void NaBlok(object sender, MouseButtonEventArgs e)
     {
         if (((FrameworkElement)sender).DataContext is BlokDana { JeKraj: false } blok) blok.Otvoren = !blok.Otvoren;
+    }
+
+    /// <summary>Wide: the content on the left, starting the day and the day by the hours on the right. Narrow: one column, in the order of the steps.</summary>
+    private void RasporediPripremu(bool siroko)
+    {
+        Grid.SetColumnSpan(LeviKoraci, siroko ? 1 : 2);
+        Grid.SetColumnSpan(DesniKoraci, siroko ? 1 : 2);
+        Grid.SetColumn(DesniKoraci, siroko ? 1 : 0);
+        Grid.SetRow(DesniKoraci, siroko ? 0 : 1);
+        DesniKoraci.Margin = new Thickness(siroko ? 12 : 0, 0, 0, 0);
+        var (stari, novi) = siroko ? (PripremaRedom, LeviKoraci) : (LeviKoraci, PripremaRedom);
+        if (stari.Children.Contains(NaprednoDeo))
+        {
+            stari.Children.Remove(NaprednoDeo);
+            novi.Children.Add(NaprednoDeo);
+        }
+        Grid.SetRow(KarticaPokreni, siroko ? 0 : 1);
+        Grid.SetRow(KarticaSati, siroko ? 1 : 0);
     }
 
     private void NaNapredno(object sender, RoutedEventArgs e)

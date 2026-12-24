@@ -120,6 +120,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
 
         _stream = new StreamEmisija(_zvuk);
         _stream.Promenjeno += () => _ui.BeginInvoke(OsveziEmitovanje);
+        PokreniStudio(bezZvuka);
 
         _jacina = podesavanja.Jacina;
         _zvuk.Jacina = podesavanja.Jacina;
@@ -518,6 +519,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
 
     private void Otkucaj()
     {
+        OsveziStudio();
         if (_preslusavanje.Svira)
             PreslusaVreme = $"{Vreme.Kratko(_preslusavanje.Pozicija)} / {Vreme.Kratko(_preslusavanje.Trajanje)}";
         else if (PreslusaNaslov != null)
@@ -661,7 +663,15 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     public bool PostaviIzlaz(string? naziv)
     {
         var uredjaj = ZvukPlejer.Uredjaji().FirstOrDefault(u => u.Naziv == (naziv ?? "Default"));
-        if (uredjaj != null && _zvuk.PromeniUredjaj(uredjaj.Broj)) return true;
+        if (uredjaj != null && _zvuk.PromeniUredjaj(uredjaj.Broj))
+        {
+            if (MonitorMikrofona)
+            {
+                _zvuk.IskljuciMonitorMikrofona();
+                OsveziStanjeMikrofona();
+            }
+            return true;
+        }
         Poruka?.Invoke(Rec.T("Izlaz „{0}“ nije dostupan.", naziv ?? Rec.T("Podrazumevani izlaz")));
         return false;
     }
@@ -744,6 +754,7 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
 
     internal void OsveziJezik()
     {
+        OsveziJezikStudija();
         OnPropertyChanged(nameof(OznakaCilja));
         OnPropertyChanged(nameof(NaslovEmitovanja));
         OnPropertyChanged(nameof(OpisEmitovanja));
@@ -756,6 +767,11 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     /// <summary>Settings were saved: the target may have changed. A connection to the old one is closed.</summary>
     public void PosleIzmenePodesavanja(bool ciljPromenjen)
     {
+        if (MonitorMikrofona && _monitorIzlaz != _podesavanja.Slusalice)
+        {
+            _zvuk.IskljuciMonitorMikrofona();
+            OsveziStanjeMikrofona();
+        }
         if (ciljPromenjen && _stream.Zeljeno)
         {
             SacuvajOporavakEmitovanja(null);
@@ -972,7 +988,11 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         Volatile.Write(ref _obrada, obrada);
         if (prethodna.Glavni != obrada.Glavni) _zvuk.PodesiEkvilajzer(obrada.Glavni);
         if (prethodna.Preslusavanje != obrada.Preslusavanje) _preslusavanje.PostaviEkvilajzer(obrada.Preslusavanje);
-        if (prethodna.Limiter != obrada.Limiter) _zvuk.PodesiLimiter(obrada.Limiter);
+        if (prethodna.Limiter != obrada.Limiter)
+        {
+            _zvuk.PodesiLimiter(obrada.Limiter);
+            OnPropertyChanged(nameof(MasterLimiter));
+        }
         if ((prethodna.Normalizuj, prethodna.CiljLufs, prethodna.PragDb) != (obrada.Normalizuj, obrada.CiljLufs, obrada.PragDb))
             _zvuk.OsveziPojacanja();
     }

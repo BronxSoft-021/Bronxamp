@@ -208,7 +208,12 @@ public sealed class Spektar : FrameworkElement
         }
     }
 
-    private static readonly Brush UgasenSpektar = Zamrzni(new SolidColorBrush(Color.FromArgb(65, 170, 121, 63)));
+    /// <summary>A segment that is off: a trace of the same colour, so it fits every theme.</summary>
+    internal static Brush Ugasen(Brush boja)
+    {
+        var c = (boja as SolidColorBrush)?.Color ?? Colors.Gray;
+        return Zamrzni(new SolidColorBrush(Color.FromArgb(38, c.R, c.G, c.B)));
+    }
 
     private void CrtajSegmente(DrawingContext dc, int brojStubica, double korak, double visina, double sirina)
     {
@@ -216,6 +221,7 @@ public sealed class Spektar : FrameworkElement
         double visinaReda = visina / brojSegmenata;
         double visinaSegmenta = visinaReda * 0.7;
         var vrh = BojaVrha ?? Boja;
+        var ugasen = Ugasen(Boja);
 
         for (int i = 0; i < brojStubica; i++)
         {
@@ -223,7 +229,7 @@ public sealed class Spektar : FrameworkElement
             int kapica = i < _vrhovi.Length ? (int)Math.Ceiling(_vrhovi[i] * brojSegmenata) - 1 : -1;
             for (int j = 0; j < brojSegmenata; j++)
             {
-                var boja = j == kapica ? vrh : j < popuna ? Boja : UgasenSpektar;
+                var boja = j == kapica ? vrh : j < popuna ? Boja : ugasen;
                 double y = visina - (j + 1) * visinaReda;
                 dc.DrawRectangle(boja, null, new Rect(i * korak, y, sirina, visinaSegmenta));
             }
@@ -387,13 +393,26 @@ public sealed class NivoMetar : FrameworkElement
         nameof(Segmentni), typeof(bool), typeof(NivoMetar),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    // Individual mixer channels use their own observable peak values rather than the shared master source.
+    public static readonly DependencyProperty VezanNivoProperty = DependencyProperty.Register(
+        nameof(VezanNivo), typeof(bool), typeof(NivoMetar), new PropertyMetadata(false, (d, _) => ((NivoMetar)d).Podesi()));
+
+    public static readonly DependencyProperty LevoProperty = DependencyProperty.Register(
+        nameof(Levo), typeof(double), typeof(NivoMetar), new PropertyMetadata(0.0));
+
+    public static readonly DependencyProperty DesnoProperty = DependencyProperty.Register(
+        nameof(Desno), typeof(double), typeof(NivoMetar), new PropertyMetadata(0.0));
+
+    public bool VezanNivo { get => (bool)GetValue(VezanNivoProperty); set => SetValue(VezanNivoProperty, value); }
+    public double Levo { get => (double)GetValue(LevoProperty); set => SetValue(LevoProperty, value); }
+    public double Desno { get => (double)GetValue(DesnoProperty); set => SetValue(DesnoProperty, value); }
+
     public bool Segmentni
     {
         get => (bool)GetValue(SegmentniProperty);
         set => SetValue(SegmentniProperty, value);
     }
 
-    private static readonly Brush UgasenSegment = Kist("#37332D");
     private static readonly Brush UgasenCrveniSegment = Kist("#522626");
 
     private static Brush Kist(string hex)
@@ -491,7 +510,12 @@ public sealed class NivoMetar : FrameworkElement
     private void Otkucaj()
     {
         double levo = 0, desno = 0;
-        bool ima = Aktivan && Izvor != null && Izvor(out levo, out desno);
+        bool ima = Aktivan && (VezanNivo || Izvor != null && Izvor(out levo, out desno));
+        if (VezanNivo)
+        {
+            levo = Levo;
+            desno = Desno;
+        }
         Span<double> ulaz = [(ima ? levo : 0), (ima ? desno : 0)];
         double pad = PadDbUSekundi * _sat.Interval.TotalSeconds / -NajniziDb;
         for (int k = 0; k < 2; k++)
@@ -544,6 +568,7 @@ public sealed class NivoMetar : FrameworkElement
         {
             int broj = Math.Clamp((int)(sirina / 6), 2, 56);
             double korak = sirina / broj;
+            var ugasen = Spektar.Ugasen(Boja);
             for (int k = 0; k < 2; k++)
             {
                 int vrhSegment = Math.Clamp((int)Math.Ceiling(_vrh[k] * broj) - 1, -1, broj - 1);
@@ -552,8 +577,8 @@ public sealed class NivoMetar : FrameworkElement
                     double prag = (i + 0.5) / broj;
                     bool crveno = (i + 1.0) / broj > od;
                     Brush boja = _nivo[k] >= prag || i == vrhSegment
-                        ? crveno ? BojaCrvena : Boja
-                        : crveno ? UgasenCrveniSegment : UgasenSegment;
+                        ? crveno ? BojaCrvena : VezanNivo && prag >= Deo(-12) ? BojaUpozorenja : Boja
+                        : crveno ? UgasenCrveniSegment : ugasen;
                     dc.DrawRectangle(boja, null, new Rect(i * korak, k * (red + razmak), korak - 1, red));
                 }
             }
@@ -696,6 +721,68 @@ public sealed class TrakaNapretka : FrameworkElement
 }
 
 /// <summary>LCD digits with the unlit segments faintly visible behind them, as on a real display.</summary>
+public sealed class SkalaNivoa : FrameworkElement
+{
+    public static readonly DependencyProperty BojaProperty = DependencyProperty.Register(
+        nameof(Boja), typeof(Brush), typeof(SkalaNivoa), new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public Brush Boja { get => (Brush)GetValue(BojaProperty); set => SetValue(BojaProperty, value); }
+
+    protected override Size MeasureOverride(Size prostor) => new(0, 15);
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        for (int db = -60; db <= 0; db += 12)
+        {
+            var broj = new FormattedText(db == 0 ? "0 dB" : $"−{-db}", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                new Typeface("Segoe UI"), 11, Boja, dpi);
+            double x = ActualWidth * NivoMetar.Deo(db);
+            dc.DrawText(broj, new Point(Math.Clamp(x - broj.Width / 2, 0, Math.Max(0, ActualWidth - broj.Width)), 0));
+        }
+    }
+}
+
+/// <summary>Round studio clock: a dot for every second of the minute, the seconds in the middle.</summary>
+public sealed class StudioSat : FrameworkElement
+{
+    private static readonly DependencyPropertyKey SatiIMinutiKljuc = DependencyProperty.RegisterReadOnly(
+        nameof(SatiIMinuti), typeof(string), typeof(StudioSat), new PropertyMetadata(""));
+
+    public static readonly DependencyProperty TekstProperty = DependencyProperty.Register(
+        nameof(Tekst), typeof(string), typeof(StudioSat), new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsRender,
+            (d, e) => d.SetValue(SatiIMinutiKljuc, e.NewValue is string { Length: 8 } s ? s[..5] : "")));
+
+    public static readonly DependencyProperty BojaProperty = DependencyProperty.Register(
+        nameof(Boja), typeof(Brush), typeof(StudioSat), new FrameworkPropertyMetadata(Brushes.White, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty BojaDuhaProperty = DependencyProperty.Register(
+        nameof(BojaDuha), typeof(Brush), typeof(StudioSat), new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    /// <summary>HH:mm:ss.</summary>
+    public string Tekst { get => (string)GetValue(TekstProperty); set => SetValue(TekstProperty, value); }
+    public string SatiIMinuti => (string)GetValue(SatiIMinutiKljuc.DependencyProperty);
+    public Brush Boja { get => (Brush)GetValue(BojaProperty); set => SetValue(BojaProperty, value); }
+    public Brush BojaDuha { get => (Brush)GetValue(BojaDuhaProperty); set => SetValue(BojaDuhaProperty, value); }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        if (Tekst is not { Length: 8 } tekst || !int.TryParse(tekst.AsSpan(6), out int sekunda)) return;
+        double r = Math.Min(ActualWidth, ActualHeight) / 2 - 2;
+        var sredina = new Point(ActualWidth / 2, ActualHeight / 2);
+        for (int i = 0; i < 60; i++)
+        {
+            var (sin, cos) = Math.SinCos(i * Math.PI / 30);
+            double tacka = i % 5 == 0 ? 2.4 : 1.5;
+            dc.DrawEllipse(i <= sekunda ? Boja : BojaDuha, null, new Point(sredina.X + r * sin, sredina.Y - r * cos), tacka, tacka);
+        }
+        var broj = new FormattedText(tekst[6..], CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            new Typeface((FontFamily)FindResource("Lcd7"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal),
+            r * 0.72, Boja, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        dc.DrawText(broj, new Point(sredina.X - broj.Width / 2, sredina.Y - broj.Height / 2));
+    }
+}
+
 public sealed class LcdTekst : Grid
 {
     public static readonly DependencyProperty TekstProperty = DependencyProperty.Register(

@@ -9,6 +9,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <DockPanel VerticalAlignment="Center" Margin="0,0,10,0">
                 <Ellipse DockPanel.Dock="Left" Fill="{Binding BojaEmitovanja}" Width="7" Height="7"
@@ -25,9 +26,25 @@
                                AutomationProperties.Name="{p:Prevod Zvuk na adresi slušaoca}" />
                 </DockPanel>
             </Border>
-            <Button x:Name="ProveriZvuk" Grid.Column="2" Click="NaProveru" Style="{StaticResource Dugme}"
+            <TextBlock x:Name="VremeProvere" Grid.Column="2" FontSize="11" Foreground="{DynamicResource Mutan}"
+                       VerticalAlignment="Center" Margin="0,0,9,0" TextTrimming="CharacterEllipsis" MaxWidth="110">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <Trigger Property="p:IzgledEtar.Konzola" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding Text, RelativeSource={RelativeSource Self}}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <Button x:Name="ProveriZvuk" Grid.Column="3" Click="NaProveru" Style="{StaticResource Dugme}"
                     Padding="9,4" VerticalAlignment="Center" />
-            <Button x:Name="DugmeDnevnikRada" Grid.Column="3" Content="{p:Prevod Dnevnik rada}"
+            <Button x:Name="DugmeDnevnikRada" Grid.Column="4" Content="{p:Prevod Dnevnik rada}"
                     Click="NaDnevnikRada"
                     Style="{StaticResource Dugme}" Padding="9,4" Margin="6,0,0,0" VerticalAlignment="Center" />
         </Grid>

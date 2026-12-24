@@ -37,8 +37,8 @@ public partial class PodesavanjaProzor : Window
         SourceInitialized += (_, _) => Sistem.ProzorStil.ZaobljeneIvice(this);
 
         var p = _vm.Podesavanja;
-        IzgledUEtru.SelectedIndex = p.StudioUEtru ? 2 : p.GraphiteUEtru ? 1 : 0;
-        Closed += (_, _) => _vm.PrimeniTemu(p.GraphiteUEtru, p.StudioUEtru);
+        IzgledUEtru.SelectedIndex = p.KonzolaUEtru ? 3 : p.StudioUEtru ? 2 : p.GraphiteUEtru ? 1 : 0;
+        Closed += (_, _) => _vm.PrimeniTemu(p.GraphiteUEtru, p.StudioUEtru, p.KonzolaUEtru);
         IcalAdresa.Password = _sacuvanaIcalAdresa = GoogleIcal.UcitajAdresu();
         TestKalendara.IsEnabled = _sacuvanaIcalAdresa.Length > 0;
         Closed += (_, _) => _testKalendara?.Cancel();
@@ -63,6 +63,9 @@ public partial class PodesavanjaProzor : Window
         Closed += (_, _) => _vm.Skener.NapredakMerenja -= NaMerenje;
 
         PodesiUredjaje(p.Izlaz, p.Slusalice);
+        _vm.Plejer.OsveziMikrofoneCommand.Execute(null);
+        IzborMikrofona.ItemsSource = _vm.Plejer.Mikrofoni.Select(d => d.Naziv).ToList();
+        IzborMikrofona.SelectedItem = _vm.Plejer.IzabranMikrofon?.Naziv;
         OsveziStatusIzlaza();
         EkvilajzerPreslusavanja.IsChecked = p.EkvilajzerPreslusavanja;
         BasPreslusavanja.Value = p.BasPreslusavanja;
@@ -429,7 +432,7 @@ public partial class PodesavanjaProzor : Window
     private void NaTemu(object sender, SelectionChangedEventArgs e)
     {
         if (!IsLoaded || sender is not ComboBox { SelectedItem: ComboBoxItem izbor }) return;
-        _vm.PrimeniTemu(izbor.Tag is "Graphite", izbor.Tag is "Studio");
+        _vm.PrimeniTemu(izbor.Tag is "Graphite", izbor.Tag is "Studio", izbor.Tag is "Console");
     }
 
     private bool SacuvajPodesavanja()
@@ -470,6 +473,7 @@ public partial class PodesavanjaProzor : Window
         if (int.TryParse(Nedelja.Text, out int nedelja) && nedelja is >= 1 and <= 520) p.UpozorenjeNedelja = nedelja;
 
         p.Slusalice = Slusalice.SelectedIndex > 0 ? Slusalice.SelectedItem as string : null;
+        _vm.Plejer.IzaberiMikrofon(IzborMikrofona.SelectedItem as string);
 
         PrimeniEmitovanje();
 
@@ -477,6 +481,7 @@ public partial class PodesavanjaProzor : Window
             _vm.Dan.PostaviFolderJinglovi(PutanjaJinglova.Text);
         p.GraphiteUEtru = IzgledUEtru.SelectedItem is ComboBoxItem { Tag: "Graphite" };
         p.StudioUEtru = IzgledUEtru.SelectedItem is ComboBoxItem { Tag: "Studio" };
+        p.KonzolaUEtru = IzgledUEtru.SelectedItem is ComboBoxItem { Tag: "Console" };
         p.Sacuvaj();
         _vm.Plejer.PripremiSledecu();
         return true;

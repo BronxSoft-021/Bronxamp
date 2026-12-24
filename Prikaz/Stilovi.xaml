@@ -43,6 +43,8 @@
     <SolidColorBrush x:Key="Mutan" Color="{StaticResource BojaMutan}" />
     <SolidColorBrush x:Key="Bled" Color="{StaticResource BojaBled}" />
     <SolidColorBrush x:Key="Akcenat" Color="{StaticResource BojaAkcenat}" />
+    <!-- hit of the day and shows in the schedule; a theme changes it when its accent is too close to the jingle blue -->
+    <SolidColorBrush x:Key="Istaknuto" Color="{StaticResource BojaAkcenat}" />
     <SolidColorBrush x:Key="Krem" Color="{StaticResource BojaKrem}" />
     <SolidColorBrush x:Key="Lcd" Color="{StaticResource BojaLcd}" />
     <SolidColorBrush x:Key="LcdTrake" Color="{StaticResource BojaLcd}" Opacity="0.76" />
@@ -387,13 +389,14 @@
         <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
         <Setter Property="CaretBrush" Value="{DynamicResource Tekst}" />
         <Setter Property="SelectionBrush" Value="{DynamicResource Akcenat}" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linija}" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Padding" Value="10,8" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border Background="{TemplateBinding Background}" CornerRadius="8">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
                         <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
                     </Border>
                 </ControlTemplate>
@@ -854,7 +857,7 @@
                         <ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
-                                    <Border x:Name="Pozadina" Background="{DynamicResource Povrsina}" CornerRadius="8">
+                                    <Border x:Name="Pozadina" Background="{DynamicResource Povrsina}" BorderBrush="{DynamicResource Linija}" BorderThickness="1" CornerRadius="8">
                                         <TextBlock Text="&#xE70D;" FontFamily="{StaticResource Ikone}" FontSize="10" Foreground="{DynamicResource Mutan}"
                                                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,11,0" />
                                     </Border>

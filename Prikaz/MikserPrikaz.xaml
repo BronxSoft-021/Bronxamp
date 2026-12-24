@@ -1,0 +1,275 @@
+<UserControl x:Class="Bronxamp.Prikaz.MikserPrikaz"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:p="clr-namespace:Bronxamp.Prikaz">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Vidljiv" />
+        <p:ImaUVidljivost x:Key="Ima" />
+        <p:PojacanjeUDb x:Key="Decibeli" />
+        <Style x:Key="MikserNaslov" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Fader" TargetType="Slider" BasedOn="{StaticResource Klizac}">
+            <Setter Property="Focusable" Value="True" />
+            <Setter Property="SmallChange" Value="0.025" />
+            <Setter Property="LargeChange" Value="0.1" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid Background="Transparent" MinHeight="25">
+                            <Border Height="5" CornerRadius="2.5" Background="{DynamicResource Linija}" VerticalAlignment="Center" />
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="Slider.DecreaseLarge">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Grid Background="Transparent">
+                                                    <Border Height="5" CornerRadius="2.5" Background="{DynamicResource Akcenat}" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource PraznoDugmeKlizaca}" />
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Width="14" Height="14">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Ellipse Fill="{DynamicResource Tekst}" Stroke="{DynamicResource Linija}" StrokeThickness="1" />
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="MicDugme" TargetType="Button" BasedOn="{StaticResource Dugme}">
+            <Setter Property="Foreground" Value="{DynamicResource Tekst}" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="{StaticResource Ikone}" Text="&#xE720;" FontSize="14" VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding MikrofonUkljucen}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Akcenat}" />
+                    <Setter Property="Foreground" Value="#151515" />
+                    <Setter Property="ToolTip" Value="{p:Prevod Isključi mikrofon}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MikrofonUkljucen}" Value="False">
+                    <Setter Property="ToolTip" Value="{p:Prevod Uključi mikrofon}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="KanalPonistavanje" TargetType="Button" BasedOn="{StaticResource Dugme}">
+            <Setter Property="FontFamily" Value="{StaticResource Ikone}" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Content" Value="&#xE767;" />
+        </Style>
+    </UserControl.Resources>
+
+    <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Linija}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+        <DockPanel>
+            <Grid DockPanel.Dock="Top" Background="{DynamicResource Povrsina}" MinHeight="32">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ToggleButton x:Name="DugmeMiksera" IsChecked="{Binding MixerOtvoren, Mode=TwoWay}" Background="Transparent"
+                              Foreground="{DynamicResource Tekst}" BorderThickness="0" HorizontalContentAlignment="Left">
+                    <ToggleButton.Template>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Border x:Name="Okvir" Background="Transparent" Padding="12,6" CornerRadius="5">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="Strelica" FontFamily="{StaticResource Ikone}" Text="&#xE70E;" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{p:Prevod Mikser emitovanja}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Strelica" Property="Text" Value="&#xE70D;" />
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Okvir" Property="Background" Value="{DynamicResource PovrsinaHover}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </ToggleButton.Template>
+                    <ToggleButton.Style>
+                        <Style TargetType="ToggleButton">
+                            <Setter Property="ToolTip" Value="{p:Prevod Otvori mikser}" />
+                            <Style.Triggers>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter Property="ToolTip" Value="{p:Prevod Sklopi mikser}" />
+                                </Trigger>
+                                <DataTrigger Binding="{Binding VisokaKonzola, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+                                    <Setter Property="IsEnabled" Value="False" />
+                                    <Setter Property="ToolTip" Value="{p:Prevod Povećaj prozor za mikser}" />
+                                    <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ToggleButton.Style>
+                </ToggleButton>
+                <TextBlock Grid.Column="1" Text="{Binding MikrofonStatus}" Foreground="{DynamicResource Mutan}" TextTrimming="CharacterEllipsis"
+                           MaxWidth="350" VerticalAlignment="Center" Margin="8,0,12,0" FontSize="12" />
+                <Button Grid.Column="2" Padding="12,3" Margin="0,3,8,3"
+                        Command="{Binding MikrofonKomandaCommand}" Content="{Binding MikrofonDugme}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource MicDugme}">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding MixerOtvoren}" Value="True" />
+                                        <Condition Binding="{Binding VisokaKonzola, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </Grid>
+
+            <Grid Margin="8,5,8,8">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding MixerOtvoren}" Value="True" />
+                                    <Condition Binding="{Binding VisokaKonzola, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="1.35*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Grid Margin="8,2,12,0" VerticalAlignment="Top">
+                    <Grid.RowDefinitions><RowDefinition Height="34" /><RowDefinition Height="34" /><RowDefinition Height="33" /><RowDefinition Height="26" /><RowDefinition Height="18" /></Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="{StaticResource Ikone}" Text="&#xE8D6;" VerticalAlignment="Center" FontSize="18" Margin="0,0,8,0" />
+                        <TextBlock Text="{p:Prevod Muzika}" Style="{StaticResource MikserNaslov}" />
+                    </StackPanel>
+                    <DockPanel Grid.Row="1">
+                        <Button x:Name="MuteMuzike" DockPanel.Dock="Left" Style="{StaticResource KanalPonistavanje}" Click="NaMuteMuzike"
+                                ToolTip="{p:Prevod Utišaj muziku}" AutomationProperties.Name="{p:Prevod Utišaj muziku}" Margin="0,0,8,0" />
+                        <Border DockPanel.Dock="Right" BorderBrush="{DynamicResource Linija}" BorderThickness="1" CornerRadius="4" Padding="6,4" Margin="8,0,0,0" VerticalAlignment="Center" MinWidth="57">
+                            <TextBlock Text="{Binding JacinaMuzike, Converter={StaticResource Decibeli}}" FontSize="12" HorizontalAlignment="Center" />
+                        </Border>
+                        <Slider x:Name="KlizacMuzike" Style="{StaticResource Fader}" Minimum="0" Maximum="1" Value="{Binding JacinaMuzike, Mode=TwoWay}" ToolTip="{p:Prevod Pojačanje muzike}" AutomationProperties.Name="{p:Prevod Pojačanje muzike}" />
+                    </DockPanel>
+                    <DockPanel Grid.Row="3" VerticalAlignment="Center">
+                        <StackPanel DockPanel.Dock="Left" Width="12" Margin="0,0,3,0"><TextBlock Text="L" FontSize="10"/><TextBlock Text="R" FontSize="10"/></StackPanel>
+                        <p:NivoMetar Segmentni="True" Aktivan="True" VezanNivo="True" Height="23" Levo="{Binding NivoMuzikeL}" Desno="{Binding NivoMuzikeR}" />
+                    </DockPanel>
+                    <p:SkalaNivoa Grid.Row="4" Margin="15,3,0,0" Boja="{DynamicResource Mutan}" />
+                </Grid>
+
+                <Border Grid.Column="1" BorderBrush="{DynamicResource Linija}" BorderThickness="1,0,1,0" Padding="14,2,14,0">
+                    <Grid VerticalAlignment="Top">
+                        <Grid.RowDefinitions><RowDefinition Height="34" /><RowDefinition Height="34" /><RowDefinition Height="33" /><RowDefinition Height="26" /><RowDefinition Height="18" /></Grid.RowDefinitions>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Dugme}" FontFamily="{StaticResource Ikone}" Content="&#xE72C;" Width="30" Height="24" Padding="0" Margin="5,0,0,0"
+                                    Command="{Binding OsveziMikrofoneCommand}" ToolTip="{p:Prevod Osveži mikrofone}" AutomationProperties.Name="{p:Prevod Osveži mikrofone}" />
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,10,0">
+                                <TextBlock FontFamily="{StaticResource Ikone}" Text="&#xE720;" VerticalAlignment="Center" FontSize="18" Margin="0,0,7,0" />
+                                <TextBlock Text="{p:Prevod Mikrofon}" Style="{StaticResource MikserNaslov}" />
+                            </StackPanel>
+                            <ComboBox Style="{StaticResource PadajuciSpisak}" ItemsSource="{Binding Mikrofoni}" SelectedItem="{Binding IzabranMikrofon, Mode=TwoWay}"
+                                      Height="33" MinWidth="70" VerticalAlignment="Center" ToolTip="{p:Prevod Izaberi mikrofon}" AutomationProperties.Name="{p:Prevod Izaberi mikrofon}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding Naziv}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </DockPanel>
+                        <DockPanel Grid.Row="1">
+                            <Border DockPanel.Dock="Right" BorderBrush="{DynamicResource Linija}" BorderThickness="1" CornerRadius="4" Padding="6,4" Margin="8,0,0,0" VerticalAlignment="Center" MinWidth="57">
+                                <TextBlock Text="{Binding JacinaMikrofona, Converter={StaticResource Decibeli}}" FontSize="12" HorizontalAlignment="Center" />
+                            </Border>
+                            <Slider Style="{StaticResource Fader}" Minimum="0" Maximum="2" Value="{Binding JacinaMikrofona, Mode=TwoWay}" ToolTip="{p:Prevod Pojačanje mikrofona}" AutomationProperties.Name="{p:Prevod Pojačanje mikrofona}" />
+                        </DockPanel>
+                        <WrapPanel Grid.Row="2" VerticalAlignment="Center">
+                            <Button Style="{StaticResource MicDugme}" Content="{Binding MikrofonDugme}" Command="{Binding MikrofonKomandaCommand}" Padding="16,5" MinWidth="112" Margin="0,0,14,0" />
+                            <CheckBox Content="{p:Prevod Talkover}" IsChecked="{Binding Talkover, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,14,0" ToolTip="{p:Prevod Automatski utišava muziku dok govoriš.}" />
+                            <Button Content="{Binding MonitorMikrofonaDugme}" Command="{Binding MonitorMikrofonaKomandaCommand}" IsEnabled="{Binding MozeMonitorMikrofona}" Padding="12,5">
+                                <Button.ContentTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="{StaticResource Ikone}" Text="&#xE7F6;" FontSize="14" VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                                </Button.ContentTemplate>
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource Dugme}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding MonitorMikrofona}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource Akcenat}" />
+                                                <Setter Property="Foreground" Value="#151515" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </WrapPanel>
+                        <DockPanel Grid.Row="3" VerticalAlignment="Center">
+                            <StackPanel DockPanel.Dock="Left" Width="12" Margin="0,0,3,0"><TextBlock Text="L" FontSize="10"/><TextBlock Text="R" FontSize="10"/></StackPanel>
+                            <p:NivoMetar Segmentni="True" Aktivan="True" VezanNivo="True" Height="23" Levo="{Binding NivoMikrofonaL}" Desno="{Binding NivoMikrofonaR}" />
+                        </DockPanel>
+                        <p:SkalaNivoa Grid.Row="4" Margin="15,3,0,0" Boja="{DynamicResource Mutan}" />
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Column="2" Margin="12,2,8,0" VerticalAlignment="Top">
+                    <Grid.RowDefinitions><RowDefinition Height="34" /><RowDefinition Height="34" /><RowDefinition Height="33" /><RowDefinition Height="26" /><RowDefinition Height="18" /></Grid.RowDefinitions>
+                    <DockPanel>
+                        <CheckBox DockPanel.Dock="Right" Content="{p:Prevod Limiter}" IsChecked="{Binding MasterLimiter, Mode=TwoWay}" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+                            <TextBlock FontFamily="{StaticResource Ikone}" Text="&#xE767;" VerticalAlignment="Center" FontSize="18" Margin="0,0,7,0" />
+                            <TextBlock Text="{p:Prevod Master}" Style="{StaticResource MikserNaslov}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel Grid.Row="1">
+                        <Button x:Name="MuteMastera" DockPanel.Dock="Left" Style="{StaticResource KanalPonistavanje}" Click="NaMuteMastera"
+                                ToolTip="{p:Prevod Utišaj master}" AutomationProperties.Name="{p:Prevod Utišaj master}" Margin="0,0,8,0" />
+                        <Border DockPanel.Dock="Right" BorderBrush="{DynamicResource Linija}" BorderThickness="1" CornerRadius="4" Padding="6,4" Margin="8,0,0,0" VerticalAlignment="Center" MinWidth="57">
+                            <TextBlock Text="{Binding JacinaMastera, Converter={StaticResource Decibeli}}" FontSize="12" HorizontalAlignment="Center" />
+                        </Border>
+                        <Slider x:Name="KlizacMastera" Style="{StaticResource Fader}" Minimum="0" Maximum="1" Value="{Binding JacinaMastera, Mode=TwoWay}" ToolTip="{p:Prevod Pojačanje mastera}" AutomationProperties.Name="{p:Prevod Pojačanje mastera}" />
+                    </DockPanel>
+                    <DockPanel Grid.Row="3" VerticalAlignment="Center">
+                        <StackPanel DockPanel.Dock="Left" Width="12" Margin="0,0,3,0"><TextBlock Text="L" FontSize="10"/><TextBlock Text="R" FontSize="10"/></StackPanel>
+                        <p:NivoMetar Segmentni="True" Aktivan="True" VezanNivo="True" Height="23" Levo="{Binding NivoMasteraL}" Desno="{Binding NivoMasteraR}" />
+                    </DockPanel>
+                    <p:SkalaNivoa Grid.Row="4" Margin="15,3,0,0" Boja="{DynamicResource Mutan}" />
+                </Grid>
+            </Grid>
+        </DockPanel>
+    </Border>
+</UserControl>

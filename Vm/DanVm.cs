@@ -146,7 +146,7 @@ public sealed partial class BlokDana(string vreme, string naziv, VrstaDela vrsta
     public VrstaDela Vrsta { get; } = vrsta;
     public string Opis { get; } = opis;
     public bool JeHit => Vrsta is VrstaDela.Hit or VrstaDela.Pocetak;
-    public bool JeEmisija => Vrsta == VrstaDela.Emisija;
+    public bool JeEmisija => Vrsta == VrstaDela.Emisija && Naziv != Rec.T(PodelaDana.ZavrsnaSpica);
 
     /// <summary>The last line of the day: nothing to open there.</summary>
     public bool JeKraj { get; init; }
@@ -215,7 +215,7 @@ public sealed partial class DanRed(StavkaDana stavka) : ObservableObject
     public string Zadato => Stavka.Zadato?.ToString("HH:mm:ss") ?? "";
     public VrstaStavke Vrsta => Stavka.Vrsta;
     public string VrstaNaziv => Rec.T(DanStrana.NazivVrste(Stavka.Vrsta));
-    public bool Istaknuta => Stavka.Vrsta is VrstaStavke.HitDana or VrstaStavke.Emisija or VrstaStavke.Spica;
+    public bool Istaknuta => Stavka.Vrsta is VrstaStavke.HitDana or VrstaStavke.Emisija or VrstaStavke.Spica or VrstaStavke.ZavrsnaSpica;
     public bool JeJingl => Stavka.Vrsta is VrstaStavke.Jingl or VrstaStavke.JinglHit or VrstaStavke.JinglEmisije;
 
     internal void OsveziJezik() => OnPropertyChanged(nameof(VrstaNaziv));
@@ -288,6 +288,7 @@ public sealed partial class DanStrana : Strana
     public ObservableCollection<EmisijaRed> Emisije { get; } = [];
     public ObservableCollection<IzborFajla> JingloviEmisija { get; } = [];
     public ObservableCollection<IzborFajla> SviJinglovi { get; } = [];
+    public ObservableCollection<IzborFajla> ZavrsneSpice { get; } = [];
     public ObservableCollection<JinglRed> Jinglovi { get; } = [];
     public ObservableCollection<DanRed> Stavke { get; } = [];
     public ObservableCollection<string> Problemi { get; } = [];
@@ -336,8 +337,7 @@ public sealed partial class DanStrana : Strana
     [ObservableProperty] private IzborDana? _izabranDan;
     [ObservableProperty] private IzborFajla? _izabranHit;
     [ObservableProperty] private IzborFajla? _spica;
-    [ObservableProperty] private IzborFajla? _pocetniJinglHita;
-    [ObservableProperty] private IzborFajla? _pocetniJingl;
+    [ObservableProperty] private IzborFajla? _spicaKraj;
     [ObservableProperty] private string _folderSema = "";
     [ObservableProperty] private string _folderJinglovi = "";
     [ObservableProperty] private string _tolerancijaTekst = "";
@@ -538,6 +538,7 @@ public sealed partial class DanStrana : Strana
         VrstaStavke.JinglHit => "Jingl hita",
         VrstaStavke.HitDana => "HIT DANA",
         VrstaStavke.Spica => "Špica",
+        VrstaStavke.ZavrsnaSpica => PodelaDana.ZavrsnaSpica,
         VrstaStavke.JinglEmisije => "Jingl emisije",
         _ => "Emisija",
     };
@@ -739,6 +740,8 @@ public sealed partial class DanStrana : Strana
         JingloviEmisija.Clear();
         JingloviEmisija.Add(new IzborFajla(null, Rec.T("(bez jingla)")));
         SviJinglovi.Clear();
+        ZavrsneSpice.Clear();
+        ZavrsneSpice.Add(new IzborFajla(null, Rec.T("(bez špice)")));
         int novih = 0;
         foreach (var f in fajlovi)
         {
@@ -752,16 +755,16 @@ public sealed partial class DanStrana : Strana
             var red = new JinglRed(f, vrsta, PromenjenaOznaka);
             Jinglovi.Add(red);
             SviJinglovi.Add(new IzborFajla(f, red.Naziv));
+            ZavrsneSpice.Add(SviJinglovi[^1]);
             if (vrsta == VrstaJingla.Emisija) JingloviEmisija.Add(new IzborFajla(f, red.Naziv));
         }
 
-        // What the people picked for the opening, and nothing else: the program does not choose it for them.
+        // What the people picked for the opening and the closing, and nothing else: the program does not choose them.
         foreach (var (e, jingl) in jinglEmisije)
             e.Jingl = JingloviEmisija.FirstOrDefault(j => string.Equals(j.Putanja, jingl, StringComparison.OrdinalIgnoreCase) && j.Putanja != null)
                 ?? IzaberiJinglEmisije(e.Naziv, e.RucniJingl);
         Spica = SviJinglovi.FirstOrDefault(j => j.Putanja == _podesavanja.PocetakSpica);
-        PocetniJinglHita = SviJinglovi.FirstOrDefault(j => j.Putanja == _podesavanja.PocetakJinglHita);
-        PocetniJingl = SviJinglovi.FirstOrDefault(j => j.Putanja == _podesavanja.PocetakJingl);
+        SpicaKraj = ZavrsneSpice.FirstOrDefault(j => j.Putanja == _podesavanja.KrajSpica) ?? ZavrsneSpice[0];
         _vracaPocetak = false;
         _tiho = biloTiho;
 
@@ -774,17 +777,14 @@ public sealed partial class DanStrana : Strana
 
     partial void OnSpicaChanged(IzborFajla? value) => ZapamtiPocetak();
 
-    partial void OnPocetniJinglHitaChanged(IzborFajla? value) => ZapamtiPocetak();
-
-    partial void OnPocetniJinglChanged(IzborFajla? value) => ZapamtiPocetak();
+    partial void OnSpicaKrajChanged(IzborFajla? value) => ZapamtiPocetak();
 
     private void ZapamtiPocetak()
     {
         if (_vracaPocetak) return;
         Izmenjeno();
         _podesavanja.PocetakSpica = Spica?.Putanja;
-        _podesavanja.PocetakJinglHita = PocetniJinglHita?.Putanja;
-        _podesavanja.PocetakJingl = PocetniJingl?.Putanja;
+        _podesavanja.KrajSpica = SpicaKraj?.Putanja;
         _podesavanja.Sacuvaj();
     }
 
@@ -1001,7 +1001,7 @@ public sealed partial class DanStrana : Strana
             var plejliste = Plejliste.Where(p => p.Ukljucena).Select(p => p.Folder).ToList();
             var jinglovi = Jinglovi.ToList();
             var hit = IzabranHit?.Putanja;
-            var (spica, jinglHita, jingl) = (Spica?.Putanja, PocetniJinglHita?.Putanja, PocetniJingl?.Putanja);
+            var (spica, spicaKraj) = (Spica?.Putanja, SpicaKraj?.Putanja);
 
             var ulaz = await Task.Run(() =>
             {
@@ -1031,8 +1031,7 @@ public sealed partial class DanStrana : Strana
                         ? TerminiVesti(vest.Sati).Select(t => new VestiDana(Fajl(vest.Putanja), dan.Datum + t, vest.PreHita)).ToList()
                         : [],
                     Spica = spica != null ? Jingl(spica) : null,
-                    PocetniJinglHita = jinglHita != null ? Jingl(jinglHita) : null,
-                    PocetniJingl = jingl != null ? Jingl(jingl) : null,
+                    SpicaKraj = spicaKraj != null ? Jingl(spicaKraj) : null,
                     HitDana = hit != null ? Fajl(hit) : null,
                     JingloviHita = Jingle(VrstaJingla.HitDana),
                     Jinglovi = Jingle(VrstaJingla.Opsti),
@@ -1371,9 +1370,10 @@ public sealed partial class DanStrana : Strana
         if (vesti != null)
         {
             var sati = TerminiVesti(vesti.Sati);
+            // Before the hit: the opening hit of 9 h, or one of the slots.
             if (!File.Exists(vesti.Putanja) || sati.Count == 0 || sati.Any(t => t < PocetakPrograma)
-                || vesti.PreHita && sati.Any(t => t.Minutes != 0 || t.Hours < PrviTermin || t.Hours > PoslednjiTermin
-                    || (t.Hours - PrviTermin) % 2 != 0))
+                || vesti.PreHita && sati.Any(t => t != TimeSpan.FromHours(9) && (t.Minutes != 0 || t.Hours < PrviTermin
+                    || t.Hours > PoslednjiTermin || (t.Hours - PrviTermin) % 2 != 0)))
                 return false;
             _podesavanja.VestiPoDanu[KljucDana(DatumPregleda)] = vesti;
         }
@@ -1844,7 +1844,7 @@ public sealed partial class DanStrana : Strana
 
     /// <summary>The fixed names are the program's own words; a folder's name stays as it is.</summary>
     private static string ImeDela(string naziv) =>
-        naziv is PodelaDana.PesmeBezBloka or "Hit dana" or "Početak dana" or "Emisija" or "Vesti" ? Rec.T(naziv) : naziv;
+        naziv is PodelaDana.PesmeBezBloka or "Hit dana" or "Početak dana" or "Emisija" or "Vesti" or PodelaDana.ZavrsnaSpica ? Rec.T(naziv) : naziv;
 
     /// <summary>The programme of the day has started (true) or ended (false).</summary>
     public event Action<bool>? ProgramDana;

@@ -48,6 +48,14 @@ public sealed class Podesavanja
     public bool GraphiteUEtru { get; set; }
     /// <summary>Studio skin of the On air screen: the Graphite layout with a blue-black palette.</summary>
     public bool StudioUEtru { get; set; }
+    /// <summary>Console theme: charcoal and orange, its own top bar and the broadcast mixer on the On air screen.</summary>
+    public bool KonzolaUEtru { get; set; }
+    public bool MixerOtvoren { get; set; } = true;
+    public string? Mikrofon { get; set; }
+    public double JacinaMuzike { get; set; } = 1;
+    public double JacinaMikrofona { get; set; } = 0.5;
+    public double JacinaMastera { get; set; } = 1;
+    public bool Talkover { get; set; } = true;
 
     /// <summary>Limiter on the mixer: keeps peaks below full scale so the stream cannot clip.</summary>
     public bool Limiter { get; set; }
@@ -74,8 +82,9 @@ public sealed class Podesavanja
 
     /// <summary>The opening of the day. Empty until the people pick it.</summary>
     public string? PocetakSpica { get; set; }
-    public string? PocetakJinglHita { get; set; }
-    public string? PocetakJingl { get; set; }
+
+    /// <summary>The closing, if the radio has one.</summary>
+    public string? KrajSpica { get; set; }
 
     /// <summary>By file name, so a jingle keeps its label if the folder moves.</summary>
     public Dictionary<string, VrstaJingla> OznakeJinglova { get; set; } = [];

@@ -106,13 +106,15 @@ public static class EkranTest
         {
             vm.OtvoriDan(TabDana.Dan);
             await Cekaj(() => Svi<PregledEtar>(sadrzaj).Any(e => e.IsVisible));
-            var lcd = (LcdTekst)prozor.FindName("PreostaloVreme");
+            var trakaStudio = (StudioTraka)prozor.FindName("TrakaStudio");
+            var trakaGraphite = (GraphiteTraka)prozor.FindName("TrakaGraphite");
+            var trakaClassic = (FrameworkElement)prozor.FindName("TrakaClassic");
             var metar = (NivoMetar)prozor.FindName("Nivo");
-            var spektar = (Spektar)prozor.FindName("SpektarTrake");
-            var satTrake = (LcdTekst)prozor.FindName("SatGornjeTrake");
+            var spektar = trakaStudio.Spektar;
             var graphiteJantar = (Brush)prozor.FindResource("GraphiteJantar");
             var gornjaTraka = (FrameworkElement)prozor.FindName("GornjaTraka");
-            double visinaClassic = gornjaTraka.ActualHeight, visinaLcd = lcd.ActualHeight;
+            double visinaClassic = gornjaTraka.ActualHeight;
+            Spisak.Tvrdi(trakaClassic.IsVisible && !trakaStudio.IsVisible && !trakaGraphite.IsVisible, "Classic nema svoju traku");
             var classicPozadina = prozor.Background;
             var ton = Path.Combine(folder, "proba-tema.wav");
             NapraviTon(ton, 60);
@@ -139,7 +141,8 @@ public static class EkranTest
                 "Graphite pregled nije promenio ceo prozor bez čuvanja");
             Klikni(sacuvaj);
             prozor.UpdateLayout();
-            double visinaGraphite = gornjaTraka.ActualHeight, lcdGraphite = lcd.ActualHeight;
+            double visinaGraphite = gornjaTraka.ActualHeight;
+            Spisak.Tvrdi(trakaGraphite.IsVisible && !trakaClassic.IsVisible && !trakaStudio.IsVisible, "Graphite nema svoju traku");
 
             izbor.SelectedIndex = 2;
             Spisak.Tvrdi(prozor.Background != grafitnaPozadina && prozorIzgleda.Background != grafitniPanel, "Studio nije promenio glavni prozor i Podešavanja");
@@ -147,15 +150,14 @@ public static class EkranTest
             prozor.UpdateLayout();
             var studioJantar = (Brush)prozor.FindResource("GraphiteJantar");
             Spisak.Tvrdi(Podesavanja.Ucitaj() is { StudioUEtru: true, GraphiteUEtru: false } && vm.PrikaziGraphite, "Studio nije primenjen i sačuvan");
-            Spisak.Tvrdi(metar.Segmentni && spektar.Segmentni && satTrake.Boja == studioJantar
+            Spisak.Tvrdi(metar.Segmentni && trakaStudio.IsVisible && !trakaGraphite.IsVisible && !trakaClassic.IsVisible && trakaStudio.Sat.Boja == prozor.FindResource("Akcenat")
                 && studioJantar is SolidColorBrush { Color: var boja } && boja != ((SolidColorBrush)graphiteJantar).Color,
-                "Studio mora da ima raspored Graphite-a, a svoje boje");
-            Spisak.Tvrdi(Math.Abs(gornjaTraka.ActualHeight - visinaGraphite) < 0.5 && Math.Abs(lcd.ActualHeight - lcdGraphite) < 0.5
-                && Math.Abs(visinaGraphite - visinaClassic) < 0.5,
-                $"Studio menja veličinu (traka {visinaClassic}/{visinaGraphite}/{gornjaTraka.ActualHeight}, LCD {visinaLcd}/{lcdGraphite}/{lcd.ActualHeight})");
+                "Studio mora da ima svoju traku i svoje boje");
+            Spisak.Tvrdi(Math.Abs(gornjaTraka.ActualHeight - visinaGraphite) < 0.5 && Math.Abs(visinaGraphite - visinaClassic) < 0.5,
+                $"Studio menja veličinu (traka {visinaClassic}/{visinaGraphite}/{gornjaTraka.ActualHeight})");
             prozorIzgleda.Hide();
             metar.PostaviNivo(0.78, 0.72);
-            spektar.PostaviStubice(Enumerable.Range(0, 31).Select(i => Math.Clamp(0.72 - i / 72.0 + 0.17 * Math.Sin(i), 0, 1)).ToArray());
+            spektar.PostaviStubice(Enumerable.Range(0, spektar.BrojStubica).Select(i => Math.Clamp(0.72 - i / 72.0 + 0.17 * Math.Sin(i), 0, 1)).ToArray());
             Slika("bronxamp-u-etru-studio");
             var jezikTeme = Rec.Jezik;
             Rec.Jezik = "en";
@@ -168,7 +170,7 @@ public static class EkranTest
 
             vm.OtvoriAlbume();
             await Cekaj(() => Svi<ZidPrikaz>(sadrzaj).Any(p => p.IsVisible));
-            Spisak.Tvrdi(vm.PrikaziGraphite && satTrake.Boja == studioJantar && metar.Segmentni,
+            Spisak.Tvrdi(vm.PrikaziStudio && trakaStudio.IsVisible && metar.Segmentni,
                 "tema se izgubila pri prelasku u Biblioteku");
             Slika("bronxamp-biblioteka-studio");
             prozorIzgleda.Show();
@@ -184,11 +186,202 @@ public static class EkranTest
             sacuvaj = (Button)prozorIzgleda.FindName("DugmeSacuvaj");
             izbor.SelectedIndex = 0;
             Klikni(sacuvaj);
-            Spisak.Tvrdi(!metar.Segmentni && satTrake.Boja == null && ReferenceEquals(prozor.FindResource("GraphiteJantar"), graphiteJantar)
+            Spisak.Tvrdi(!metar.Segmentni && trakaClassic.IsVisible && !trakaStudio.IsVisible && ReferenceEquals(prozor.FindResource("GraphiteJantar"), graphiteJantar)
                 && Podesavanja.Ucitaj() is { StudioUEtru: false, GraphiteUEtru: false }, "Classic nije vraćen posle Studija");
             prozorIzgleda.Close();
             await Cekaj(() => vm.Plejer.Pozicija > preTeme + 0.2);
             Spisak.Tvrdi(vm.Plejer.Svira && vm.Plejer.Tekuca == pesma, "promena teme je prekinula reprodukciju");
+            return;
+        }
+
+        if (scenario == "konzola")
+        {
+            vm.OtvoriDan(TabDana.Dan);
+            await Cekaj(() => Svi<PregledEtar>(sadrzaj).Any(e => e.IsVisible));
+            var traka = (KonzolaTraka)prozor.FindName("TrakaKonzola");
+            var trakaStudio = (StudioTraka)prozor.FindName("TrakaStudio");
+            var trakaGraphite = (GraphiteTraka)prozor.FindName("TrakaGraphite");
+            var mikser = (FrameworkElement)prozor.FindName("StudioMikser");
+            var sledi = (FrameworkElement)prozor.FindName("StudioSledi");
+            var gornjaTraka = (FrameworkElement)prozor.FindName("GornjaTraka");
+            var stariSat = (LcdTekst)prozor.FindName("SatGornjeTrake");
+            double visina = gornjaTraka.ActualHeight;
+            var ton = Path.Combine(folder, "proba-konzola.wav");
+            NapraviTon(ton, 60);
+            var pesma = DanStrana.Privremena(new(ton, "Northern Signals", "The Long Way Home", 60), "Proba teme");
+            vm.Plejer.Red.Postavi([pesma], 0, "Proba teme");
+            await vm.Plejer.PustiTekucu();
+            await Cekaj(() => vm.Plejer.Svira && vm.Plejer.Pozicija > 0.5);
+            Spisak.Tvrdi(!traka.IsVisible && !mikser.IsVisible && !sledi.IsVisible && stariSat.IsVisible, "Classic pokazuje delove teme Console");
+
+            var izgled = new PodesavanjaProzor { Owner = prozor };
+            izgled.Show();
+            var izbor = (ComboBox)izgled.FindName("IzgledUEtru");
+            izbor.SelectedIndex = 2;
+            prozor.UpdateLayout();
+            Spisak.Tvrdi(!traka.IsVisible && !mikser.IsVisible && !sledi.IsVisible && !stariSat.IsVisible && trakaStudio.IsVisible, "Studio pokazuje delove teme Console");
+            izbor.SelectedIndex = 3;
+            Klikni((Button)izgled.FindName("DugmeSacuvaj"));
+            izgled.Hide();
+            prozor.UpdateLayout();
+            Spisak.Tvrdi(Podesavanja.Ucitaj() is { KonzolaUEtru: true, StudioUEtru: false, GraphiteUEtru: false } && vm.PrikaziKonzolu, "Console nije sačuvan");
+            Spisak.Tvrdi(traka.IsVisible && !stariSat.IsVisible && Math.Abs(gornjaTraka.ActualHeight - visina) < 0.5, "Console nema svoju gornju traku iste visine");
+            Spisak.Tvrdi(mikser.IsVisible && vm.Plejer.MixerOtvoren && !vm.Plejer.MikrofonUkljucen, "Console nije prikazao mikser sa ugašenim mikrofonom");
+
+            // The clock must not push the divider beside it as the seconds change.
+            double SirinaSata(string vreme)
+            {
+                traka.SatTekst.SetCurrentValue(TextBlock.TextProperty, vreme);
+                prozor.UpdateLayout();
+                return traka.Sat.ActualWidth;
+            }
+            double uski = SirinaSata("11:11:11"), siroki = SirinaSata("20:48:08");
+            Spisak.Tvrdi(Math.Abs(uski - siroki) < 0.01, $"sat menja širinu sa ciframa ({uski:F2} / {siroki:F2})");
+
+            var dugmeMiksera = (System.Windows.Controls.Primitives.ToggleButton)mikser.FindName("DugmeMiksera");
+            double otvoren = mikser.ActualHeight;
+            dugmeMiksera.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, false);
+            await Cekaj(() => !vm.Plejer.MixerOtvoren && mikser.ActualHeight < otvoren);
+            dugmeMiksera.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
+            await Cekaj(() => vm.Plejer.MixerOtvoren && mikser.ActualHeight >= otvoren - 1);
+            var muzika = (Slider)mikser.FindName("KlizacMuzike");
+            var master = (Slider)mikser.FindName("KlizacMastera");
+            muzika.SetCurrentValue(Slider.ValueProperty, 0.72);
+            master.SetCurrentValue(Slider.ValueProperty, 0.82);
+            Spisak.Tvrdi(Math.Abs(vm.Plejer.Zvuk.JacinaMuzike - 0.72) < 0.01 && Math.Abs(vm.Plejer.Zvuk.JacinaMastera - 0.82) < 0.01,
+                "klizači miksera ne upravljaju zvukom");
+            // Without the mixer on screen nothing may stay muted.
+            muzika.SetCurrentValue(Slider.ValueProperty, 0.0);
+            vm.PrimeniTemu(false, true, false);
+            Spisak.Tvrdi(vm.Plejer.Zvuk.JacinaMuzike == 1 && vm.Plejer.Zvuk.JacinaMastera == 1, "bez miksera na ekranu muzika ostaje utišana");
+            vm.PrimeniTemu(false, false, true);
+            Spisak.Tvrdi(vm.Plejer.Zvuk.JacinaMuzike == 0, "povratak u Console ne vraća jačinu kanala");
+            muzika.SetCurrentValue(Slider.ValueProperty, 1.0);
+            master.SetCurrentValue(Slider.ValueProperty, 1.0);
+
+            // Display-only rows for the screenshot; they do not enter the playback queue.
+            var primeri = new (VrstaStavke Vrsta, string Izvodjac, string Naslov, double Trajanje)[]
+            {
+                (VrstaStavke.Pesma, "Northern Signals", "The Long Way Home", 260),
+                (VrstaStavke.Pesma, "Velvet Horizon", "Satellite", 234),
+                (VrstaStavke.Jingl, "Bronxamp", "Jingle 03", 10),
+                (VrstaStavke.HitDana, "Luna Drive", "Golden Hour", 222),
+                (VrstaStavke.Pesma, "The Morning Lists", "City Lights", 248),
+                (VrstaStavke.Pesma, "Echo River", "Better Days", 231),
+                (VrstaStavke.Vesti, "Bronxamp", "Vesti", 180),
+                (VrstaStavke.Emisija, "Studio", "Pop podne", 1800),
+            };
+            var pocetak = DateTime.Today.AddHours(13).AddMinutes(22).AddSeconds(46);
+            foreach (var (vrsta, izvodjac, naslov, trajanje) in primeri)
+            {
+                var red = new DanRed(new StavkaDana { Vrsta = vrsta, Fajl = new(ton, izvodjac, naslov, trajanje), Pocetak = pocetak });
+                red.RedniBroj = vm.Dan.Stavke.Count + 1;
+                red.Tekuca = red.RedniBroj == 1;
+                red.Osvezi(15);
+                vm.Dan.Stavke.Add(red);
+                pocetak = pocetak.AddSeconds(trajanje);
+            }
+            double sirina = prozor.Width, visinaProzora = prozor.Height;
+            async Task Snimi(double s, double v, string ime)
+            {
+                prozor.Width = s;
+                prozor.Height = v;
+                await Task.Delay(150);
+                vm.Plejer.NaEtruPesma = "The Long Way Home";
+                vm.Plejer.NaEtruIzvodjac = "Northern Signals";
+                vm.Plejer.VremeTekst = "01:32";
+                vm.Plejer.PreostaloTekst = "02:48";
+                vm.Plejer.Odnos = 0.35;
+                vm.Plejer.KarticaSledi = "Velvet Horizon - Satellite";
+                vm.Plejer.KarticaSlediVreme = Rec.T("Sledi u {0}", "13:27:06");
+                foreach (var spektar in new[] { traka.Spektar, trakaStudio.Spektar, trakaGraphite.Spektar, (Spektar)prozor.FindName("SpektarTrake") })
+                    spektar.PostaviStubice(Enumerable.Range(0, spektar.BrojStubica).Select(i => Math.Clamp(0.72 - i / 72.0 + 0.17 * Math.Sin(i), 0, 1)).ToArray());
+                Slika(ime);
+            }
+            foreach (var (g, st, ime) in new[] { (false, false, "classic"), (true, false, "graphite"), (false, true, "studio") })
+            {
+                vm.PrimeniTemu(g, st, false);
+                vm.Plejer.EmitovanjeUToku = vm.Plejer.PovezanNaServer = false;
+                await Snimi(1440, 860, "skin-" + ime + "-ugaseno");
+                vm.Plejer.EmitovanjeUToku = vm.Plejer.PovezanNaServer = true;
+                await Snimi(1914, 1010, "skin-" + ime + "-siroko");
+                await Snimi(prozor.MinWidth, 760, "skin-" + ime + "-usko");
+            }
+            vm.PrimeniTemu(false, false, true);
+            foreach (var (s, v, ime) in new[] { (1914.0, 1010.0, "siroko"), (1440.0, 860.0, "srednje"), (prozor.MinWidth, 760.0, "usko") })
+            {
+                vm.Plejer.EmitovanjeUToku = true;
+                vm.Plejer.PovezanNaServer = ime != "usko";
+                await Snimi(s, v, "bronxamp-konzola-" + ime);
+            }
+            vm.OtvoriAlbume();
+            await Cekaj(() => Svi<ZidPrikaz>(sadrzaj).Any(p => p.IsVisible));
+            Spisak.Tvrdi(traka.IsVisible && !mikser.IsVisible && !sledi.IsVisible, "mikser se vidi van ekrana U etru");
+            // The corner button in every theme: grey while off, green only while connected, one click on and one click off.
+            // The channel is a closed port on this computer, so nothing is sent anywhere.
+            var (kanaliPre, kanalPre) = (vm.Podesavanja.ProfiliEmitovanja.ToList(), vm.Podesavanja.AktivniProfilId);
+            vm.Podesavanja.ProfiliEmitovanja.Add(new("zatvoren-ugao", "Zatvoren port", "127.0.0.1", 1, "/proba", Lozinka: Bronxamp.Sistem.Zastita.Sifruj("proba")));
+            vm.Podesavanja.AktivniProfilId = "zatvoren-ugao";
+            foreach (var (g, st, k, dugme) in new[] { (false, false, false, (DugmeUEtru)prozor.FindName("UEtruClassic")), (true, false, false, trakaGraphite.UEtru),
+                         (false, true, false, trakaStudio.UEtru), (false, false, true, traka.UEtru) })
+            {
+                vm.PrimeniTemu(g, st, k);
+                vm.Plejer.EmitovanjeUToku = vm.Plejer.PovezanNaServer = false;
+                prozor.UpdateLayout();
+                var zeleno = Color.FromRgb(0x1E, 0x8E, 0x4A);
+                bool Zeleno() => dugme.Dugme.Background is SolidColorBrush b && b.Color == zeleno;
+                Spisak.Tvrdi(dugme.IsVisible && !Zeleno(), "dugme U ETRU je zeleno bez veze ili se ne vidi");
+                vm.Plejer.EmitovanjeUToku = true;
+                Spisak.Tvrdi(!Zeleno(), "dugme U ETRU je zeleno dok se tek povezuje");
+                vm.Plejer.PovezanNaServer = true;
+                Spisak.Tvrdi(Zeleno(), "dugme U ETRU nije pozelenelo");
+                double levo = dugme.TranslatePoint(new Point(0, 0), sadrzaj).X;
+                Spisak.Tvrdi(levo < 40, $"dugme U ETRU nije u levom uglu ({levo:F0})");
+                vm.Plejer.EmitovanjeUToku = vm.Plejer.PovezanNaServer = false;
+                Klikni(dugme.Dugme);
+                Spisak.Tvrdi(vm.Plejer.EmitovanjeUToku, "klik na U ETRU ne uključuje emitovanje");
+                Klikni(dugme.Dugme);
+                Spisak.Tvrdi(!vm.Plejer.EmitovanjeUToku, "drugi klik na U ETRU ne gasi emitovanje odmah");
+            }
+            // The theme button by the volume, and the microphone button beside ON AIR (no real device in tests).
+            foreach (var tema in GlavniVm.Teme)
+            {
+                vm.IzaberiTemu(tema);
+                prozor.UpdateLayout();
+                Spisak.Tvrdi(vm.Tema == tema && ((Button)prozor.FindName("DugmeTema")).IsVisible, $"dugme za temu: {tema}");
+                var mik = Svi<DugmeUEtru>(prozor).Single(d => d.IsVisible).Mikrofon;
+                Spisak.Tvrdi(mik.IsVisible && mik.ActualWidth > 50, $"nema dugmeta za mikrofon u temi {tema}");
+            }
+            // An open microphone: red with the time in every theme, stays on a theme change, and F9 closes it.
+            vm.IzaberiTemu("Classic");
+            vm.Plejer.ProbniMikrofon();
+            await Task.Delay(1300);
+            foreach (var tema in GlavniVm.Teme)
+            {
+                vm.IzaberiTemu(tema);
+                prozor.UpdateLayout();
+                var mik = Svi<DugmeUEtru>(prozor).Single(d => d.IsVisible).Mikrofon;
+                Spisak.Tvrdi(vm.Plejer.MikrofonUkljucen && mik.Background is SolidColorBrush { Color: { R: 0xC6, G: 0x2F } }, $"uključen mikrofon nije crven u temi {tema}");
+                Spisak.Tvrdi(Svi<TextBlock>(mik).Any(t => t.Text.StartsWith("0:0") && t.Text != "0:00"), $"vreme mikrofona ne teče u temi {tema}");
+            }
+            vm.IzaberiTemu("Graphite");
+            await Snimi(1914, 1010, "skin-mikrofon");
+            vm.Plejer.MikrofonPritisnut();
+            vm.Plejer.MikrofonPusten();
+            Spisak.Tvrdi(!vm.Plejer.MikrofonUkljucen && vm.Plejer.VremeMikrofona == "", "kratak pritisak ne gasi uključen mikrofon");
+            vm.IzaberiTemu("Console");
+            Klikni((Button)prozor.FindName("DugmeTema"));
+            await Task.Delay(400);
+            var meniTema = ((Button)prozor.FindName("DugmeTema")).ContextMenu!;
+            Spisak.Tvrdi(meniTema.IsOpen && meniTema.Items.OfType<MenuItem>().Single(m => m.IsChecked).Header as string == "Console", "spisak tema ne pokazuje izabranu");
+            meniTema.IsOpen = false;
+            vm.Podesavanja.ProfiliEmitovanja.Clear();
+            vm.Podesavanja.ProfiliEmitovanja.AddRange(kanaliPre);
+            vm.Podesavanja.AktivniProfilId = kanalPre;
+            vm.Plejer.EmitovanjeUToku = vm.Plejer.PovezanNaServer = false;
+            prozor.Width = sirina;
+            prozor.Height = visinaProzora;
+            izgled.Close();
             return;
         }
 
@@ -326,13 +519,14 @@ public static class EkranTest
             await Cekaj(() => Svi<PregledEtar>(sadrzaj).Any(e => e.IsVisible));
             var lcd = (LcdTekst)prozor.FindName("PreostaloVreme");
             var metar = (NivoMetar)prozor.FindName("Nivo");
-            var spektar = (Spektar)prozor.FindName("SpektarTrake");
+            var trakaGraphite = (GraphiteTraka)prozor.FindName("TrakaGraphite");
+            var spektar = trakaGraphite.Spektar;
             var satTrake = (LcdTekst)prozor.FindName("SatGornjeTrake");
             var podlogaTrake = (Border)prozor.FindName("GraphiteGornjaPodloga");
             var prahTrake = (Prah)prozor.FindName("PrahGornjeTrake");
-            var napredak = (TrakaNapretka)prozor.FindName("Napredak");
+            var napredak = trakaGraphite.Napredak;
             var jantar = (Brush)prozor.FindResource("GraphiteJantar");
-            Spisak.Tvrdi(lcd.Velicina == 20 && !metar.Segmentni && !spektar.Segmentni && satTrake.Boja == null
+            Spisak.Tvrdi(lcd.IsVisible && satTrake.IsVisible && !metar.Segmentni && !trakaGraphite.IsVisible
                 && !podlogaTrake.IsVisible && prahTrake.IsVisible, "Classic mora da bude podrazumevan");
             vm.Plejer.NaEtruPesma = "Guardian";
             vm.Plejer.NaEtruIzvodjac = "Fates Warning";
@@ -347,22 +541,24 @@ public static class EkranTest
             var sacuvaj = (Button)prozorIzgleda.FindName("DugmeSacuvaj");
             izbor.SelectedIndex = 1;
             Klikni(sacuvaj);
-            Spisak.Tvrdi(metar.Segmentni && lcd.Velicina == 20 && Podesavanja.Ucitaj().GraphiteUEtru,
+            prozor.UpdateLayout();
+            Spisak.Tvrdi(metar.Segmentni && !lcd.IsVisible && Podesavanja.Ucitaj().GraphiteUEtru,
                 "Graphite nije primenjen i sačuvan");
-            Spisak.Tvrdi(spektar.Segmentni && satTrake.Boja == jantar && napredak.BojaPopune == jantar
+            Spisak.Tvrdi(trakaGraphite.IsVisible && spektar.Segmentni && trakaGraphite.Sat.Boja == jantar && napredak.BojaPopune == jantar
                 && podlogaTrake.IsVisible && !prahTrake.IsVisible, "gornja traka nije prešla na Graphite");
             prozorIzgleda.Hide();
             metar.PostaviNivo(0.78, 0.72);
             spektar.PostaviStubice(Enumerable.Range(0, 31).Select(i => Math.Clamp(0.72 - i / 72.0 + 0.17 * Math.Sin(i), 0, 1)).ToArray());
             Slika("bronxamp-u-etru-graphite");
             vm.OtvoriSastaviDan();
-            Spisak.Tvrdi(!metar.Segmentni && !spektar.Segmentni && !podlogaTrake.IsVisible, "skin je prešao na drugi ekran");
+            Spisak.Tvrdi(metar.Segmentni && spektar.Segmentni && podlogaTrake.IsVisible, "tema ne važi na drugom ekranu");
             vm.OtvoriDan(TabDana.Dan);
-            Spisak.Tvrdi(metar.Segmentni, "izabrani skin nije vraćen na U etru");
+            Spisak.Tvrdi(metar.Segmentni, "tema se izgubila po povratku na U etru");
             prozorIzgleda.Show();
             izbor.SelectedIndex = 0;
             Klikni(sacuvaj);
-            Spisak.Tvrdi(!metar.Segmentni && !spektar.Segmentni && satTrake.Boja == null && napredak.BojaPopune != jantar
+            prozor.UpdateLayout();
+            Spisak.Tvrdi(!metar.Segmentni && !trakaGraphite.IsVisible && satTrake.IsVisible
                 && !Podesavanja.Ucitaj().GraphiteUEtru, "Classic nije vraćen");
             prozorIzgleda.Close();
             return;
@@ -677,6 +873,15 @@ public static class EkranTest
 
             Rec.Jezik = "en";
             var vesti = new VestiProzor(dan) { Owner = prozor };
+            var od9 = (RadioButton)vesti.FindName("Od9");
+            var od10 = (RadioButton)vesti.FindName("Od10");
+            od9.IsChecked = true;
+            od10.IsChecked = true;
+            Spisak.Tvrdi(od9.IsChecked == false && od9.Content is "From 9:00, before the hit of the day: 9, 11, 13 and 15", "dva izbora za vesti");
+            vesti.Show();
+            vesti.UpdateLayout();
+            Slikaj((FrameworkElement)vesti.Content, Path.Combine(folder, "vesti.png"));
+            vesti.Hide();
             prozor.UpdateLayout();
             await Cekaj(() => Nadji<DanPrikaz>(prozor)?.FindName("UveziGoogleKalendar") is Button);
             var priprema = Nadji<DanPrikaz>(prozor)!;
@@ -855,6 +1060,82 @@ public static class EkranTest
                 && dan.Stavke[2].Stavka.Pocetak == vesti && !dan.RadneStavke.OfType<RupaRed>().Any(),
                 "dopuna nije ostala u bloku, razmak se nije popunio ili su vesti pomerene");
             Spisak.Tvrdi(!dan.DopuniRupu(rupa, [dan.Stavke[1].Stavka.Fajl]), "staro upozorenje može da se dopuni ponovo");
+            return;
+        }
+        if (scenario == "priprema")
+        {
+            // Build the day with a realistic amount in it, at the width of a full HD screen.
+            var semaDana = Directory.CreateDirectory(Path.Combine(folder, "Shema")).FullName;
+            foreach (var (ime, broj) in new[] { ("Art Rock", 9), ("Domaći singlovi", 14), ("Post-Punk", 11), ("Alternative", 12) })
+            {
+                var plejlista = Directory.CreateDirectory(Path.Combine(semaDana, ime)).FullName;
+                for (int i = 1; i <= broj; i++) NapraviTon(Path.Combine(plejlista, $"{i:00}. Izvođač {i} - Pesma {i}.wav"), 3);
+            }
+            Directory.CreateDirectory(Path.Combine(semaDana, "20.00 Koncertacija"));
+            NapraviTon(Path.Combine(semaDana, "20.00 Koncertacija", "01. Koncert.wav"), 4);
+            foreach (var ime in new[] { "Hit - Golden Hour", "Metronomcuka", "Intervju nedelje" }) NapraviTon(Path.Combine(semaDana, ime + ".wav"), 3);
+            var folderJ = Directory.CreateDirectory(Path.Combine(folder, "Jinglovi")).FullName;
+            foreach (var ime in new[] { "Jingle - Početak programa", "Jingle - Hit dana 1", "Jingle - Hit dana 2", "Jingle - Glas grada", "Jingle - Dobro jutro" })
+                NapraviTon(Path.Combine(folderJ, ime + ".wav"), 2);
+            double sirinaPre = prozor.Width, visinaPre = prozor.Height;
+            vm.OtvoriSastaviDan();
+            vm.Dan.PostaviFolderJinglovi(folderJ);
+            vm.Dan.PostaviFolderSema(semaDana);
+            await Cekaj(() => vm.Dan.SviJinglovi.Count >= 5 && vm.Dan.Hitovi.Count > 0);
+            vm.Dan.IzabranHit = vm.Dan.Hitovi.First(h => h.Naziv.Contains("Golden"));
+            await Task.Delay(1200);
+            await Cekaj(() => !vm.Dan.Radi, 20000);
+            vm.Dan.NaprednoOtvoreno = true;
+            var strana = Svi<DanPrikaz>(sadrzaj).First(p => p.IsVisible);
+            var skrolPripreme = (ScrollViewer)strana.FindName("Priprema");
+            foreach (var (g, st, k, ime) in new[] { (false, false, false, "classic"), (true, false, false, "graphite"), (false, true, false, "studio"), (false, false, true, "console") })
+            {
+                vm.PrimeniTemu(g, st, k);
+                foreach (var (s, v, sir) in new[] { (1914.0, 1010.0, "siroko"), (prozor.MinWidth, 760.0, "usko") })
+                {
+                    prozor.Width = s;
+                    prozor.Height = v;
+                    skrolPripreme.ScrollToTop();
+                    await Task.Delay(150);
+                    var levi = (FrameworkElement)strana.FindName("LeviKoraci");
+                    var desni = (FrameworkElement)strana.FindName("DesniKoraci");
+                    var pokreni = (FrameworkElement)strana.FindName("DugmePokreniDan");
+                    var razmak = desni.TranslatePoint(new Point(0, 0), levi);
+                    Spisak.Tvrdi(sir == "siroko" ? razmak.X >= levi.ActualWidth - 1 && razmak.Y < 1 : razmak.X < 1 && razmak.Y >= levi.ActualHeight - 1,
+                        $"raspored pripreme nije dobar ({sir}: {razmak})");
+                    Spisak.Tvrdi(sir != "siroko" || pokreni.TranslatePoint(new Point(0, pokreni.ActualHeight), skrolPripreme).Y < skrolPripreme.ViewportHeight,
+                        "Pokreni dan se na širokom ekranu ne vidi bez skrolovanja");
+                    Spisak.Tvrdi(!((FrameworkElement)prozor.FindName("TrakaBiblioteke")).IsVisible && !((FrameworkElement)prozor.FindName("PanelPesme")).IsVisible,
+                        "prazna traka zauzima mesto u pripremi");
+                    Spisak.Tvrdi(Svi<TextBlock>(strana).Count(b => b.IsVisible && b.Text == Rec.T("Nije izabrano")) == 1, "prazno polje za špicu nije označeno");
+                    Spisak.Tvrdi(((ComboBox)strana.FindName("IzborSpiceZaKraj")).SelectedItem is IzborFajla { Putanja: null }, "špica za kraj nije na „bez špice“");
+                    Slika($"priprema-{ime}-{sir}");
+                    skrolPripreme.ScrollToEnd();
+                    await Task.Delay(100);
+                    Slika($"priprema-{ime}-{sir}-dole");
+                }
+            }
+            vm.Dan.Spica = vm.Dan.SviJinglovi.First(j => j.Naziv.Contains("Početak"));
+            vm.Dan.SpicaKraj = vm.Dan.ZavrsneSpice.First(j => j.Naziv.Contains("Dobro jutro"));
+            await Task.Delay(1200);
+            await Cekaj(() => !vm.Dan.Radi, 20000);
+            Spisak.Tvrdi(vm.Dan.Stavke[^1].Vrsta == VrstaStavke.ZavrsnaSpica && vm.Dan.Stavke[0].Vrsta == VrstaStavke.Spica, "izabrane špice nisu na početku i kraju dana");
+            Spisak.Tvrdi(vm.Dan.Blokovi[^2] is { JeEmisija: false } zavrsni && zavrsni.Naziv == Rec.T("Završna špica"), "završna špica nije u danu po satima");
+            vm.OtvoriAlbume();
+            await Task.Delay(300);
+            vm.OtvoriSastaviDan();
+            await Task.Delay(500);
+            Spisak.Tvrdi(vm.Dan.SpicaKraj?.Naziv.Contains("Dobro jutro") == true, "špica za kraj se izgubila posle povratka na stranu");
+            vm.PrimeniTemu(true, false, false);
+            prozor.Width = 1914;
+            prozor.Height = 1010;
+            vm.Dan.NaprednoOtvoreno = true;
+            await Task.Delay(500);
+            ((ScrollViewer)Svi<DanPrikaz>(sadrzaj).First(p => p.IsVisible).FindName("Priprema")).ScrollToEnd();
+            await Task.Delay(300);
+            Slika("priprema-spice-izabrane");
+            prozor.Width = sirinaPre;
+            prozor.Height = visinaPre;
             return;
         }
         if (scenario == "celodnevna-sema")
@@ -1779,10 +2060,9 @@ public static class EkranTest
                 if (dan.Plejliste.FirstOrDefault(p => p.Naziv.StartsWith(ime)) is { } p) dan.DodajEmisiju(p.Folder);
             foreach (var e in dan.Emisije.Where(e => e.Vreme.Length == 0))
                 e.Vreme = raspored.FirstOrDefault(r => e.Naziv.StartsWith(r.Ime)).Vreme ?? "19:05";
-            Spisak.Tvrdi(dan.Spica == null && dan.PocetniJinglHita == null && dan.PocetniJingl == null, "program sam ne bira početak dana");
+            Spisak.Tvrdi(dan.Spica == null && dan.SpicaKraj?.Putanja == null, "program sam ne bira špice");
             dan.Spica = dan.SviJinglovi.First(j => j.Naziv.Contains("Pocetak programa"));
-            dan.PocetniJinglHita = dan.SviJinglovi.First(j => j.Naziv.Contains("Hit dana"));
-            dan.PocetniJingl = dan.SviJinglovi.First(j => j.Naziv.Contains("Radio sa dusom"));
+            dan.SpicaKraj = dan.ZavrsneSpice.First(j => j.Naziv.Contains("Radio sa dusom"));
             if (dan.IzabranHit == null && dan.Plejliste.Count > 0)
             {
                 var hit = IzvorDana.Fajlovi(dan.Plejliste[0].Folder)[0];
@@ -1797,7 +2077,7 @@ public static class EkranTest
             await Task.Delay(300);
             vm.OtvoriSastaviDan();
             await Task.Delay(500);
-            Spisak.Tvrdi(dan.Spica != null && dan.PocetniJinglHita != null && dan.PocetniJingl != null, "izbor početka dana se izgubio");
+            Spisak.Tvrdi(dan.Spica != null && dan.SpicaKraj?.Putanja != null, "izbor špica se izgubio");
             Spisak.Tvrdi(dan.Emisije[0].Jingl == izabranJingl, "jingl emisije se izgubio");
 
             var sat = Stopwatch.StartNew();

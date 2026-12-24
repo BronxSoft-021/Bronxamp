@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -25,6 +26,24 @@ public partial class GlavniProzor : Window
         private set => SetValue(UzakMeniProperty, value);
     }
 
+    public static readonly DependencyProperty SirokaKonzolaProperty = DependencyProperty.Register(
+        nameof(SirokaKonzola), typeof(bool), typeof(GlavniProzor), new PropertyMetadata(true));
+
+    public bool SirokaKonzola
+    {
+        get => (bool)GetValue(SirokaKonzolaProperty);
+        private set => SetValue(SirokaKonzolaProperty, value);
+    }
+
+    public static readonly DependencyProperty VisokaKonzolaProperty = DependencyProperty.Register(
+        nameof(VisokaKonzola), typeof(bool), typeof(GlavniProzor), new PropertyMetadata(true));
+
+    public bool VisokaKonzola
+    {
+        get => (bool)GetValue(VisokaKonzolaProperty);
+        private set => SetValue(VisokaKonzolaProperty, value);
+    }
+
     private const int WmAppCommand = 0x0319;
     private const int AppCommandNext = 11, AppCommandPrevious = 12, AppCommandStop = 13, AppCommandPlayPause = 14;
     private const int AppCommandPlay = 46, AppCommandPause = 47;
@@ -39,6 +58,21 @@ public partial class GlavniProzor : Window
         _vm = vm;
         DataContext = vm;
         InitializeComponent();
+
+        var izvorSledecih = new CollectionViewSource { Source = vm.Dan.Stavke };
+        izvorSledecih.View.Filter = stavka => stavka is DanRed { Gotova: false, Tekuca: false };
+        if (izvorSledecih.View is ICollectionViewLiveShaping { CanChangeLiveFiltering: true } zivi)
+        {
+            zivi.LiveFilteringProperties.Add(nameof(DanRed.Gotova));
+            zivi.LiveFilteringProperties.Add(nameof(DanRed.Tekuca));
+            zivi.IsLiveFiltering = true;
+        }
+        StudioSledeceStavke.ItemsSource = izvorSledecih.View;
+        SizeChanged += (_, e) =>
+        {
+            SirokaKonzola = e.NewSize.Width >= 1370;
+            VisokaKonzola = e.NewSize.Height >= 740;
+        };
 
         var p = vm.Podesavanja;
         UzakMeni = p.UzakMeni;
@@ -57,11 +91,12 @@ public partial class GlavniProzor : Window
         }
         if (p.Uvecan) WindowState = WindowState.Maximized;
 
-        Napredak.Premotano += odnos =>
-        {
-            vm.Plejer.PremotajNa(odnos);
-            vm.Dan.NaPremotavanje();
-        };
+        foreach (var traka in new[] { Napredak, TrakaGraphite.Napredak, TrakaStudio.Napredak, TrakaKonzola.Napredak })
+            traka.Premotano += odnos =>
+            {
+                vm.Plejer.PremotajNa(odnos);
+                vm.Dan.NaPremotavanje();
+            };
         vm.Plejer.PropertyChanged += NaPromenuPlejera;
         OsveziDugmad();
 
@@ -81,6 +116,14 @@ public partial class GlavniProzor : Window
         vm.Dan.PitajEmitovanje = kanal => PitanjeEmitovanja.Pitaj(this, kanal);
         vm.Dan.PitajPrekid = () => Potvrda.Pitaj(this, "Dan je u toku. Prekinuti ga?", "Program dana prestaje, a pušta se ono što si izabrao.", "Prekini");
         PreviewKeyDown += NaTaster;
+        PreviewKeyUp += (_, e) =>
+        {
+            if (e.Key != Key.F9) return;
+            _vm.Plejer.MikrofonPusten();
+            e.Handled = true;
+        };
+        // The key can come up in another window; the microphone must not stay open because of that.
+        Deactivated += (_, _) => _vm.Plejer.MikrofonPusten();
     }
 
     private IkonaKodSata Ikona() =>
@@ -234,6 +277,19 @@ public partial class GlavniProzor : Window
         App.Trenutni.NaPromenuProzora(WindowState);
     }
 
+    private void NaTemu(object sender, RoutedEventArgs e)
+    {
+        var meni = new ContextMenu { PlacementTarget = DugmeTema, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
+        foreach (var tema in GlavniVm.Teme)
+        {
+            var stavka = new MenuItem { Header = tema, IsCheckable = true, IsChecked = tema == _vm.Tema };
+            stavka.Click += (_, _) => _vm.IzaberiTemu(tema);
+            meni.Items.Add(stavka);
+        }
+        DugmeTema.ContextMenu = meni;
+        meni.IsOpen = true;
+    }
+
     private void NaTaster(object sender, KeyEventArgs e)
     {
         bool uPolju = Keyboard.FocusedElement is TextBox;
@@ -251,6 +307,11 @@ public partial class GlavniProzor : Window
         else if (e.Key == Key.Space && !uPolju)
         {
             _vm.Plejer.PustiPauza();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F9)
+        {
+            if (!e.IsRepeat) _vm.Plejer.MikrofonPritisnut();
             e.Handled = true;
         }
         else if (e.Key == Key.F1)

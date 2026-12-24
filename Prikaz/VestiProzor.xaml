@@ -12,11 +12,11 @@
                     Style="{StaticResource Dugme}" Margin="8,0,0,0" />
             <TextBlock x:Name="Fajl" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </DockPanel>
-        <CheckBox x:Name="PreHita" Content="{p:Prevod Pre hita dana}" Margin="0,12,0,6" />
-        <TextBlock Text="{p:Prevod Termini vesti}" Margin="0,6,0,4" />
-        <TextBox x:Name="Sati" Style="{StaticResource PoljeZaUnos}" />
-        <TextBlock Text="{p:Prevod Navedi sate zarezima ili unesi raspon za razmak od dva sata. Uz opciju Pre hita dana unesi sate postojećih hitova.}"
-                   TextWrapping="Wrap" Foreground="{DynamicResource Mutan}" Margin="0,6,0,8" />
+        <TextBlock Text="{p:Prevod Vesti idu četiri puta dnevno. Kada da krenu?}" Margin="0,16,0,8" />
+        <RadioButton x:Name="Od9" GroupName="Termini" Foreground="{DynamicResource Tekst}" Margin="0,0,0,8"
+                     Content="{p:Prevod 'Od 9h, pre hita dana: 9, 11, 13 i 15h'}" />
+        <RadioButton x:Name="Od10" GroupName="Termini" Foreground="{DynamicResource Tekst}" Margin="0,0,0,8"
+                     Content="{p:Prevod 'Od 10h: 10, 12, 14 i 16h'}" />
         <TextBlock x:Name="Poruka" TextWrapping="Wrap" Foreground="{DynamicResource Akcenat}" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="{p:Prevod Ukloni vesti}" Click="NaUkloni" Style="{StaticResource Dugme}" />

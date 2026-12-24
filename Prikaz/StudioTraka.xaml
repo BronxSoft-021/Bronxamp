@@ -1,0 +1,67 @@
+<!-- Top bar of the Studio theme: a round studio clock that fills with the seconds, and a large countdown. -->
+<UserControl x:Class="Bronxamp.Prikaz.StudioTraka"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:p="clr-namespace:Bronxamp.Prikaz">
+    <UserControl.Resources>
+        <p:ImaUVidljivost x:Key="Ima" />
+        <Style x:Key="Natpis" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Foreground" Value="{DynamicResource Mutan}" />
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid Margin="16,3,16,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="1.6*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <p:DugmeUEtru x:Name="UEtru" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,26,0">
+                <p:StudioSat x:Name="Sat" Width="68" Height="68" Tekst="{Binding Plejer.SatTekst}" Boja="{DynamicResource Akcenat}" BojaDuha="{DynamicResource KlizacSkrola}" />
+                <p:LcdTekst Tekst="{Binding SatiIMinuti, ElementName=Sat}" Velicina="38" Boja="{DynamicResource Tekst}" VerticalAlignment="Center" Margin="14,0,0,0" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,20,0">
+                <TextBlock Text="{Binding Plejer.NaEtruPesma}" ToolTip="{Binding Plejer.NaEtruPesma}" FontSize="24" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Plejer.NaEtruIzvodjac}" ToolTip="{Binding Plejer.NaEtruIzvodjac}" FontSize="16" Foreground="{DynamicResource Akcenat}" TextTrimming="CharacterEllipsis"
+                           Visibility="{Binding Plejer.NaEtruIzvodjac, Converter={StaticResource Ima}}" />
+            </StackPanel>
+            <p:Spektar x:Name="Spektar" Grid.Column="3" Width="300" Height="56" Margin="0,0,28,0" BrojStubica="60" Aktivan="{Binding Plejer.StudioSignalAktivan}" Boja="#2F7FB8" BojaVrha="#A8E6FF">
+                <p:Spektar.Style>
+                    <Style TargetType="p:Spektar">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SirokaKonzola, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </p:Spektar.Style>
+            </p:Spektar>
+            <StackPanel Grid.Column="4" VerticalAlignment="Center" Margin="0,0,28,0">
+                <p:LcdTekst x:Name="Preostalo" Tekst="{Binding Plejer.PreostaloTekst}" Velicina="36" Boja="{DynamicResource Akcenat}" HorizontalAlignment="Right" ToolTip="{p:Prevod Preostalo}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,5,0,0">
+                    <TextBlock Style="{StaticResource Natpis}" Text="{p:Prevod Proteklo}" Margin="0,0,6,0" />
+                    <TextBlock Style="{StaticResource Natpis}" Text="{Binding Plejer.VremeTekst}" Foreground="{DynamicResource Tekst}" Typography.NumeralAlignment="Tabular" />
+                </StackPanel>
+            </StackPanel>
+            <Border Grid.Column="5" Height="56" Background="{DynamicResource Povrsina}" CornerRadius="8" Padding="14,0" VerticalAlignment="Center">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource Natpis}" Text="{Binding Plejer.KarticaSlediVreme}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Plejer.KarticaSledi}" ToolTip="{Binding Plejer.KarticaSledi}" FontSize="15.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Style="{StaticResource Natpis}" Text="{Binding Dan.KarticaZadatoVreme}" TextTrimming="CharacterEllipsis"
+                               Visibility="{Binding Dan.KarticaZadato, Converter={StaticResource Ima}}" />
+                </StackPanel>
+            </Border>
+        </Grid>
+        <p:TrakaNapretka x:Name="Napredak" Grid.Row="1" Height="10" VisinaLinije="4" Margin="16,0,16,3" Odnos="{Binding Plejer.Odnos}"
+                         BojaPopune="{DynamicResource Akcenat}" SamoDesniKlik="{Binding Dan.Aktivan}" ToolTip="{p:Prevod 'Desni klik: skoči na to mesto u pesmi'}" />
+    </Grid>
+</UserControl>

@@ -16,6 +16,8 @@ Implemented in **1.1.118.112.13.12.2026**:
 
 ### Phase 2 · Keep broadcasts running
 
+- **Released in 1.2.139.149:** new Console theme with a collapsible On air broadcast mixer, separate music, microphone and master channels, live microphone input, Talkover and master limiter. Verify mic device selection, gain and level meters, talkover return, microphone-off restart and regular scheduled broadcasting with real hardware.
+- **Deferred trial:** when scheduled broadcasting has been confirmed, test opening the encoder connection three seconds before the opening jingle. For an 08:59:45 start, connect at 08:59:42, send silence until the scheduled time, then play the jingle from its first sample over the same connection. Use the direct Zeno test-station URL in Brave to check whether the entire jingle is heard and how long the handover from the server's Auto DJ takes.
 - Run listener monitoring throughout a broadcast, with clear alerts for persistent silence and connection loss.
 - Add automatic restart after a crash or hang, and test recovery against the current schedule clock.
 - Define a fallback source for unreadable or exhausted schedules and test the return to the scheduled output.
@@ -60,6 +62,8 @@ Urađeno u izdanju **1.1.118.112.13.12.2026**:
 
 ### Faza 2 · Pouzdanost etra
 
+- **Objavljeno u 1.2.139.149:** nova tema Console sa sklopivim mikserom u U etru, zasebni kanali muzike, mikrofona i mastera, mikrofon uživo, Talkover i limiter mastera. Na pravom uređaju još proveriti izbor uređaja, jačinu i merače, povratak muzike posle govora, isključen mikrofon pri ponovnom pokretanju i redovno emitovanje po šemi.
+- **Odložena proba:** kad je zakazano emitovanje potvrđeno, ispitati otvaranje veze enkodera tri sekunde pre špice. Za početak u 08:59:45 povezati se u 08:59:42, slati tišinu do termina, pa pustiti špicu od prvog tona preko iste veze. Preko direktnog linka Zeno test stanice u Brave-u proveriti da li se čuje cela špica i koliko traje prelaz sa serverskog Auto DJ-a.
 - Pratiti zvuk kod slušaoca tokom celog emitovanja i jasno upozoriti na dužu tišinu ili prekid veze.
 - Uvesti automatsko ponovno pokretanje nakon pada ili zamrzavanja i proveriti nastavak prema satu šeme.
 - Odrediti rezervni izvor kad su fajlovi nedostupni ili se šema isprazni, pa proveriti povratak na planirani program.

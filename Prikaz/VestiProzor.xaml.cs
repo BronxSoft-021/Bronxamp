@@ -9,6 +9,7 @@ public partial class VestiProzor : Window
 {
     private readonly DanStrana _strana;
     private string _putanja = "";
+    private const string SatiOd9 = "9, 11, 13, 15", SatiOd10 = "10, 12, 14, 16";
 
     public VestiProzor(DanStrana strana)
     {
@@ -18,8 +19,10 @@ public partial class VestiProzor : Window
         if (strana.VestiZaDatum is { } vesti)
         {
             _putanja = vesti.Putanja;
-            Sati.Text = vesti.Sati;
-            PreHita.IsChecked = vesti.PreHita;
+            // Times saved another way select neither, so the choice is made again.
+            var sati = DanStrana.TerminiVesti(vesti.Sati);
+            Od9.IsChecked = vesti.PreHita && sati.SequenceEqual(DanStrana.TerminiVesti(SatiOd9));
+            Od10.IsChecked = !vesti.PreHita && sati.SequenceEqual(DanStrana.TerminiVesti(SatiOd10));
         }
         OsveziFajl();
     }
@@ -36,8 +39,9 @@ public partial class VestiProzor : Window
 
     private void NaSacuvaj(object sender, RoutedEventArgs e)
     {
-        if (_strana.ZakaziVesti(new VestiZaDan(_putanja, Sati.Text.Trim(), PreHita.IsChecked == true))) Close();
-        else Poruka.Text = Rec.T("Proveri audio fajl i upisane termine vesti.");
+        if ((Od9.IsChecked == true || Od10.IsChecked == true)
+            && _strana.ZakaziVesti(new VestiZaDan(_putanja, Od9.IsChecked == true ? SatiOd9 : SatiOd10, Od9.IsChecked == true))) Close();
+        else Poruka.Text = Rec.T("Izaberi audio fajl i kada vesti idu.");
     }
 
     private void NaUkloni(object sender, RoutedEventArgs e)

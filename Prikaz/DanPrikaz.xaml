@@ -15,11 +15,32 @@
 
         <Style x:Key="RedDana" TargetType="ListViewItem" BasedOn="{StaticResource RedKolona}">
             <Style.Triggers>
+                <Trigger Property="p:IzgledEtar.Konzola" Value="True">
+                    <Setter Property="Height" Value="27" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListViewItem">
+                                <Border x:Name="Pozadina" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Linija}" BorderThickness="0,0,0,1">
+                                    <GridViewRowPresenter Columns="{TemplateBinding GridView.ColumnCollection}" VerticalAlignment="Center" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Pozadina" Property="BorderBrush" Value="{DynamicResource Akcenat}" />
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="Pozadina" Property="BorderBrush" Value="{DynamicResource Akcenat}" />
+                                        <Setter TargetName="Pozadina" Property="Background" Value="{DynamicResource IzabranaStavka}" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Trigger>
                 <DataTrigger Binding="{Binding Gotova}" Value="True">
                     <Setter Property="Opacity" Value="0.45" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Istaknuta}" Value="True">
-                    <Setter Property="Foreground" Value="{DynamicResource Akcenat}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Istaknuto}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding JeJingl}" Value="True">
                     <Setter Property="Foreground" Value="#6FC3D6" />
@@ -42,6 +63,55 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+
+        <DataTemplate x:Key="CelijaRedniBroj">
+            <TextBlock x:Name="Broj" Text="{Binding RedniBroj}" />
+            <DataTemplate.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Tekuca}" Value="True" />
+                        <Condition Binding="{Binding Path=(p:IzgledEtar.Konzola), RelativeSource={RelativeSource Self}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="Broj" Property="Text" Value="&#xE768;" />
+                    <Setter TargetName="Broj" Property="FontFamily" Value="{StaticResource Ikone}" />
+                    <Setter TargetName="Broj" Property="Foreground" Value="{DynamicResource Akcenat}" />
+                </MultiDataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <DataTemplate x:Key="CelijaVrstaDana">
+            <DockPanel>
+                <TextBlock x:Name="ZnakVrste" DockPanel.Dock="Left" FontFamily="{StaticResource Ikone}" Foreground="{DynamicResource Akcenat}"
+                           Text="&#xE8D6;" FontSize="12" Width="14" Margin="0,0,5,0" VerticalAlignment="Center">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <Trigger Property="p:IzgledEtar.Konzola" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Text="{Binding VrstaNaziv}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            </DockPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding JeJingl}" Value="True">
+                    <Setter TargetName="ZnakVrste" Property="Text" Value="&#xE767;" />
+                    <Setter TargetName="ZnakVrste" Property="Foreground" Value="#9ED2E2" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Vrsta}" Value="HitDana">
+                    <Setter TargetName="ZnakVrste" Property="Text" Value="&#xE735;" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Vrsta}" Value="Emisija">
+                    <Setter TargetName="ZnakVrste" Property="Text" Value="&#xE787;" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Vrsta}" Value="Vesti">
+                    <Setter TargetName="ZnakVrste" Property="Text" Value="&#xE789;" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
 
         <DataTemplate x:Key="CelijaOdstupanje">
             <TextBlock x:Name="Tekst" Text="{Binding Odstupanje}" FontSize="12.5" Foreground="{DynamicResource Mutan}" HorizontalAlignment="Right" />
@@ -102,7 +172,10 @@
         </DataTemplate>
 
         <Style x:Key="KarticaDana" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource Povrsina}" />
+            <!-- darker than buttons and fields, so they stand out on it -->
+            <Setter Property="Background" Value="{DynamicResource Panel}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Linija}" />
+            <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="16,12" />
             <Setter Property="Margin" Value="0,0,0,12" />
@@ -259,35 +332,33 @@
         <Grid x:Name="ObicnaPriprema" Grid.Row="1">
         <ScrollViewer x:Name="Priprema" VerticalScrollBarVisibility="Auto" Visibility="{Binding NaPripremi, Converter={StaticResource BoolUVidljivost}}"
                       AllowDrop="True" DragOver="NaPrevlacenjeFoldera" Drop="NaSpustanjeFoldera">
-            <StackPanel Margin="0,0,10,12">
+            <StackPanel x:Name="PripremaRedom" Margin="0,0,10,12">
 
                 <!-- day -->
-                <DockPanel Margin="0,0,0,12">
-                    <Button x:Name="DugmeIznova" DockPanel.Dock="Right" Content="Složi iznova" Style="{StaticResource Dugme}" Click="NaIznova" Padding="12,5" FontSize="12"
-                            IsEnabled="{Binding MozeIzmena}" VerticalAlignment="Center"
+                <WrapPanel Margin="0,0,0,6">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
+                        <Button Style="{StaticResource Dugme}" Content="&#xE76B;" FontFamily="{StaticResource Ikone}" FontSize="11" Padding="9,6"
+                                Command="{Binding PrethodniDanCommand}" IsEnabled="{Binding MozeNazad}" ToolTip="Prethodni dan" />
+                        <TextBlock Text="{Binding IzabranDan.Naziv}" Foreground="{DynamicResource Tekst}" FontSize="17" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Margin="12,0" MinWidth="190" TextAlignment="Center" />
+                        <Button Style="{StaticResource Dugme}" Content="&#xE76C;" FontFamily="{StaticResource Ikone}" FontSize="11" Padding="9,6"
+                                Command="{Binding SledeciDanCommand}" IsEnabled="{Binding MozeNapred}" ToolTip="Sledeći dan" />
+                    </StackPanel>
+                    <Button x:Name="UveziGoogleKalendar" Content="{p:Prevod Uvoz iz Google kalendara}"
+                            Style="{StaticResource DugmeGlavno}" Click="NaGoogleKalendar" Margin="0,0,8,6"
+                            Padding="11,5" FontSize="12" IsEnabled="{Binding MozeIzmena}" />
+                    <Button x:Name="DugmeIznova" Content="Složi iznova" Style="{StaticResource Dugme}" Click="NaIznova" Padding="12,5" FontSize="12"
+                            IsEnabled="{Binding MozeIzmena}" Margin="0,0,8,6"
                             ToolTip="Briše ručne izmene i slaže dan iz foldera iznova. Fajlovi na disku se ne diraju." />
-                    <Button x:Name="DugmeIsprazni" DockPanel.Dock="Right" Style="{StaticResource Dugme}" Click="NaIsprazni"
-                            Padding="12,5" FontSize="12" Margin="0,0,8,0" IsEnabled="{Binding MozeIzmena}" VerticalAlignment="Center"
+                    <Button x:Name="DugmeIsprazni" Style="{StaticResource Dugme}" Click="NaIsprazni"
+                            Padding="12,5" FontSize="12" Margin="0,0,8,6" IsEnabled="{Binding MozeIzmena}"
                             ToolTip="Briše sve iz dana (emisije, plejliste i hit) i ostavlja prazan spisak da ga sastaviš iznova. Muzika na disku se ne dira.">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE74D;" FontFamily="{StaticResource Ikone}" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
                             <TextBlock Text="Isprazni dan" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
-                    <WrapPanel VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal">
-                            <Button Style="{StaticResource Dugme}" Content="&#xE76B;" FontFamily="{StaticResource Ikone}" FontSize="11" Padding="9,6"
-                                    Command="{Binding PrethodniDanCommand}" IsEnabled="{Binding MozeNazad}" ToolTip="Prethodni dan" />
-                            <TextBlock Text="{Binding IzabranDan.Naziv}" Foreground="{DynamicResource Tekst}" FontSize="17" FontWeight="SemiBold"
-                                       VerticalAlignment="Center" Margin="12,0" MinWidth="190" TextAlignment="Center" />
-                            <Button Style="{StaticResource Dugme}" Content="&#xE76C;" FontFamily="{StaticResource Ikone}" FontSize="11" Padding="9,6"
-                                    Command="{Binding SledeciDanCommand}" IsEnabled="{Binding MozeNapred}" ToolTip="Sledeći dan" />
-                        </StackPanel>
-                        <Button x:Name="UveziGoogleKalendar" Content="{p:Prevod Uvoz iz Google kalendara}"
-                                Style="{StaticResource DugmeGlavno}" Click="NaGoogleKalendar" Margin="10,0,0,0"
-                                Padding="11,5" FontSize="12" IsEnabled="{Binding MozeIzmena}" />
-                    </WrapPanel>
-                </DockPanel>
+                </WrapPanel>
 
                 <!-- the light -->
                 <Border x:Name="Semafor" CornerRadius="10" Padding="14,10" Margin="0,0,0,12" BorderThickness="1">
@@ -366,6 +437,17 @@
                     </Expander>
                 </Border>
 
+                <!-- side by side when there is room, one under the other when there is not (RasporediPripremu) -->
+                <Grid x:Name="Koraci">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel x:Name="LeviKoraci">
                 <!-- 1: hit of the day -->
                 <Border Style="{StaticResource KarticaDana}">
                     <StackPanel>
@@ -395,14 +477,13 @@
                                     IsEnabled="{Binding MozeIzmena}" Margin="8,0,0,0" />
                             <Button x:Name="DugmeEmisija" DockPanel.Dock="Right" Content="+ Dodaj folder ili emisiju" Style="{StaticResource Dugme}" Click="NaDodajEmisiju" Padding="11,5" FontSize="12"
                                     IsEnabled="{Binding MozeIzmena}" />
-                            <TextBlock DockPanel.Dock="Right" Text="ili prevuci folder ovde iz Explorer-a" Foreground="{DynamicResource Mutan}" FontSize="12.5"
-                                       VerticalAlignment="Center" Margin="0,0,10,0" />
                             <StackPanel Orientation="Horizontal">
                                 <Border Style="{StaticResource BrojKoraka}"><TextBlock Text="2" Style="{StaticResource BrojKorakaTekst}" /></Border>
                                 <TextBlock Text="Šta ide danas" Style="{StaticResource NaslovKoraka}" />
                             </StackPanel>
                         </DockPanel>
 
+                        <TextBlock Text="Folder ili fajl možeš i da prevučeš ovde iz Explorer-a." Foreground="{DynamicResource Mutan}" FontSize="12.5" TextWrapping="Wrap" Margin="34,-4,0,4" />
                         <StackPanel Margin="0,0,0,10" Visibility="{Binding DanTraje, Converter={StaticResource BoolUVidljivost}}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{p:Prevod Vreme noćne emisije}" VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -424,15 +505,9 @@
                         <ItemsControl ItemsSource="{Binding Emisije}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <DockPanel Margin="0,0,0,6">
+                                    <StackPanel Margin="0,0,0,8">
+                                    <DockPanel>
                                         <Button DockPanel.Dock="Right" Style="{StaticResource AlatDana}" Content="&#xE711;" Click="NaUkloniEmisiju" ToolTip="Ukloni iz dana" Margin="6,0,0,0" />
-                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
-                                            <TextBlock Text="{p:Prevod Jingl emisije}" Foreground="{DynamicResource Mutan}"
-                                                       VerticalAlignment="Center" Margin="0,0,8,0" />
-                                            <ComboBox Style="{StaticResource PadajuciSpisak}" Width="180" DisplayMemberPath="Naziv"
-                                                      ItemsSource="{Binding DataContext.JingloviEmisija, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                      SelectedItem="{Binding Jingl}" ToolTip="Jingl koji ide pre ovoga" />
-                                        </StackPanel>
                                         <Grid DockPanel.Dock="Left" Width="62">
                                             <TextBox Style="{StaticResource PoljeZaUnos}" Text="{Binding Vreme, UpdateSourceTrigger=PropertyChanged}"
                                                      Background="{DynamicResource Pozadina}" BorderBrush="{DynamicResource PovrsinaHover}" BorderThickness="1"
@@ -450,18 +525,28 @@
                                             <TextBlock Text="{Binding KrajOpis}" Foreground="{DynamicResource Bled}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        IsHitTestVisible="False" Visibility="{Binding Kraj, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
                                         </Grid>
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Opis}" Foreground="{DynamicResource Mutan}" FontSize="12.5" VerticalAlignment="Center" Margin="8,0,0,0" />
-                                        <Border DockPanel.Dock="Right" Background="#33333F" CornerRadius="9" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center"
-                                                ToolTip="Blok: muzički folder. Pusti celo: album ili emisija ide bez prekida.">
-                                            <TextBlock Text="{Binding VrstaOpis}" FontSize="11" Foreground="{DynamicResource Mutan}" />
-                                        </Border>
-                                        <TextBlock DockPanel.Dock="Right" Text="vreme iz imena" Foreground="{DynamicResource Mutan}" FontSize="11.5" VerticalAlignment="Center" Margin="8,0,0,0"
-                                                   Visibility="{Binding VremeIzImena, Converter={StaticResource BoolUVidljivost}}" />
-                                        <CheckBox DockPanel.Dock="Right" Content="{p:Prevod Pusti celo}" IsChecked="{Binding Cela}"
-                                                  Visibility="{Binding JeFolder, Converter={StaticResource BoolUVidljivost}}" VerticalAlignment="Center" Margin="8,0,0,0" />
                                         <TextBlock Text="{Binding Naziv}" Foreground="{DynamicResource Tekst}" FontSize="14" VerticalAlignment="Center" Margin="12,0,0,0"
                                                    TextTrimming="CharacterEllipsis" />
                                     </DockPanel>
+                                    <WrapPanel Margin="150,2,0,0">
+                                        <TextBlock Text="{Binding Opis}" Foreground="{DynamicResource Mutan}" FontSize="12.5" VerticalAlignment="Center" Margin="0,2,12,2" />
+                                        <Border Background="#33333F" CornerRadius="9" Padding="7,1" Margin="0,2,12,2" VerticalAlignment="Center"
+                                                ToolTip="Blok: muzički folder. Pusti celo: album ili emisija ide bez prekida.">
+                                            <TextBlock Text="{Binding VrstaOpis}" FontSize="11" Foreground="{DynamicResource Mutan}" />
+                                        </Border>
+                                        <TextBlock Text="vreme iz imena" Foreground="{DynamicResource Mutan}" FontSize="11.5" VerticalAlignment="Center" Margin="0,2,12,2"
+                                                   Visibility="{Binding VremeIzImena, Converter={StaticResource BoolUVidljivost}}" />
+                                        <CheckBox Content="{p:Prevod Pusti celo}" IsChecked="{Binding Cela}"
+                                                  Visibility="{Binding JeFolder, Converter={StaticResource BoolUVidljivost}}" VerticalAlignment="Center" Margin="0,2,12,2" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,2">
+                                            <TextBlock Text="{p:Prevod Jingl emisije}" Foreground="{DynamicResource Mutan}"
+                                                       VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <ComboBox Style="{StaticResource PadajuciSpisak}" Width="165" DisplayMemberPath="Naziv"
+                                                      ItemsSource="{Binding DataContext.JingloviEmisija, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                      SelectedItem="{Binding Jingl}" ToolTip="Jingl koji ide pre ovoga" />
+                                        </StackPanel>
+                                    </WrapPanel>
+                                    </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -516,9 +601,18 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                    </StackPanel>
+                </Border>
+                </StackPanel>
 
-
-                        <DockPanel Margin="0,16,0,6">
+                <Grid x:Name="DesniKoraci">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border x:Name="KarticaSati" Style="{StaticResource KarticaDana}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,6">
                             <TextBlock DockPanel.Dock="Right" Text="Slažem..." Foreground="{DynamicResource Akcenat}" FontSize="12.5"
                                        Visibility="{Binding Radi, Converter={StaticResource BoolUVidljivost}}" />
                             <Button Content="{p:Prevod Celodnevna šema}" DockPanel.Dock="Right" Style="{StaticResource Dugme}" Click="NaCelodnevnuSemu" Margin="8,0,0,0" />
@@ -534,7 +628,7 @@
                 </Border>
 
                 <!-- 3: start -->
-                <Border Style="{StaticResource KarticaDana}">
+                <Border x:Name="KarticaPokreni" Style="{StaticResource KarticaDana}">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Content="Zaustavi" Style="{StaticResource Dugme}" Click="NaZaustavi" Padding="14,8" Margin="0,0,8,0"
@@ -552,8 +646,11 @@
                         </StackPanel>
                     </DockPanel>
                 </Border>
+                </Grid>
+                </Grid>
 
-                <!-- advanced, folded -->
+                <!-- advanced, folded; in the left column when there are two -->
+                <StackPanel x:Name="NaprednoDeo">
                 <Button x:Name="DugmeNapredno" Style="{StaticResource StavkaMenija}" Click="NaNapredno" FontSize="13" Margin="0,0,0,4">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="StrelicaNapredno" FontFamily="{StaticResource Ikone}" FontSize="10" VerticalAlignment="Center" Margin="0,0,10,0"
@@ -569,43 +666,33 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <TextBlock Text="Napredno: folderi, odstupanje, špica i jinglovi za hit, oznake jinglova" Foreground="{DynamicResource Mutan}" VerticalAlignment="Center" />
+                        <TextBlock Text="Napredno: špica za početak i kraj, folderi, odstupanje, oznake jinglova" Foreground="{DynamicResource Mutan}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
                 <Border Style="{StaticResource KarticaDana}" Visibility="{Binding NaprednoOtvoreno, Converter={StaticResource BoolUVidljivost}}">
                     <StackPanel>
-                        <TextBlock Text="POČETAK DANA" Style="{StaticResource NaslovSekcije}" Margin="0,0,0,8" />
+                        <TextBlock Text="POČETAK I KRAJ DANA" Style="{StaticResource NaslovSekcije}" Margin="0,0,0,6" />
+                        <TextBlock Text="Izaberi jednom, program pamti za svaki dan. Špica za kraj ide poslednja, ako je imaš. Jinglove uz hit dana program bira sam, svaki dan druge." Foreground="{DynamicResource Mutan}"
+                                   FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,6" />
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Text="Špica" Foreground="{DynamicResource Mutan}" FontSize="12.5" Margin="0,0,0,4" />
-                                <ComboBox Style="{StaticResource PadajuciSpisak}" ItemsSource="{Binding SviJinglovi}" DisplayMemberPath="Naziv" SelectedItem="{Binding Spica}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Jingl za hit dana" Foreground="{DynamicResource Mutan}" FontSize="12.5" Margin="0,0,0,4" />
-                                <ComboBox Style="{StaticResource PadajuciSpisak}" ItemsSource="{Binding SviJinglovi}" DisplayMemberPath="Naziv" SelectedItem="{Binding PocetniJinglHita}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="4">
-                                <TextBlock Text="Jingl posle hita" Foreground="{DynamicResource Mutan}" FontSize="12.5" Margin="0,0,0,4" />
-                                <ComboBox Style="{StaticResource PadajuciSpisak}" ItemsSource="{Binding SviJinglovi}" DisplayMemberPath="Naziv" SelectedItem="{Binding PocetniJingl}" />
-                            </StackPanel>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="Špica za početak" Foreground="{DynamicResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                <Grid Grid.Row="0" Grid.Column="1" Margin="0,3">
+                                    <ComboBox Style="{StaticResource PadajuciSpisak}" ItemsSource="{Binding SviJinglovi}" DisplayMemberPath="Naziv" SelectedItem="{Binding Spica}" MinHeight="33" />
+                                    <TextBlock Text="Nije izabrano" Foreground="{StaticResource Upozorenje}" FontSize="13" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False"
+                                               Visibility="{Binding Spica, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
+                                </Grid>
+                                <TextBlock Grid.Row="1" Text="Špica za kraj" Foreground="{DynamicResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                <ComboBox x:Name="IzborSpiceZaKraj" Grid.Row="1" Grid.Column="1" Margin="0,3" Style="{StaticResource PadajuciSpisak}" ItemsSource="{Binding ZavrsneSpice}" DisplayMemberPath="Naziv" SelectedItem="{Binding SpicaKraj}" MinHeight="33" />
                         </Grid>
-                        <TextBlock Text="Bira se jednom i program ih pamti." Foreground="{DynamicResource Mutan}" FontSize="12" Margin="0,6,0,0" />
-
-                        <TextBlock Text="ODSTUPANJE" Style="{StaticResource NaslovSekcije}" Margin="0,18,0,8" />
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Hit dana sme da krene ±" Foreground="{DynamicResource Tekst}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBox Style="{StaticResource PoljeZaUnos}" Text="{Binding TolerancijaTekst}" Width="44" TextAlignment="Center" FontSize="13" Padding="4,5" />
-                            <TextBlock Text="sekundi od punog sata." Foreground="{DynamicResource Tekst}" VerticalAlignment="Center" Margin="6,0,0,0" />
-                        </StackPanel>
-
-                        <TextBlock Text="FOLDERI" Style="{StaticResource NaslovSekcije}" Margin="0,18,0,8" />
+                        <TextBlock Text="FOLDERI" Style="{StaticResource NaslovSekcije}" Margin="0,16,0,8" />
                         <DockPanel Margin="0,0,0,6">
                             <Button DockPanel.Dock="Right" Content="Promeni" Style="{StaticResource Dugme}" Click="NaFolderSema" Padding="10,4" FontSize="12" />
                             <TextBlock Text="{Binding FolderSema, StringFormat='Šema dana: {0}'}" Foreground="{DynamicResource Mutan}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -618,8 +705,16 @@
                             <Button DockPanel.Dock="Right" Content="Otvori" Style="{StaticResource Dugme}" Click="NaOznakeJinglova" Padding="10,4" FontSize="12" />
                             <TextBlock Text="{Binding OpisJinglova, StringFormat='Oznake jinglova: {0}'}" Foreground="{DynamicResource Mutan}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
+
+                        <TextBlock Text="ODSTUPANJE" Style="{StaticResource NaslovSekcije}" Margin="0,16,0,6" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Hit dana sme da krene ±" Foreground="{DynamicResource Tekst}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBox Style="{StaticResource PoljeZaUnos}" Text="{Binding TolerancijaTekst}" Width="44" TextAlignment="Center" FontSize="13" Padding="4,5" />
+                            <TextBlock Text="sekundi od punog sata." Foreground="{DynamicResource Tekst}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
         </Grid>
@@ -680,7 +775,7 @@
             </DockPanel>
         </Grid>
 
-        <Grid Grid.Row="1" Visibility="{Binding NaDanu, Converter={StaticResource BoolUVidljivost}}">
+        <Grid Grid.Row="1" Margin="0,0,8,0" Visibility="{Binding NaDanu, Converter={StaticResource BoolUVidljivost}}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
@@ -692,8 +787,9 @@
                       PreviewMouseRightButtonUp="NaDesniKlik" PreviewKeyDown="NaTasterDana">
                 <ListView.View>
                     <GridView AllowsColumnReorder="False" ColumnHeaderContainerStyle="{StaticResource ZaglavljeKolone}">
+                        <GridViewColumn x:Name="KolonaRedniBroj" Header="#" Width="38" CellTemplate="{StaticResource CelijaRedniBroj}" />
                         <GridViewColumn Header="Početak" Width="72" DisplayMemberBinding="{Binding Pocetak}" />
-                        <GridViewColumn Header="Vrsta" Width="96" DisplayMemberBinding="{Binding VrstaNaziv}" />
+                        <GridViewColumn Header="Vrsta" Width="104" CellTemplate="{StaticResource CelijaVrstaDana}" />
                         <GridViewColumn x:Name="KolonaIzvodjac" Header="Izvođač" Width="200" DisplayMemberBinding="{Binding Izvodjac}" />
                         <GridViewColumn x:Name="KolonaNaslov" Header="Naslov" Width="220" DisplayMemberBinding="{Binding Naslov}" />
                         <GridViewColumn Header="Trajanje" Width="66" DisplayMemberBinding="{Binding Trajanje}" />
