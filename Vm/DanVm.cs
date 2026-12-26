@@ -64,6 +64,7 @@ public sealed partial class EmisijaRed(string naziv, string izvor) : ObservableO
     /// <summary>A folder is a block of songs that takes jingles and the hit. A single file is not touched.</summary>
     public bool JeFolder { get; } = Directory.Exists(izvor);
     public bool VezanaZaDatum { get; init; }
+    public bool Rucna { get; init; }
     public List<string>? IzabraniFajlovi { get; init; }
     public bool JeBlok => JeFolder && !Cela;
 
@@ -327,6 +328,9 @@ public sealed partial class DanStrana : Strana
     public Brush BojaStanja => Aktivan ? BojaTraje : Ceka ? BojaCeka : BojaMirna;
     public string NatpisStanja => Aktivan ? Rec.T("Dan svira") : Ceka ? Rec.T("Čeka") : Rec.T("Dan nije pokrenut");
     public bool DanTraje => Aktivan || Ceka;
+    // NaTekucu confirms the first item from the actual programme queue.
+    public bool DanPoceo => DanTraje && _tekuca >= 0;
+    public DateTime? NajavaPocetka => DanTraje && !DanPoceo ? _dan?.Stavke.FirstOrDefault()?.Pocetak : null;
 
     /// <summary>The date of the running programme; after midnight it is still the previous evening.</summary>
     public DateTime? DatumPrograma => DanTraje ? _dan?.Pocetak.Date : null;
@@ -525,6 +529,8 @@ public sealed partial class DanStrana : Strana
     private void Izmenjeno()
     {
         if (_tiho || !MozeIzmena) return;
+        // Closing or switching dates need not wait for the delayed build to finish.
+        if (IzabranDan is { } dan && dan.Datum == _listZa) ZapamtiList(dan.Datum);
         _odlozenoSlaganje.Stop();
         _odlozenoSlaganje.Start();
     }
@@ -605,33 +611,66 @@ public sealed partial class DanStrana : Strana
         if (_dan == null && MozeIzmena) Izmenjeno();
     }
 
+    private DateTime? _listZa;
+
+    private void ZapamtiList(DateTime datum)
+    {
+        foreach (var stari in _podesavanja.ListPoDanu.Keys.Where(k => string.CompareOrdinal(k, KljucDana(Sada().Date.AddDays(-1))) < 0).ToList())
+            _podesavanja.ListPoDanu.Remove(stari);
+        _podesavanja.ListPoDanu[KljucDana(datum)] = new ZapamcenList(IzabranHit?.Putanja,
+            Plejliste.Where(p => !p.Ukljucena).Select(p => p.Folder).ToList(),
+            [], Emisije.Where(e => e.Rucna)
+                .Select(e => new TerminKalendaraZaDan(e.Naziv, e.Izvor, e.Vreme, e.Kraj, e.Cela, Jingl: e.RucniJingl)).ToList());
+    }
+
     private void OsveziSemu()
+    {
+        bool pre = _tiho;
+        _tiho = true;
+        try { UcitajSemu(); }
+        finally { _tiho = pre; }
+    }
+
+    private void UcitajSemu()
     {
         var bioHit = IzabranHit?.Putanja;
         Hitovi.Clear();
         var bile = Plejliste.ToDictionary(p => p.Folder, p => p.Ukljucena, StringComparer.OrdinalIgnoreCase);
+
+        // On coming to a day that was prepared before, what was chosen then wins over what is on screen now.
+        if (IzabranDan is { } izabran && izabran.Datum != _listZa)
+        {
+            _listZa = izabran.Datum;
+            bioHit = null;
+            bile.Clear();
+            if (_podesavanja.ListPoDanu.GetValueOrDefault(KljucDana(izabran.Datum)) is { } list)
+            {
+                bioHit = list.Hit;
+                bile = list.Iskljucene.ToDictionary(p => p, _ => false, StringComparer.OrdinalIgnoreCase);
+                foreach (var termin in list.Rucno ?? []) DodajRedTermina(termin, rucna: true);
+                // Earlier settings stored external paths only.
+                foreach (var izvor in list.Dodato.Where(p => (File.Exists(p) || Directory.Exists(p)) && Emisije.All(e => e.Izvor != p)))
+                    DodajEmisiju(izvor);
+            }
+        }
         Plejliste.Clear();
         if (!Directory.Exists(FolderSema))
         {
+            VratiHit(bioHit);
             Stanje = Rec.T("Folder „{0}“ nije dostupan.", FolderSema);
             return;
         }
 
-        // A file whose name starts with a time is a show at that time, and so is one that got a time before;
-        // the rest may be the hit.
+        // A previous day's remembered time is a suggested value, not a recurring booking.
         foreach (var f in IzvorDana.Fajlovi(FolderSema).Where(f => Emisije.All(e => e.Izvor != f)))
         {
             var ime = Path.GetFileNameWithoutExtension(f);
-            if (IzvorDana.VremeIzImena(ime) != null || _podesavanja.Emisije.ContainsKey(ime)) DodajEmisiju(f);
+            if (IzvorDana.VremeIzImena(ime) != null && !string.Equals(f, bioHit, StringComparison.OrdinalIgnoreCase))
+                DodajEmisiju(f, rucna: false);
             else Hitovi.Add(new IzborFajla(f, ime));
         }
 
-        // Exactly one file at the top of the folder is the hit of the day; with more, the people say which.
-        bool bioTiho = _tiho;
-        _tiho = true;
-        IzabranHit = Hitovi.FirstOrDefault(h => h.Putanja == bioHit) ?? (Hitovi.Count == 1 ? Hitovi[0] : null);
-        _tiho = bioTiho;
-        HitNadjenSam = IzabranHit != null && bioHit == null && Hitovi.Count == 1;
+        VratiHit(bioHit);
 
         var datum = IzabranDan?.Datum.Date;
         foreach (var folder in Directory.EnumerateDirectories(FolderSema).OrderBy(f => f, StringComparer.CurrentCultureIgnoreCase))
@@ -639,19 +678,34 @@ public sealed partial class DanStrana : Strana
             var ime = Path.GetFileName(folder);
             if (IzvorDana.DatumFoldera(ime) is { } saDatumom)
             {
-                if (saDatumom.Datum == datum && Emisije.All(e => e.Izvor != folder)) DodajEmisiju(folder);
+                if (saDatumom.Datum == datum && Emisije.All(e => e.Izvor != folder)) DodajEmisiju(folder, rucna: false);
                 continue;
             }
             if (Emisije.Any(e => e.Izvor == folder)) continue;
             if (IzvorDana.VremeIzImena(ime) != null)
             {
-                DodajEmisiju(folder);
+                DodajEmisiju(folder, rucna: false);
                 continue;
             }
             Plejliste.Add(new PlejlistaRed(folder, Izmenjeno, DobiloVreme) { Ukljucena = bile.GetValueOrDefault(folder, true) });
         }
         OsveziOstaleFajlove();
         _ = OsveziTrajanja();
+    }
+
+    private void VratiHit(string? bioHit)
+    {
+        var izbor = Hitovi.FirstOrDefault(h => string.Equals(h.Putanja, bioHit, StringComparison.OrdinalIgnoreCase));
+        if (bioHit != null && izbor == null)
+        {
+            var naziv = Path.GetFileNameWithoutExtension(bioHit);
+            if (!File.Exists(bioHit)) naziv = $"{Rec.T("Fajl nije dostupan")} — {naziv}";
+            izbor = new IzborFajla(bioHit, naziv);
+            Hitovi.Add(izbor);
+        }
+        // Never promote yesterday's manually scheduled interview to today's hit.
+        HitNadjenSam = izbor == null && Hitovi.Count == 1 && !_podesavanja.Emisije.ContainsKey(Hitovi[0].Naziv);
+        IzabranHit = izbor ?? (HitNadjenSam ? Hitovi[0] : null);
     }
 
     /// <summary>Files at the top besides the hit, each with a box for its time.</summary>
@@ -809,8 +863,9 @@ public sealed partial class DanStrana : Strana
         if (value == null) return;
         bool bioTiho = _tiho;
         _tiho = true;
-        foreach (var e in Emisije.Where(e => e.VezanaZaDatum || IzvorDana.DatumFoldera(Path.GetFileName(e.Izvor)) is { } d && d.Datum != value.Datum).ToList())
-            Emisije.Remove(e);
+        _odlozenoSlaganje.Stop();
+        Emisije.Clear();
+        _listZa = null;
         OsveziSemu();
         foreach (var termin in _podesavanja.KalendarPoDanu.GetValueOrDefault(KljucDana(value.Datum)) ?? [])
             DodajRedKalendara(termin);
@@ -832,7 +887,7 @@ public sealed partial class DanStrana : Strana
         Izmenjeno();
     }
 
-    public void DodajEmisiju(string izvor)
+    public void DodajEmisiju(string izvor, bool rucna = true)
     {
         var ime = Path.GetFileName(izvor);
         var naziv = IzvorDana.DatumFoldera(ime)?.Naziv ?? (File.Exists(izvor) ? Path.GetFileNameWithoutExtension(izvor) : ime);
@@ -840,7 +895,7 @@ public sealed partial class DanStrana : Strana
         // "20.00 Koncertacija": the time in the name wins over anything remembered.
         var izImena = IzvorDana.VremeIzImena(naziv);
         if (izImena != null) naziv = izImena.Value.Naziv;
-        var red = new EmisijaRed(naziv, izvor) { Jingl = IzaberiJinglEmisije(naziv, null), VremeIzImena = izImena != null };
+        var red = new EmisijaRed(naziv, izvor) { Jingl = IzaberiJinglEmisije(naziv, null), VremeIzImena = izImena != null, Rucna = rucna };
 
         // A show comes back under the same name, usually at the same time and with the same jingle.
         if (_podesavanja.Emisije.TryGetValue(naziv, out var zapamceno))
@@ -881,6 +936,8 @@ public sealed partial class DanStrana : Strana
             Emisije.Clear();
             _podesavanja.KalendarPoDanu.Remove(KljucDana(dan.Datum));
             _podesavanja.VestiPoDanu.Remove(KljucDana(dan.Datum));
+            _podesavanja.ListPoDanu.Remove(KljucDana(dan.Datum));
+            _listZa = null;
             _podesavanja.Sacuvaj();
             OnPropertyChanged(nameof(OpisVesti));
             IzabranHit = null;
@@ -926,6 +983,7 @@ public sealed partial class DanStrana : Strana
         _podesavanja.Sacuvaj();
         Plejliste.Clear();
         OsveziSemu();
+        Izmenjeno();
     }
 
     public void PostaviFolderJinglovi(string folder)
@@ -1007,6 +1065,11 @@ public sealed partial class DanStrana : Strana
             var plejliste = Plejliste.Where(p => p.Ukljucena).Select(p => p.Folder).ToList();
             var jinglovi = Jinglovi.ToList();
             var hit = IzabranHit?.Putanja;
+            if (hit != null && !File.Exists(hit))
+            {
+                Stanje = $"{Rec.T("Hit dana")} — {Rec.T("Fajl nije dostupan")} — {hit}";
+                return;
+            }
             var (spica, spicaKraj) = (Spica?.Putanja, SpicaKraj?.Putanja);
 
             var ulaz = await Task.Run(() =>
@@ -1054,6 +1117,7 @@ public sealed partial class DanStrana : Strana
             SacuvajKalendar(dan.Datum);
             foreach (var e in emisije.Where(e => !e.VezanaZaDatum && ProcitajVreme(e.Vreme) != null))
                 _podesavanja.Emisije[e.Naziv] = new ZapamcenaEmisija(e.Vreme, e.Jingl?.Putanja, e.Kraj.Length > 0 ? e.Kraj : null, e.Cela);
+            ZapamtiList(dan.Datum);
             _podesavanja.Sacuvaj();
 
             // The same day draws the same jingles, so changing one thing does not reshuffle the whole list.
@@ -1357,14 +1421,17 @@ public sealed partial class DanStrana : Strana
         else _podesavanja.Sacuvaj();
     }
 
-    private void DodajRedKalendara(TerminKalendaraZaDan termin)
+    private void DodajRedKalendara(TerminKalendaraZaDan termin) => DodajRedTermina(termin, rucna: false);
+
+    private void DodajRedTermina(TerminKalendaraZaDan termin, bool rucna)
     {
         var red = new EmisijaRed(termin.Naziv, termin.Izvor)
         {
             Vreme = termin.Vreme,
             Kraj = termin.Kraj,
             Cela = termin.Cela,
-            VezanaZaDatum = true,
+            VezanaZaDatum = !rucna,
+            Rucna = rucna,
             IzabraniFajlovi = termin.Fajlovi,
             RucniJingl = termin.Jingl,
             Jingl = IzaberiJinglEmisije(termin.Naziv, termin.Jingl),
@@ -1835,6 +1902,7 @@ public sealed partial class DanStrana : Strana
     private bool SpremiEmitovanje(SlozenDan dan)
     {
         bool kasnijiDatum = dan.Pocetak.Date > Sada().Date;
+        _plejer.EmitujKadKreneDan = false;
         if (!_plejer.EmitovanjeUToku)
         {
             if (PitajEmitovanje == null || _plejer.SpremanKanal is not { } kanal) return true;
@@ -1901,6 +1969,11 @@ public sealed partial class DanStrana : Strana
         await PustiPoSatu(sada);
     }
 
+    private DateTime? _pocinjeU;
+
+    /// <summary>How long until the first item of a day that has not started yet; null in every other state.</summary>
+    public TimeSpan? DoPocetka => Ceka && _pocinjeU is { } t ? t - Sada() : null;
+
     private async Task PustiPoSatu(DateTime sada)
     {
         if (_dan == null) return;
@@ -1925,6 +1998,7 @@ public sealed partial class DanStrana : Strana
         }
         if (!Ceka)
             DnevnikRada.Upisi(VrstaZapisaRada.Dogadjaj, Rec.T("Čeka se {0:dd.MM. u HH:mm:ss}.", sledeca.Pocetak));
+        _pocinjeU = od == 0 ? sledeca.Pocetak : null;
         Ceka = true;
         Stanje = Rec.T("Čeka se {0:dd.MM. u HH:mm:ss}.", sledeca.Pocetak);
         var ostalo = sledeca.Pocetak - sada;
@@ -1941,7 +2015,11 @@ public sealed partial class DanStrana : Strana
     public async Task NastaviAkoTreba()
     {
         var sada = Sada();
-        if (SlozenDan.UToku(Putanje.Dani, sada) is not { } dan) return;
+        if (SlozenDan.UToku(Putanje.Dani, sada) is not { } dan)
+        {
+            _plejer.EmitujKadKreneDan = false;
+            return;
+        }
         IzabranDan = Datumi.FirstOrDefault(d => d.Datum == dan.Pocetak.Date) ?? IzabranDan;
         Prikazi(dan);
         Tab = TabDana.Dan;

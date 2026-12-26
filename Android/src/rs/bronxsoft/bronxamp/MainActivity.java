@@ -10,6 +10,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -22,6 +24,7 @@ import android.text.InputType;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -53,10 +56,13 @@ public final class MainActivity extends Activity {
     private TextView stanje, naslov, izvodjac, opisKomandi;
     private final TextView[][] redovi = new TextView[3][2];
     private final LinearLayout[] redKutije = new LinearLayout[3];
-    private Crtezi.Prsten prsten;
+    private Crtezi.Ploca ploca;
     private Crtezi.Spektar spektar;
     private Button pusti, pauza, stop;
     private Switch obavestenja;
+    private Switch zvuci;
+    private ToneGenerator ton;
+    private long poslednjiBip;
     private View rub;
     private boolean vidljiv, problem, trep, ceka;
     private long problemOd;
@@ -105,7 +111,7 @@ public final class MainActivity extends Activity {
         stanje.setTypeface(Typeface.DEFAULT_BOLD);
         stanje.setPadding(0, dp(12), 0, dp(12));
         prikaz.addView(stanje, mere(-1, -2, 0));
-        prikaz.addView(prsten = new Crtezi.Prsten(this), mere(dp(180), dp(180), dp(16)));
+        prikaz.addView(ploca = new Crtezi.Ploca(this), mere(-1, dp(260), dp(10)));
         naslov = tekst(21, BELO, "");
         naslov.setTypeface(Typeface.DEFAULT_BOLD);
         naslov.setMaxLines(2);
@@ -147,6 +153,12 @@ public final class MainActivity extends Activity {
         obavestenja.setChecked(Stanje.podesavanja(this).getBoolean("upozori", true));
         obavestenja.setOnCheckedChangeListener((v, ukljuceno) -> postaviObavestenja(ukljuceno));
         prikaz.addView(obavestenja, mere(-1, -2, 0));
+        zvuci = new Switch(this);
+        zvuci.setText(R.string.bip);
+        zvuci.setTextColor(BELO);
+        zvuci.setChecked(Stanje.podesavanja(this).getBoolean("bip", false));
+        zvuci.setOnCheckedChangeListener((v, da) -> Stanje.podesavanja(this).edit().putBoolean("bip", da).apply());
+        prikaz.addView(zvuci, mere(-1, -2, 0));
         TextView odjava = tekst(14, Crtezi.SIVA, getString(R.string.odjavi));
         odjava.setPadding(0, dp(12), 0, dp(12));
         odjava.setOnClickListener(v -> {
@@ -160,6 +172,11 @@ public final class MainActivity extends Activity {
 
         sve.addView(unos, mere(-1, -2, 0));
         sve.addView(prikaz, mere(-1, -2, 0));
+        TextView verzija = tekst(12, Crtezi.SIVA, getString(R.string.verzija, verzija()));
+        verzija.setPadding(0, dp(16), 0, dp(8));
+        verzija.setOnClickListener(v -> new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert).setTitle(R.string.sta_je_novo)
+                .setMessage(R.string.novosti).setPositiveButton(android.R.string.ok, null).show());
+        sve.addView(verzija, mere(-1, -2, 0));
         okvir = new ScrollView(this);
         okvir.setFitsSystemWindows(true);
         okvir.addView(sve);
@@ -169,13 +186,31 @@ public final class MainActivity extends Activity {
         // Without this the frame's lower edge hides behind the phone's navigation bar.
         koren.setOnApplyWindowInsetsListener((v, rubovi) -> {
             FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) rub.getLayoutParams();
-            p.setMargins(rubovi.getSystemWindowInsetLeft(), 0, rubovi.getSystemWindowInsetRight(), rubovi.getSystemWindowInsetBottom());
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets i = rubovi.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                p.setMargins(i.left, i.top, i.right, i.bottom);
+            } else {
+                stariRubovi(p, rubovi);
+            }
             rub.setLayoutParams(p);
             return v.onApplyWindowInsets(rubovi);
         });
         setContentView(koren);
         pokaziUnos(!Stanje.prijavljen(this));
         if (obavestenja.isChecked() && Stanje.prijavljen(this)) postaviObavestenja(true);
+    }
+
+    @SuppressWarnings("deprecation") // Android 8–10 have no getInsets(type).
+    private static void stariRubovi(FrameLayout.LayoutParams p, WindowInsets i) {
+        p.setMargins(i.getSystemWindowInsetLeft(), 0, i.getSystemWindowInsetRight(), i.getSystemWindowInsetBottom());
+    }
+
+    private String verzija() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException e) {
+            return "?";
+        }
     }
 
     @Override
@@ -192,6 +227,10 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        if (ton != null) {
+            ton.release();
+            ton = null;
+        }
         vidljiv = false;
         Uzivo.naPromenu = null;
         Uzivo.naIshod = null;
@@ -265,28 +304,44 @@ public final class MainActivity extends Activity {
             return;
         }
         JSONObject player = s == null ? null : s.optJSONObject("player");
-        boolean svez = Uzivo.svez(), etar = svez && s.optBoolean("etar"), puklo = svez && "lost".equals(s.optString("stream"));
+        boolean svez = s != null && Uzivo.svez(), etar = svez && s.optBoolean("etar"), puklo = svez && "lost".equals(s.optString("stream"));
         // The first moments of a new connection are not a problem yet.
         long sada = SystemClock.elapsedRealtime();
-        boolean lose = !svez || puklo;
+        long rok = Uzivo.doPocetka(s);
+        boolean zakazan = rok != Dogadjaji.NEMA_TERMINA;
+        boolean kasni = zakazan && rok <= -5_000;
+        boolean zavrsen = !zakazan && Uzivo.zavrsen();
+        boolean lose = zakazan ? kasni || (!svez && rok <= 35_000) : !zavrsen && (!svez || puklo);
         if (!lose) problemOd = 0;
         else if (problemOd == 0) problemOd = sada;
-        problem = lose && (puklo || sada - problemOd > 3000);
+        problem = lose && (zakazan || puklo || sada - problemOd > 3000);
         boolean cekam = lose && !problem;
 
         // A day that waits for its start: nothing plays yet, and the program says in how long it will.
-        String zadato = svez ? Stanje.tekst(s, "zadato") : "";
-        long doPocetka = svez && !problem && s.optBoolean("dan") && "stopped".equals(Stanje.tekst(player, "status"))
-                ? Dogadjaji.doZadatog(zadato) : -1;
-        if (doPocetka >= 0) doPocetka = Math.max(0, doPocetka - Uzivo.starost());
+        String zadato = svez || zakazan ? Stanje.tekst(s, "zadato") : "";
+        long doPocetka = zakazan ? Math.max(0, rok) : -1;
+        if (!zakazan && svez && !problem && !s.has("sentAtMs") && s.optBoolean("dan") && "stopped".equals(Stanje.tekst(player, "status"))) {
+            doPocetka = Dogadjaji.doZadatog(zadato);
+            if (doPocetka >= 0) doPocetka = Math.max(0, doPocetka - Uzivo.starost());
+        }
         long sekundi = (doPocetka + 999) / 1000;
         boolean odbrojava = doPocetka >= 0, uskoro = odbrojava && sekundi <= 60;
 
-        int lice = problem ? Crtezi.CRVENA : odbrojava ? Crtezi.ZUTA : etar ? Crtezi.ZELENA : Crtezi.SIVA;
-        stanje.setText(problem ? R.string.problem : cekam ? R.string.povezujem : odbrojava ? R.string.ceka_pocetak
+        int lice = problem || uskoro && sekundi <= 3 ? Crtezi.CRVENA : uskoro && sekundi <= 5 ? 0xffff7d28
+                : odbrojava ? Crtezi.ZUTA : etar ? Crtezi.ZELENA : Crtezi.SIVA;
+        if (!problem && uskoro && sekundi > 0 && sekundi <= 5 && zvuci.isChecked()) {
+            if (sekundi != poslednjiBip) {
+                poslednjiBip = sekundi;
+                try {
+                    if (ton == null) ton = new ToneGenerator(AudioManager.STREAM_NOTIFICATION, 65);
+                    ton.startTone(ToneGenerator.TONE_PROP_BEEP, 100);
+                } catch (RuntimeException ignored) { /* A busy audio device must not stop the countdown. */ }
+            }
+        } else poslednjiBip = 0;
+        stanje.setText(problem ? R.string.problem : zavrsen ? R.string.ne_emituje : cekam ? R.string.povezujem : odbrojava ? R.string.ceka_pocetak
                 : etar ? R.string.u_etru : R.string.nije_u_etru);
         stanje.setTextColor(uskoro && trep || etar && !odbrojava && !problem ? TAMNO : BELO);
-        stanje.setBackground(oblik(problem ? trep ? Crtezi.CRVENA : 0xff5c1a1a : odbrojava ? uskoro && trep ? Crtezi.ZUTA : 0xff5c4310
+        stanje.setBackground(oblik(problem ? trep ? Crtezi.CRVENA : 0xff5c1a1a : odbrojava ? uskoro && trep ? lice : 0xff5c4310
                 : etar ? Crtezi.ZELENA : 0xff333846, 30, 0));
         pozadina(problem ? 0xff461317 : odbrojava ? 0xff33270f : etar ? 0xff0f3326 : 0xff171b26);
         GradientDrawable ivica = null;
@@ -302,17 +357,17 @@ public final class MainActivity extends Activity {
 
         if (svez) poslednjaVeza = new SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(new Date());
         long trajanje = player == null ? 0 : player.optLong("durationMs"), mesto = player == null ? 0 : player.optLong("positionMs");
-        if (svez && "playing".equals(player.optString("status"))) mesto = Math.min(trajanje, mesto + Uzivo.starost());
+        if (svez && player != null && "playing".equals(player.optString("status"))) mesto = Math.min(trajanje, mesto + Uzivo.starost());
         if (problem) {
-            prsten.postavi(1, Crtezi.CRVENA, sat((sada - problemOd) / 1000), getString(R.string.traje_problem));
-            naslov.setText(puklo ? R.string.pukla_kratko : Uzivo.spojen ? R.string.ne_javlja : R.string.nema_servera);
+            ploca.postavi(1, Crtezi.CRVENA, sat((sada - problemOd) / 1000), getString(R.string.traje_problem), false, false);
+            naslov.setText(kasni ? R.string.nije_krenuo : puklo ? R.string.pukla_kratko : Uzivo.spojen ? R.string.ne_javlja : R.string.nema_servera);
             izvodjac.setText(puklo ? R.string.vraca_se : Uzivo.spojen ? R.string.proveri_studio : R.string.proveri_internet);
             red(0, puklo ? R.string.svira_u_studiju : R.string.poslednja_pesma, Stanje.tekst(player, "title"));
             red(1, R.string.poslednja_veza, poslednjaVeza);
             red(2, 0, "");
         } else if (odbrojava) {
-            prsten.postavi(uskoro ? sekundi / 60f : 1, lice, sekundi <= 10 && sekundi > 0 ? String.valueOf(sekundi) : sat(sekundi),
-                    getString(R.string.do_pocetka));
+            ploca.postavi(uskoro ? sekundi / 60f : 1, lice, sekundi <= 10 && sekundi > 0 ? String.valueOf(sekundi) : sat(sekundi),
+                    getString(R.string.do_pocetka), false, false);
             naslov.setText(Dogadjaji.bezVremena(zadato));
             izvodjac.setText(Stanje.tekst(s, "sledeceU"));
             JSONObject prva = s.optJSONObject("next");
@@ -320,10 +375,11 @@ public final class MainActivity extends Activity {
             red(1, R.string.sledi, Stanje.tekst(prva, "title"));
             red(2, R.string.zadato, "");
         } else {
-            prsten.postavi(trajanje > 0 && svez ? (float) mesto / trajanje : 0, lice,
-                    svez && trajanje > 0 ? sat((trajanje - mesto) / 1000) : "--:--", getString(R.string.do_kraja));
-            naslov.setText(svez ? Stanje.tekst(player, "title") : "");
-            izvodjac.setText(svez ? Stanje.tekst(player, "artist") : "");
+            ploca.postavi(trajanje > 0 && svez ? (float) mesto / trajanje : 0, lice,
+                    zavrsen ? "z z z" : svez && trajanje > 0 ? sat((trajanje - mesto) / 1000) : "--:--",
+                    zavrsen ? "" : getString(R.string.do_kraja), spektar.radi && player != null && "playing".equals(player.optString("status")), zavrsen);
+            naslov.setText(svez ? Stanje.tekst(player, "title") : zavrsen ? getString(R.string.radio_odmara) : "");
+            izvodjac.setText(svez ? Stanje.tekst(player, "artist") : zavrsen ? getString(R.string.stize_s_programom) : "");
             red(0, R.string.segment, svez ? Stanje.tekst(s, "segment") : "");
             JSONObject sledeca = svez ? s.optJSONObject("next") : null;
             red(1, R.string.sledi, Stanje.tekst(sledeca, "title"));

@@ -9,6 +9,9 @@ public sealed record TerminKalendaraZaDan(string Naziv, string Izvor, string Vre
     string? Jingl = null);
 
 public sealed record ZapamcenaEmisija(string Vreme, string? Jingl, string? Kraj = null, bool Cela = false);
+
+public sealed record ZapamcenList(string? Hit, List<string> Iskljucene, List<string> Dodato,
+    List<TerminKalendaraZaDan>? Rucno = null);
 public sealed record OporavakEmitovanja(DateTime Datum, string ProfilId, string Host, int Port, string Mount, string Korisnik,
     ProtokolEmitovanja Protokol = ProtokolEmitovanja.Icecast, int? StreamId = null);
 
@@ -104,6 +107,12 @@ public sealed class Podesavanja
     public Dictionary<string, List<TerminKalendaraZaDan>> KalendarPoDanu { get; set; } = [];
     public Dictionary<string, string> JinglPoEmisiji { get; set; } = [];
     public Dictionary<string, ZapamcenaEmisija> Emisije { get; set; } = [];
+
+    /// <summary>What was chosen on the sheet of each day, so it is still there after a restart or an update.</summary>
+    public Dictionary<string, ZapamcenList> ListPoDanu { get; set; } = [];
+
+    /// <summary>A day that waits for a later date should go on air when it starts.</summary>
+    public bool EmitujKadKreneDan { get; set; }
 
     public static IReadOnlyList<string> PodrazumevaneKolone { get; } = ["Izvodjac", "Naslov", "Trajanje"];
 

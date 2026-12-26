@@ -295,7 +295,12 @@
                                 <PasswordBox x:Name="TelefonKljucPolje" Padding="8,4" Background="{DynamicResource Panel}" Foreground="{DynamicResource Tekst}" AutomationProperties.Name="{p:Prevod Token računara}" />
                                 <TextBlock Text="{p:Prevod Naziv ovog računara}" Margin="0,8,0,4" />
                                 <TextBox x:Name="TelefonRacunar" Style="{StaticResource PoljeZaUnos}" Padding="8,5" AutomationProperties.Name="{p:Prevod Naziv ovog računara}" />
-                                <Button x:Name="DugmeTelefoni" Content="{p:Prevod Telefoni…}" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,8,0,0" Click="NaTelefoni" />
+                                <WrapPanel Margin="0,10,0,0">
+                                    <Button x:Name="DugmeTelefoni" Content="{p:Prevod Telefoni…}" Style="{StaticResource Dugme}" Click="NaTelefoni" />
+                                    <Button x:Name="DugmeProbaNadzora" Margin="8,0" Style="{StaticResource Dugme}" Click="NaProbuNadzora" />
+                                    <CheckBox x:Name="GreskaProbe" VerticalAlignment="Center" Content="{p:Prevod Simuliraj neuspešan početak}" />
+                                </WrapPanel>
+                                <TextBlock x:Name="StatusProbe" TextWrapping="Wrap" Margin="0,6,0,0" FontWeight="SemiBold" />
                             </StackPanel>
                             <TextBlock x:Name="TelefonOpis" TextWrapping="Wrap" Foreground="{DynamicResource Mutan}" Margin="0,6,0,0" />
                         </StackPanel>

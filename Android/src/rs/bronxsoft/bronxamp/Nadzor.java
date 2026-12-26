@@ -23,13 +23,14 @@ import java.util.Locale;
 
 /** Keeps the connection open also with the screen off, and notifies. */
 public final class Nadzor extends Service {
-    private static final long RAZMAK_MS = 5_000;
+    private static final long RAZMAK_MS = 1_000;
     private static final int STALNO = 1;
 
     private final Dogadjaji dogadjaji = new Dogadjaji();
     private final Handler posao = new Handler(Looper.getMainLooper());
     private PowerManager.WakeLock budnost;
     private String poslednjiPut = "", poslednjaPesma = "", stalno = "";
+    private long poslednjiTermin;
 
     private final Runnable provera = new Runnable() {
         @Override
@@ -64,7 +65,7 @@ public final class Nadzor extends Service {
     public int onStartCommand(Intent namera, int zastavice, int broj) {
         if (Stanje.prijavljen(this)) Uzivo.ukljuci(this, "nadzor");
         posao.removeCallbacks(provera);
-        posao.postDelayed(provera, RAZMAK_MS);
+        posao.post(provera);
         return START_STICKY;
     }
 
@@ -81,27 +82,46 @@ public final class Nadzor extends Service {
         List<Dogadjaji.Vrsta> nove;
         String naslov, opis = "";
         JSONObject s = Uzivo.stanje;
-        if (Uzivo.svez() && s != null) {
+        long rok = Uzivo.doPocetka(s);
+        if (s != Uzivo.stanje) return;
+        if (rok != Dogadjaji.NEMA_TERMINA) {
+            Stanje.noviJezik(this, s);
+            boolean svez = Uzivo.svez();
+            nove = dogadjaji.ceka(s.optLong("startAt"), rok, svez);
+            naslov = t(rok <= -5_000 ? R.string.nije_krenuo : !svez && rok <= 35_000 ?
+                    (Uzivo.spojen ? R.string.ne_javlja : R.string.nema_servera) : R.string.ceka_pocetak);
+            opis = Stanje.tekst(s, "sledeceU");
+        } else if (Uzivo.svez() && s != null) {
             JSONObject player = s.optJSONObject("player");
             poslednjiPut = new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date());
             poslednjaPesma = Stanje.tekst(player, "title");
             Stanje.noviJezik(this, s);
-            nove = dogadjaji.odgovor(sada, s.optBoolean("dan"), s.optBoolean("etar"));
+            boolean stariCeka = !s.has("sentAtMs") && "stopped".equals(Stanje.tekst(player, "status"))
+                    && Dogadjaji.doZadatog(Stanje.tekst(s, "zadato")) >= 0;
+            nove = dogadjaji.odgovor(sada, s.optBoolean("dan") && !stariCeka, s.optBoolean("etar"));
             naslov = poslednjaPesma.isEmpty() ? t(R.string.pratim) : poslednjaPesma;
             opis = Stanje.tekst(player, "artist");
+        } else if (Uzivo.zavrsen()) {
+            nove = dogadjaji.kraj();
+            naslov = t(R.string.ne_emituje_kratko);
+            opis = t(R.string.stize_s_programom);
         } else {
             nove = dogadjaji.cutanje(sada);
             naslov = t(Uzivo.spojen ? R.string.ne_javlja : R.string.nema_servera);
+        }
+        if (s != null && poslednjiTermin != s.optLong("startAt")) {
+            poslednjiTermin = s.optLong("startAt");
+            m.cancel(4);
         }
         if (!(naslov + opis).equals(stalno)) {
             stalno = naslov + opis;
             m.notify(STALNO, obavestenje("stanje", naslov, opis));
         }
-        for (Dogadjaji.Vrsta v : nove) javi(m, v);
+        for (Dogadjaji.Vrsta v : nove) javi(m, v, s != null && s.optBoolean("test"));
     }
 
     // A problem and its end share a number, so the good news replaces the bad.
-    private void javi(NotificationManager m, Dogadjaji.Vrsta v) {
+    private void javi(NotificationManager m, Dogadjaji.Vrsta v, boolean proba) {
         int broj;
         String naslov, opis = "";
         switch (v) {
@@ -113,8 +133,11 @@ public final class Nadzor extends Service {
             case JAVLJA_SE: broj = 2; naslov = t(R.string.javlja_se); break;
             case PUKLA: broj = 3; naslov = t(R.string.pukla); break;
             case VRATILA: broj = 3; naslov = t(R.string.vratila); break;
+            case MINUT: broj = 4; naslov = t(R.string.minut); opis = t(R.string.priprema); break;
+            case NIJE_KRENUO: broj = 4; naslov = t(R.string.nije_krenuo); opis = t(R.string.proveri_studio); break;
             default: broj = 4; naslov = t(R.string.krenuo); break;
         }
+        if (proba) naslov = t(R.string.proba_nadzora) + " · " + naslov;
         m.notify(broj, obavestenje("upozorenja2", naslov, opis));
     }
 

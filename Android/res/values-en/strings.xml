@@ -26,6 +26,10 @@
     <string name="problem">●  PROBLEM</string>
     <string name="u_etru">●  ON AIR</string>
     <string name="nije_u_etru">●  NOT ON AIR</string>
+    <string name="ne_emituje">●  OFF AIR</string>
+    <string name="ne_emituje_kratko">Off air</string>
+    <string name="radio_odmara">The radio is resting</string>
+    <string name="stize_s_programom">The computer reports when the programme starts.</string>
     <string name="povezujem">Connecting…</string>
     <string name="ceka_pocetak">●  WAITING TO START</string>
     <string name="do_pocetka">to start</string>
@@ -55,4 +59,12 @@
     <string name="promenilo_se">Something changed in the meantime, so the command was not carried out.</string>
     <string name="zakasnela">The command came too late and was not carried out.</string>
     <string name="odbijena">The command was not carried out.</string>
+    <string name="verzija">Version %1$s · What’s new</string>
+    <string name="sta_je_novo">What’s new</string>
+    <string name="minut">Programme starts in one minute</string>
+    <string name="priprema">Get ready to broadcast.</string>
+    <string name="nije_krenuo">Programme start not confirmed</string>
+    <string name="bip">Beeps for the last 5 seconds</string>
+    <string name="proba_nadzora">MONITORING TEST</string>
+    <string name="novosti">1.2.148.158\n+ Test alerts are marked MONITORING TEST. On the computer, open Settings → Phones → Monitoring test · 2 min.\n+ Countdown from scheduling. With notifications enabled, the phone gives a one-minute reminder and confirms playback. It warns if the PC is missing 35 seconds before the start or playback is unconfirmed 5 seconds after it.\n+ Optional beeps in the last five seconds while the app is open.\n+ Improved screen margins on newer phones.\n\n1.2.146.155 (26 December 2026)\n+ The record as on the computer: the needle moves in as the song goes on.\n\n1.2.146.154 (26 December 2026)\n+ The app shows its version and what is new.\n− When the program on the computer starts without broadcasting, the phone says OFF AIR instead of a problem.\n\n1.2.145.153\n− After the broadcast ends it says OFF AIR, with no alarm.\n− The computer reports from a minute before the start until 30 s after the end.\n\n1.2.145.152\n+ What is playing, green on air and red on a problem, notifications.\n+ Countdown to the start of the programme.\n+ Play, Pause and Stop, only if turned on at the computer.</string>
 </resources>

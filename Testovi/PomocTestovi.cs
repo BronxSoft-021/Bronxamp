@@ -41,6 +41,8 @@ public static class PomocTestovi
         try
         {
             Rec.Jezik = "sr";
+            Tvrdi(PomocProzor.Pronadji("proba nadzora").Any(r => r.Odlomak.Contains("Simuliraj neuspešan početak")), "pomoć za probu nadzora");
+            Tvrdi(PomocProzor.Pronadji("odbrojavanje na telefonu").Any() && PomocProzor.Pronadji("hit dana iz drugog foldera").Any() && PomocProzor.Pronadji("ručno dodate emisije").Any(), "pomoć za zakazivanje");
             Tvrdi(PomocProzor.Pronadji("dark metal").Any(r => r.Odlomak.Contains("izaberi folder ručno")), "pomoć za delimično uparivanje");
             Tvrdi(PomocProzor.Pronadji("ručno dodaj pesme").Any(r => r.Odlomak.Contains("Izaberi drugi folder")), "pomoć za dopunu iz foldera");
             Tvrdi(PomocProzor.Pronadji("tema aplikacije").Any(r => r.Odlomak.Contains("dok muzika svira")), "pomoć za teme");
@@ -60,6 +62,8 @@ public static class PomocTestovi
             Rec.Jezik = "en";
             Tvrdi(PomocProzor.Pronadji("dark metal").Any(r => r.Odlomak.Contains("choose the folder manually")), "English help for partial matching");
             Tvrdi(PomocProzor.Pronadji("add songs manually").Any(r => r.Odlomak.Contains("Choose another folder")), "English help for filling a slot from a folder");
+            Tvrdi(PomocProzor.Pronadji("monitoring test").Any(r => r.Odlomak.Contains("Simulate a failed start")), "monitoring test help");
+            Tvrdi(PomocProzor.Pronadji("phone countdown").Any() && PomocProzor.Pronadji("hit of the day from another folder").Any() && PomocProzor.Pronadji("manually added shows").Any(), "English scheduling help");
             Tvrdi(PomocProzor.Pronadji("app theme").Any(r => r.Odlomak.Contains("while music keeps playing")), "English help for app themes");
             Tvrdi(PomocProzor.Pronadji("broadcast mixer").Any(r => r.Odlomak.Contains("stereo VU")), "English help for mixer");
             Tvrdi(PomocProzor.Pronadji("microphone talkover").Any(r => r.Odlomak.Contains("lowers the music")), "English help for Talkover");

@@ -26,6 +26,10 @@
     <string name="problem">●  PROBLEM</string>
     <string name="u_etru">●  U ETRU</string>
     <string name="nije_u_etru">●  NIJE U ETRU</string>
+    <string name="ne_emituje">●  NE EMITUJE</string>
+    <string name="ne_emituje_kratko">Ne emituje</string>
+    <string name="radio_odmara">Radio se odmara</string>
+    <string name="stize_s_programom">Računar se javlja kad program krene.</string>
     <string name="povezujem">Povezujem…</string>
     <string name="ceka_pocetak">●  ČEKA POČETAK</string>
     <string name="do_pocetka">do početka</string>
@@ -55,4 +59,12 @@
     <string name="promenilo_se">Stanje se u međuvremenu promenilo, pa komanda nije izvršena.</string>
     <string name="zakasnela">Komanda je zakasnila i nije izvršena.</string>
     <string name="odbijena">Komanda nije izvršena.</string>
+    <string name="verzija">Verzija %1$s · Šta je novo</string>
+    <string name="sta_je_novo">Šta je novo</string>
+    <string name="minut">Program počinje za minut</string>
+    <string name="priprema">Pripremi se za emitovanje.</string>
+    <string name="nije_krenuo">Početak programa nije potvrđen</string>
+    <string name="bip">Zvučni signali poslednjih 5 sekundi</string>
+    <string name="proba_nadzora">PROBA NADZORA</string>
+    <string name="novosti">1.2.148.158\n+ Probna obaveštenja imaju oznaku PROBA NADZORA. Na računaru otvori Podešavanja → Telefoni → Proba nadzora · 2 min.\n+ Odbrojavanje od zakazivanja. Uz uključena obaveštenja telefon podseća minut ranije i potvrđuje početak reprodukcije. Upozorava ako računara nema 35 sekundi pre početka ili nema potvrde 5 sekundi posle termina.\n+ Opcioni zvučni signali poslednjih pet sekundi dok je aplikacija otvorena.\n+ Prilagođene ivice ekrana na novijim telefonima.\n\n1.2.146.155 (26. 12. 2026.)\n+ Ploča kao na računaru: igla ide ka sredini kako pesma odmiče.\n\n1.2.146.154 (26. 12. 2026.)\n+ Vidi se verzija aplikacije i šta je novo.\n− Kad se program na računaru pokrene a ne emituje, telefon piše NE EMITUJE umesto problema.\n\n1.2.145.153\n− Posle kraja emitovanja piše NE EMITUJE, bez uzbune.\n− Računar se javlja od minut pre početka do 30 s posle kraja.\n\n1.2.145.152\n+ Šta svira, zeleno u etru i crveno kod problema, obaveštenja.\n+ Odbrojavanje do početka programa.\n+ Play, Pauza i Stop, samo ako su uključeni na računaru.</string>
 </resources>

@@ -923,7 +923,16 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     public string? SpremanKanal => _podesavanja.AktivniProfil is { } p && p.GreskaVeze() == null ? Rec.T(p.Naziv) : null;
 
     /// <summary>The day starts on a later date and should go on air when it does.</summary>
-    public bool EmitujKadKreneDan { get; set; }
+    public bool EmitujKadKreneDan
+    {
+        get => _podesavanja.EmitujKadKreneDan;
+        set
+        {
+            if (_podesavanja.EmitujKadKreneDan == value) return;
+            _podesavanja.EmitujKadKreneDan = value;
+            _podesavanja.Sacuvaj();
+        }
+    }
 
     internal void EmitujAkoJeDogovoreno()
     {

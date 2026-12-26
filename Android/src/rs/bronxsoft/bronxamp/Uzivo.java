@@ -67,6 +67,17 @@ final class Uzivo {
         return spojen && hostNaVezi && s >= 0 && s <= 20_000;
     }
 
+    /** The computer said goodbye: the programme is over or has not started, and its silence is no fault. */
+    static boolean zavrsen() {
+        JSONObject s = stanje;
+        return spojen && !hostNaVezi && s != null && s.optBoolean("kraj");
+    }
+
+    static synchronized long doPocetka(JSONObject s) {
+        if (s == null || s != stanje) return Dogadjaji.NEMA_TERMINA;
+        return Dogadjaji.doPocetka(s.optLong("startAt"), s.optLong("sentAtMs"), starost());
+    }
+
     private static void javi() {
         GLAVNA.post(() -> {
             if (naPromenu != null) naPromenu.run();
@@ -118,9 +129,11 @@ final class Uzivo {
                 spojen = true;
                 break;
             case "state.snapshot":
-                stiglo = SystemClock.elapsedRealtime();
-                hostNaVezi = p.optBoolean("hostOnline");
-                stanje = p;
+                synchronized (Uzivo.class) {
+                    stiglo = SystemClock.elapsedRealtime();
+                    hostNaVezi = p.optBoolean("hostOnline");
+                    stanje = p;
+                }
                 break;
             case "host.status":
                 hostNaVezi = p.optBoolean("online");

@@ -1030,7 +1030,10 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
     public void Dispose()
     {
         DnevnikRada.NovaGreska -= NaNovuGresku;
-        _telefon?.Dispose();
+        // Closing in the middle of the programme stays an alarm on the phones; after it, it does not.
+        _rokProbe = null;
+        if (TelefonTrebaSada) _telefon?.Dispose();
+        else OdjaviTelefon().Wait(TimeSpan.FromSeconds(2));
         Skener.Dispose();
         Plejer.Dispose();
         Podesavanja.Sacuvaj();

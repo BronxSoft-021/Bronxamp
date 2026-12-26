@@ -21,21 +21,133 @@ public sealed partial class GlavniVm
     private string _telefonPustanje = "", _telefonUpravljanje = "";
     private List<string>? _izvrsene;
 
-    /// <summary>Starts or stops the connection to the phones' server after Settings. False when the settings are not usable.</summary>
+    /// <summary>The computer shows itself to the phones this long before the programme starts.</summary>
+    public const int TelefonPre = 60;
+
+    /// <summary>For the screen test, which has no broadcast and cannot wait half a minute.</summary>
+    public bool? TelefonProba { get; set; }
+    public TimeSpan TelefonRep { get; set; } = TimeSpan.FromSeconds(30);
+
+    private DateTime _telefonRadioDo;
+    private DateTime? _najavaTelefona;
+    private DateTimeOffset? _rokProbe;
+    private bool _simulirajGresku;
+    private bool _cekaVezuProbe;
+    public bool ProbaNadzora => _rokProbe.HasValue;
+    public string OpisProbe { get; private set; } = "";
+    private bool ZauzetNadzor => Dan.DanTraje || Plejer.EmitovanjeUToku || Plejer.PovezanNaServer;
+
+    public void ProbajNadzor(bool greska)
+    {
+        if (ProbaNadzora) { ZavrsiProbuNadzora("Proba je prekinuta."); return; }
+        if (ZauzetNadzor) { OpisProbe = Rec.T("Proba je dostupna dok dan i emitovanje nisu pokrenuti."); return; }
+        if (!Podesavanja.Telefon || !OsveziTelefon()) { OpisProbe = Rec.T("Upiši adresu servera (https) i token računara."); return; }
+        _simulirajGresku = greska;
+        _cekaVezuProbe = true;
+        _rokProbe = DateTimeOffset.UtcNow.AddSeconds(15);
+        _telefonKljucStanja = "";
+        OtkucajTelefona();
+    }
+
+    private void ZavrsiProbuNadzora(string opis)
+    {
+        _rokProbe = null;
+        _telefonKljucStanja = "";
+        OpisProbe = Rec.T(opis);
+        if (!TelefonTrebaSada) _ = OdjaviTelefon();
+    }
+
+    private void KorakProbe()
+    {
+        if (_rokProbe is not { } rok) return;
+        if (ZauzetNadzor) { ZavrsiProbuNadzora("Proba je prekinuta."); return; }
+        var sada = DateTimeOffset.UtcNow;
+        if (_cekaVezuProbe)
+        {
+            if (_telefon?.Povezan != true)
+            {
+                OpisProbe = Rec.T("Povezivanje…");
+                if (sada >= rok) ZavrsiProbuNadzora("Nema veze sa serverom za telefone");
+                return;
+            }
+            _cekaVezuProbe = false;
+            rok = sada.AddMinutes(2);
+            _rokProbe = rok;
+        }
+        var ostalo = rok - sada;
+        if (ostalo.TotalSeconds <= (_simulirajGresku ? -12 : -6))
+        {
+            ZavrsiProbuNadzora(_telefon?.Povezan == true ? "Proba nadzora je završena." : "Nema veze sa serverom za telefone");
+            return;
+        }
+        OpisProbe = _telefon?.Povezan != true ? Rec.T("Nema veze sa serverom za telefone")
+            : ostalo > TimeSpan.Zero ? Rec.T("Proba nadzora") + " · " + TimeSpan.FromSeconds(Math.Ceiling(ostalo.TotalSeconds)).ToString(@"mm\:ss")
+            : Rec.T(_simulirajGresku ? "Simulacija kašnjenja" : "Simulacija početka programa");
+    }
+
+    /// <summary>
+    /// Whether this is the computer the phones should watch now. A day that waits for its first item counts only
+    /// shortly before it, although the broadcast may be switched on already; a pause in the middle of a day counts.
+    /// </summary>
+    public static bool TelefonTreba(TimeSpan? doPocetka, bool dan, bool emitovanje) =>
+        doPocetka is { } ostalo ? ostalo <= TimeSpan.FromSeconds(TelefonPre) : dan || emitovanje;
+
+    private bool TelefonTrebaSada => TelefonProba ?? TelefonTreba(Dan.DoPocetka, Dan.DanTraje, Plejer.EmitovanjeUToku);
+
+    /// <summary>Takes over the settings. False when they are on but not usable.</summary>
     public bool OsveziTelefon()
     {
         var p = Podesavanja;
         var token = Zastita.Desifruj(p.TelefonKljuc);
         var sada = (p.Telefon, p.TelefonServer, token, p.TelefonRacunar);
-        if (sada == _telefonPodesen) return !p.Telefon || _telefon != null;
+        bool ispravno = ServerTelefona.Adresa(p.TelefonServer) != null && token.Length > 0;
+        if (sada == _telefonPodesen) return !p.Telefon || ispravno;
 
         _telefonSat?.Stop();
-        _telefon?.Dispose();
-        _telefon = null;
+        _rokProbe = null;
+        OpisProbe = "";
+        OdjaviTelefon();
         _telefonPodesen = sada;
         if (!p.Telefon) return true;
-        if (ServerTelefona.Adresa(p.TelefonServer) is not { } adresa || token.Length == 0) return false;
-        var veza = new HostVeza(adresa, token, ServerTelefona.Ime(p.TelefonRacunar), () => Dan.DanTraje || Plejer.PovezanNaServer);
+        if (!ispravno) return false;
+        // An idle program shows itself once as well: the server may still hold the state of one that left without a
+        // goodbye, and the phones would take that for a fault until the next programme ends.
+        _telefonRadioDo = DateTime.UtcNow;
+        PoveziTelefon();
+        _telefonSat ??= NoviSatTelefona();
+        _telefonSat.Start();
+        return true;
+    }
+
+    private void OtkucajTelefona()
+    {
+        KorakProbe();
+        // Publish a new or cancelled schedule once, even during the quiet overnight interval.
+        if (_najavaTelefona != Dan.NajavaPocetka)
+        {
+            _najavaTelefona = Dan.NajavaPocetka;
+            _telefonRadioDo = DateTime.UtcNow;
+            if (_telefon == null) PoveziTelefon();
+        }
+        if (TelefonTrebaSada || ProbaNadzora)
+        {
+            _telefonRadioDo = DateTime.UtcNow;
+            if (_telefon == null) PoveziTelefon();
+        }
+        else if (_telefon is { } veza)
+        {
+            // The goodbye needs a connection; without one for this long (another computer is on) it is given up.
+            var proslo = DateTime.UtcNow - _telefonRadioDo;
+            if ((veza.Povezan && proslo >= TelefonRep) || proslo >= TimeSpan.FromMinutes(2)) OdjaviTelefon();
+        }
+        PosaljiTelefonima();
+    }
+
+    private void PoveziTelefon()
+    {
+        var p = Podesavanja;
+        if (ServerTelefona.Adresa(p.TelefonServer) is not { } adresa) return;
+        var veza = new HostVeza(adresa, Zastita.Desifruj(p.TelefonKljuc), ServerTelefona.Ime(p.TelefonRacunar), () => Dan.DanTraje || Plejer.PovezanNaServer);
         veza.Spojen += () => _ui.BeginInvoke(() => _telefonKljucStanja = "");
         veza.Komanda += poruka => _ui.BeginInvoke(() => IzvrsiSaTelefona(poruka));
         veza.Prekid += razlog => _ui.BeginInvoke(() =>
@@ -43,16 +155,25 @@ public sealed partial class GlavniVm
             if (_telefon == veza) Dnevnik.Greska(Rec.T("Nema veze sa serverom za telefone"), new IOException(razlog));
         });
         _telefon = veza;
-        _telefonSat ??= NoviSatTelefona();
-        _telefonSat.Start();
         veza.Pokreni();
-        return true;
+    }
+
+    /// <summary>Leaves the server on purpose and says so. The returned task ends when that has gone out.</summary>
+    private Task OdjaviTelefon()
+    {
+        if (_telefon is not { } veza) return Task.CompletedTask;
+        _telefon = null;
+        var poslednje = StanjeZaTelefon();
+        poslednje["seq"] = ++_telefonSeq;
+        poslednje["allowedActions"] = new JsonArray();
+        poslednje["kraj"] = true;
+        return Task.Run(() => veza.Zavrsi(poslednje));
     }
 
     private DispatcherTimer NoviSatTelefona()
     {
         var sat = new DispatcherTimer(DispatcherPriority.Background, _ui) { Interval = TimeSpan.FromMilliseconds(500) };
-        sat.Tick += (_, _) => PosaljiTelefonima();
+        sat.Tick += (_, _) => OtkucajTelefona();
         return sat;
     }
 
@@ -63,6 +184,7 @@ public sealed partial class GlavniVm
         var s = StanjeZaTelefon();
         var poredjenje = (JsonObject)s.DeepClone();
         poredjenje.Remove("observedAt");
+        poredjenje.Remove("sentAtMs");
         poredjenje.Remove("seq");
         ((JsonObject)poredjenje["player"]!).Remove("positionMs");
         var kljuc = poredjenje.ToJsonString();
@@ -75,7 +197,7 @@ public sealed partial class GlavniVm
     /// <summary>What a phone may ask for right now. No skipping and no volume, by decision; nothing while the microphone is open.</summary>
     public IReadOnlyList<string> DozvoljeneKomande()
     {
-        if (!Podesavanja.TelefonKomande || Plejer.MikrofonUkljucen) return [];
+        if (ProbaNadzora || !Podesavanja.TelefonKomande || Plejer.MikrofonUkljucen) return [];
         return Plejer.StanjeZvuka switch
         {
             ZvukStanje.Svira => ["PAUSE", "STOP"],
@@ -103,12 +225,14 @@ public sealed partial class GlavniVm
             _telefonRevizija++;
         }
         var (strim, strimStanje) = (Plejer.StanjeStrima, Plejer.StatusEmitovanja);
-        return new JsonObject
+        var snapshot = new JsonObject
         {
             ["v"] = 1,
             ["type"] = "state.snapshot",
             ["controlRevision"] = _telefonRevizija,
             ["observedAt"] = DateTimeOffset.UtcNow,
+            ["sentAtMs"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            ["startAt"] = Dan.NajavaPocetka is { } pocetak ? new DateTimeOffset(pocetak).ToUnixTimeMilliseconds() : (long?)null,
             ["player"] = new JsonObject
             {
                 ["status"] = stanje switch { ZvukStanje.Svira => "playing", ZvukStanje.Pauza => "paused", _ => "stopped" },
@@ -126,11 +250,26 @@ public sealed partial class GlavniVm
             ["jezik"] = Podesavanja.Jezik,
             ["etar"] = Plejer.PovezanNaServer,
             ["veza"] = strimStanje,
-            ["dan"] = Dan.DanTraje,
+            ["dan"] = Dan.DanPoceo,
             ["segment"] = Dan.SegmentNaEtru,
             ["sledeceU"] = Plejer.KarticaSlediVreme,
             ["zadato"] = Dan.KarticaZadatoVreme,
         };
+        if (_rokProbe is { } rok && !_cekaVezuProbe && !ZauzetNadzor)
+        {
+            var pocelo = !_simulirajGresku && DateTimeOffset.UtcNow >= rok;
+            var ime = Rec.T("Proba nadzora");
+            snapshot["test"] = true;
+            snapshot["startAt"] = pocelo ? null : JsonValue.Create(rok.ToUnixTimeMilliseconds());
+            snapshot["dan"] = pocelo;
+            snapshot["remoteEnabled"] = false;
+            snapshot["player"] = new JsonObject { ["title"] = ime, ["artist"] = "", ["status"] = "stopped", ["playbackId"] = "", ["durationMs"] = 0, ["positionMs"] = 0 };
+            snapshot["next"] = new JsonObject { ["title"] = ime };
+            snapshot["zadato"] = ime;
+            snapshot["segment"] = ime;
+            snapshot["sledeceU"] = ime + " · " + rok.ToLocalTime().ToString("HH:mm:ss");
+        }
+        return snapshot;
     }
 
     private string FajlIzvrsenih => Path.Combine(Putanje.Podaci, "daljinske.txt");
@@ -152,7 +291,7 @@ public sealed partial class GlavniVm
         string T(string ime) => p[ime]?.ToString() ?? "";
         var sada = StanjeZaTelefon();
         var akcija = T("action");
-        if (!Podesavanja.TelefonKomande) return "REMOTE_DISABLED";
+        if (ProbaNadzora || !Podesavanja.TelefonKomande) return "REMOTE_DISABLED";
         if (!DateTimeOffset.TryParse(T("expiresAt"), CultureInfo.InvariantCulture, DateTimeStyles.None, out var rok) || vremeServera > rok) return "EXPIRED";
         if (T("expectedControlRevision") != sada["controlRevision"]!.ToString() || T("expectedPlaybackId") != _telefonPustanje) return "STALE_STATE";
         if (!DozvoljeneKomande().Contains(akcija)) return "NOT_ALLOWED";

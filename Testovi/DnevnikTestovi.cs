@@ -13,6 +13,7 @@ public static class DnevnikTestovi
         dan.Sacuvaj(folder);
         Tvrdi(SlozenDan.UToku(folder, vece.AddHours(1)) != null && SlozenDan.UToku(folder, vece.AddHours(5)) != null, "dan koji traje, i posle ponoći");
         Tvrdi(SlozenDan.UToku(folder, vece.AddHours(6)) == null, "dan je prošao");
+        Tvrdi(SlozenDan.UToku(folder, vece.AddDays(-1)) != null, "dan pokrenut uveče za sutra čeka i posle novog pokretanja programa");
         dan.Pokrenut = false;
         dan.Sacuvaj(folder);
         Tvrdi(SlozenDan.UToku(folder, vece.AddHours(1)) == null, "zaustavljen dan se ne pokreće");

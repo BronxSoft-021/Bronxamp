@@ -17,6 +17,7 @@ public sealed class HostVeza : IDisposable
     private readonly CancellationTokenSource _kraj = new();
     private readonly SemaphoreSlim _slanje = new(1);
     private volatile ClientWebSocket? _ws;
+    private volatile bool _gotovo;
 
     /// <summary>The server's clock minus this one.</summary>
     public TimeSpan Pomak { get; private set; }
@@ -78,7 +79,7 @@ public sealed class HostVeza : IDisposable
             {
                 _ws = null;
             }
-            if (_kraj.IsCancellationRequested) return;
+            if (_kraj.IsCancellationRequested || _gotovo) return;
             if (!javljeno) Prekid?.Invoke(razlog);
             javljeno = true;
             try { await Task.Delay(TimeSpan.FromSeconds(cekanje + Random.Shared.NextDouble()), _kraj.Token); }
@@ -102,11 +103,11 @@ public sealed class HostVeza : IDisposable
 
     private async Task Salji(ClientWebSocket ws, JsonObject poruka)
     {
-        await _slanje.WaitAsync(_kraj.Token);
+        await _slanje.WaitAsync(_kraj.Token).ConfigureAwait(false);
         try
         {
             using var rok = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-            await ws.SendAsync(Encoding.UTF8.GetBytes(poruka.ToJsonString()), WebSocketMessageType.Text, true, rok.Token);
+            await ws.SendAsync(Encoding.UTF8.GetBytes(poruka.ToJsonString()), WebSocketMessageType.Text, true, rok.Token).ConfigureAwait(false);
         }
         finally { _slanje.Release(); }
     }
@@ -115,8 +116,26 @@ public sealed class HostVeza : IDisposable
     public async Task Posalji(JsonObject poruka)
     {
         if (_ws is not { } ws) return;
-        try { await Salji(ws, poruka); }
+        try { await Salji(ws, poruka).ConfigureAwait(false); }
         catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or ObjectDisposedException or InvalidOperationException) { ws.Abort(); }
+    }
+
+    /// <summary>The last word before leaving on purpose, so that the phones do not take the silence for a fault.</summary>
+    public async Task Zavrsi(JsonObject poslednje)
+    {
+        _gotovo = true;
+        if (_ws is { } ws)
+        {
+            await Posalji(poslednje).ConfigureAwait(false);
+            try
+            {
+                using var rok = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+                await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "done", rok.Token).ConfigureAwait(false);
+                await Task.Delay(500).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or ObjectDisposedException or InvalidOperationException) { }
+        }
+        Dispose();
     }
 
     public void Dispose()

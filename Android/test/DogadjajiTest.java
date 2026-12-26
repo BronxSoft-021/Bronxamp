@@ -28,6 +28,37 @@ public final class DogadjajiTest {
         ocekuj(Dogadjaji.doZadatog("News in 04:05") == 245_000, "minuti");
         ocekuj(Dogadjaji.doZadatog("Vesti čeka kraj trenutne stavke.") == -1, "bez vremena");
         ocekuj("Početak programa".equals(Dogadjaji.bezVremena("Početak programa za 8:31:11")), "naziv");
+        // A goodbye is no fault, however long the silence, and the next programme is announced again.
+        Dogadjaji g = new Dogadjaji();
+        g.odgovor(0, true, true);
+        ocekuj(g.kraj().isEmpty(), "kraj javlja nešto");
+        ocekuj(g.odgovor(1_000_000, true, true).toString().equals("[KRENUO]"), "posle kraja novi program nije javljen");
+
+        long start = 1_800_000_000_000L;
+        long poslato = start - 32_385_000;
+        ocekuj(Dogadjaji.doPocetka(start, poslato, 0) == 32_385_000, "ponoć");
+        ocekuj(Dogadjaji.doPocetka(start, poslato, 32_375_000) == 10_000, "kasno povezivanje");
+        ocekuj(Dogadjaji.doPocetka(0, poslato, 0) == Dogadjaji.NEMA_TERMINA, "otkazano");
+        ocekuj(g.ceka(start, 32_385_000, false), "");
+        ocekuj(g.ceka(start, 60_001, false), "");
+        ocekuj(g.ceka(start, 60_000, false), "[MINUT]");
+        ocekuj(g.ceka(start, 59_900, true), "");
+        ocekuj(g.ceka(start, 35_000, true), "");
+        ocekuj(g.ceka(start, 0, true), "");
+        ocekuj(g.odgovor(2_000_000, true, false), "[KRENUO]");
+        ocekuj(g.odgovor(2_010_000, true, true), "");
+        ocekuj(g.ceka(start + 1, 59_750, false), "[MINUT]");
+        ocekuj(g.ceka(start + 1, 35_001, false), "");
+        ocekuj(g.ceka(start + 1, 35_000, false), "[NE_JAVLJA]");
+        ocekuj(g.ceka(start + 1, 10_000, false), "");
+        ocekuj(g.ceka(start + 1, 5_000, true), "[JAVLJA_SE]");
+        ocekuj(g.ceka(start + 1, -4_999, true), "");
+        ocekuj(g.ceka(start + 1, -5_000, true), "[NIJE_KRENUO]");
+        ocekuj(g.ceka(start + 1, -6_000, true), "");
+        ocekuj(g.odgovor(3_000_000, true, true), "[KRENUO]");
+        ocekuj(g.ceka(start + 2, 10_000, true), "");
+        ocekuj(g.kraj(), "");
+        ocekuj(g.ceka(start + 3, 60_000, true), "[MINUT]");
         System.out.println("Dogadjaji: OK");
     }
 

@@ -2,6 +2,7 @@ bin/
 obj/
 publish/
 dist/
+/Monitor/
 .vs/
 *.user
 *.suo

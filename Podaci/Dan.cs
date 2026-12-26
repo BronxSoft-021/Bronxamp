@@ -136,7 +136,8 @@ public sealed class SlozenDan
 
     /// <summary>The day that was started and neither ended nor stopped. A night programme belongs to the evening before.</summary>
     public static SlozenDan? UToku(string folder, DateTime sada) =>
-        new[] { sada.Date.AddDays(-1), sada.Date }.Select(d => Ucitaj(folder, d))
+        // A later date too: a day started the evening before is still waiting when the program comes back.
+        Enumerable.Range(-1, 16).Select(i => Ucitaj(folder, sada.Date.AddDays(i)))
             .FirstOrDefault(d => d is { Pokrenut: true } && sada < d.Kraj);
 
     public static SlozenDan? Ucitaj(string folder, DateTime datum)

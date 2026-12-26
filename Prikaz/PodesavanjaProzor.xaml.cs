@@ -55,6 +55,11 @@ public partial class PodesavanjaProzor : Window
         TelefonKljucPolje.Password = Zastita.Desifruj(p.TelefonKljuc);
         TelefonRacunar.Text = p.TelefonRacunar;
         PrikaziTelefon();
+        var satProbe = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        satProbe.Tick += (_, _) => PrikaziProbu();
+        Closed += (_, _) => satProbe.Stop();
+        PrikaziProbu();
+        satProbe.Start();
         LimiterPolje.IsChecked = p.Limiter;
         NormalizujPolje.IsChecked = p.Normalizuj;
         CiljLufs.Text = p.CiljLufs.ToString(CultureInfo.InvariantCulture);
@@ -396,7 +401,29 @@ public partial class PodesavanjaProzor : Window
     {
         bool ukljucen = TelefonPolje.IsChecked == true;
         TelefonPodaci.Visibility = ukljucen ? Visibility.Visible : Visibility.Collapsed;
-        TelefonOpis.Text = Rec.T("Telefon vidi šta svira i da li je veza tu. Komande rade samo ako ih uključiš u prozoru Telefoni.");
+        TelefonOpis.Text = Rec.T("Posle klika na Pokreni dan računar šalje termin i ponovo se povezuje minut pre početka. Komande uključi u prozoru Telefoni.");
+    }
+
+    private string _porukaProbe = "";
+
+    private void PrikaziProbu()
+    {
+        DugmeProbaNadzora.Content = Rec.T(_vm.ProbaNadzora ? "Prekini probu" : "Proba nadzora · 2 min");
+        GreskaProbe.IsEnabled = !_vm.ProbaNadzora;
+        StatusProbe.Text = _porukaProbe.Length > 0 ? _porukaProbe : _vm.OpisProbe.Length > 0
+            ? _vm.OpisProbe : Rec.T("Svi povezani uređaji dobijaju probna obaveštenja. Bez zvuka i emitovanja.");
+    }
+
+    private void NaProbuNadzora(object sender, RoutedEventArgs e)
+    {
+        var p = _vm.Podesavanja;
+        _porukaProbe = "";
+        if (!_vm.ProbaNadzora && (!p.Telefon || TelefonServer.Text.Trim() != p.TelefonServer
+            || TelefonKljucPolje.Password.Trim() != Zastita.Desifruj(p.TelefonKljuc)
+            || ServerTelefona.Ime(TelefonRacunar.Text) != p.TelefonRacunar))
+            _porukaProbe = Rec.T("Prvo sačuvaj podešavanja telefona.");
+        else _vm.ProbajNadzor(GreskaProbe.IsChecked == true);
+        PrikaziProbu();
     }
 
     private void NaUvozTelefona(object sender, RoutedEventArgs e)
@@ -534,6 +561,7 @@ public partial class PodesavanjaProzor : Window
         if (kljucServera != Zastita.Desifruj(p.TelefonKljuc)) p.TelefonKljuc = Zastita.Sifruj(kljucServera);
         p.TelefonRacunar = ServerTelefona.Ime(TelefonRacunar.Text);
         bool telefonRadi = _vm.OsveziTelefon();
+        _porukaProbe = "";
         PrikaziTelefon();
         if (!telefonRadi) TelefonOpis.Text = Rec.T("Upiši adresu servera (https) i token računara.");
 

@@ -35,6 +35,44 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("", "26. 12. 2026.",
+        [
+            new("Podešavanja → Telefoni imaju dvominutnu probu odbrojavanja i upozorenja bez puštanja zvuka.",
+                "Settings → Phones now includes a two-minute countdown and alert test without audio playback."),
+        ], []),
+        new("", "26. 12. 2026.",
+        [
+            new("Telefon odbrojava od zakazivanja, najavljuje poslednji minut i potvrđuje početak kada zasvira program.",
+                "The phone counts down from scheduling, announces the last minute and confirms the start when playback begins."),
+        ],
+        [
+            new("Hit dana iz drugog foldera ostaje izabran posle ponovnog pokretanja.", "A hit from another folder stays selected after a restart."),
+            new("Ručno dodate emisije ostaju uz odabrani programski dan.", "Manually added shows stay on the selected programme day."),
+            new("Okvir upozorenja na Androidu koristi razmake sistemskih traka.", "The Android alert frame respects system bar insets."),
+        ]),
+        new("", "26. 12. 2026.",
+        [
+        ],
+        [
+            new("Posle ažuriranja ili ponovnog pokretanja ostaje sve što je spremljeno za dan: izabrani hit, isključene plejliste, dodate emisije i dan pokrenut za sutra, zajedno sa emitovanjem.",
+                "After an update or a restart everything prepared for a day stays: the chosen hit, switched-off playlists, added shows and a day started for tomorrow, with its broadcast."),
+        ]),
+        new("", "26. 12. 2026.",
+        [
+            new("Aplikacija na telefonu pokazuje svoju verziju i šta je novo (dodir na verziju na dnu ekrana).",
+                "The phone app shows its version and what is new (tap the version at the bottom of the screen)."),
+        ],
+        [
+            new("Telefon više ne javlja problem posle pokretanja programa koji ne emituje: program se jednom javi i odjavi.",
+                "The phone no longer reports a problem after the program is started without broadcasting: the program reports once and leaves."),
+        ]),
+        new("", "26. 12. 2026.",
+        [
+        ],
+        [
+            new("Telefoni se javljaju samo oko emitovanja: program se povezuje minut pre početka, a odjavljuje 30 s posle kraja; na telefonu tada piše NE EMITUJE, bez uzbune.",
+                "Phones follow the broadcast only: the program connects a minute before it starts and leaves 30 s after it ends; the phone then says OFF AIR, with no alarm."),
+        ]),
         new("", "25. 12. 2026.",
         [
             new("Android aplikacija odbrojava do početka programa; poslednji minut trepće, a poslednjih deset sekundi su velike cifre.",

@@ -2,9 +2,9 @@
 
 Music player and internet radio automation for Windows.
 
-**[Download the latest setup or portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/latest)** · [What changed](RELEASE-NOTES.md) · [Development roadmap](ROADMAP.md)
+**[Download the Windows installer, portable ZIP or Android APK](https://github.com/BronxSoft-021/Bronxamp/releases/latest)** · [What changed](RELEASE-NOTES.md) · [Development roadmap](ROADMAP.md)
 
-**1.2.145.152** · Phase 2
+**1.2.148.158** · Phase 2
 
 **[English](#english) · [Srpski](#srpski)**
 
@@ -69,6 +69,10 @@ Screenshots show a demo library.
 - A log of what was really played and when.
 
 **Phones (optional)**
+- **Test monitoring in two minutes.** In **Settings → Phones**, enable reporting and save the connection. While the day and broadcasting are stopped, select **Monitoring test · 2 min**. All connected devices can receive test alerts. **Simulate a failed start** checks the alarm without playing audio or changing the schedule.
+- **Scheduled start.** The Android countdown works from the moment a day is scheduled. With notifications enabled, the phone gives a one-minute reminder and confirms the start on playback. It warns if the computer is missing 35 seconds before the scheduled time or playback remains unconfirmed 5 seconds after it. Optional beeps cover the final five seconds while the app is open.
+- **Daily schedule.** An external hit stays selected after a restart. A missing file blocks rebuilding to protect the saved schedule. Manually added shows, including those after midnight, stay with their chosen programme day.
+- **Android.** Test alerts are labelled, the alert border respects system bars, and tapping the version opens the change history.
 - An Android app shows what is on air, counts down to the start of the programme and notifies when something is
   wrong. It goes through your own server (folder [Server](Server/README.md), Docker); no third-party service.
 - Accounts are made in the program. Play, Pause and Stop work only if you turn them on. No skipping, no volume.
@@ -173,7 +177,7 @@ Besplatan muzički plejer i program za emitovanje radija na Windowsu.
 Podrazumevani jezik programa je srpski, a u **Podešavanjima** možeš izabrati engleski.
 Pritisni **F1** da otvoriš Pomoć i pretražiš uputstvo na izabranom jeziku.
 
-[Preuzmi instalater ili prenosivi ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/latest) · [Šta je promenjeno](RELEASE-NOTES.md#srpski) · [Plan razvoja](ROADMAP.md#srpski)
+[Preuzmi instalater za Windows, prenosivi ZIP ili Android APK](https://github.com/BronxSoft-021/Bronxamp/releases/latest) · [Šta je promenjeno](RELEASE-NOTES.md#srpski) · [Plan razvoja](ROADMAP.md#srpski)
 
 ### Slike
 
@@ -225,6 +229,10 @@ Slike su snimljene sa demonstracionom bibliotekom.
 - Dnevnik emitovanog: šta je stvarno pušteno i kad.
 
 **Telefoni (po želji)**
+- **Proba nadzora za dva minuta.** U **Podešavanja → Telefoni** uključi slanje stanja i sačuvaj vezu. Dok dan i emitovanje miruju, klikni **Proba nadzora · 2 min**. Svi povezani uređaji mogu da dobiju probna obaveštenja. Opcija **Simuliraj neuspešan početak** proverava alarm bez puštanja muzike i menjanja šeme.
+- **Zakazani početak.** Android odbrojava od zakazivanja dana. Uz uključena obaveštenja telefon najavljuje poslednji minut i potvrđuje početak kad program zasvira. Upozorava ako se računar ne javi 35 sekundi pre termina ili početak nije potvrđen 5 sekundi posle termina. Dok je aplikacija otvorena, možeš uključiti zvučne signale za poslednjih pet sekundi.
+- **Dnevna šema.** Hit iz drugog foldera ostaje izabran posle restarta. Ako fajl nedostaje, program zaustavlja ponovno slaganje da sačuva prethodnu šemu. Ručno dodate emisije, uključujući one posle ponoći, ostaju uz izabrani programski dan.
+- **Android.** Probna obaveštenja imaju jasnu oznaku, okvir upozorenja prati sistemske trake, a dodir na verziju otvara istoriju izmena.
 - Android aplikacija pokazuje šta je u etru, odbrojava do početka programa i javlja kad nešto nije u redu. Ide
   preko tvog sopstvenog servera (folder [Server](Server/README.md), Docker), bez tuđih servisa.
 - Nalozi se prave u programu. Play, Pauza i Stop rade samo ako ih uključiš. Nema preskakanja ni jačine.

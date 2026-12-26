@@ -16,7 +16,7 @@ namespace Bronxamp.Testovi;
 /// Runs the real window in this process without sound, drives it through its view models and saves what it
 /// renders. Lets a person (or Claude) look at every screen without touching the mouse.
 /// </summary>
-public static class EkranTest
+public static partial class EkranTest
 {
     public static int Pokreni(string folder, string scenario)
     {
@@ -101,6 +101,7 @@ public static class EkranTest
         var sadrzaj = (FrameworkElement)prozor.Content;
         void Slika(string ime) => Slikaj(sadrzaj, Path.Combine(folder, ime + ".png"));
 
+        if (scenario == "izbor-dana") { await IzborDanaTest.Proveri(vm, folder); return; }
         var sat = Stopwatch.StartNew();
         if (scenario == "studio")
         {
@@ -672,8 +673,11 @@ public static class EkranTest
             vm.Dan.Prikazi(new SlozenDan { Pocetak = sutra, Kraj = sutra.AddHours(1), Stavke = [new StavkaDana { Pocetak = sutra, Fajl = prvi.Fajl }] });
             vm.Dan.PitajEmitovanje = _ => true;
             await vm.Dan.Pokreni();
+            var najava = vm.StanjeZaTelefon();
+            Spisak.Tvrdi(najava["startAt"]?.GetValue<long>() == new DateTimeOffset(sutra).ToUnixTimeMilliseconds() && !najava["dan"]!.GetValue<bool>(), "telefon mora čekati početak");
             Spisak.Tvrdi(vm.Dan.Ceka && vm.Plejer.EmitujKadKreneDan && !vm.Plejer.EmitovanjeUToku, "sutrašnji dan treba da uključi emitovanje tek kad krene");
             vm.Dan.Zaustavi();
+            Spisak.Tvrdi(vm.StanjeZaTelefon()["startAt"] == null, "najava ostala posle zaustavljanja");
             Spisak.Tvrdi(!vm.Plejer.EmitujKadKreneDan, "zaustavljen dan i dalje bi uključio emitovanje");
 
             // Crossfade inside the day: the second song has to start 1.5 s before the first one ends.
@@ -689,6 +693,7 @@ public static class EkranTest
             vm.Plejer.UkljuciEmitovanjeCommand.Execute(null);
             Spisak.Tvrdi(!vm.Plejer.EmitovanjeUToku, "emitovanje se nije isključilo");
             await Cekaj(() => kreceU.Count >= 2 && vm.Baza.Najslusanije(pocetak.Date).Count == 2, 15000);
+            Spisak.Tvrdi(vm.StanjeZaTelefon()["dan"]!.GetValue<bool>() && vm.StanjeZaTelefon()["startAt"] == null, "nema potvrde stvarnog početka");
             var istorija = vm.Baza.Najslusanije(pocetak.Date);
             Spisak.Tvrdi(istorija.Any(r => r.PesmaId == izBiblioteke.Id && r.Puta == 1)
                 && istorija.Any(r => r.Fajl?.Putanja == vanBiblioteke && r.Puta == 1), "nedostaju puštanja iz programskog dana");
@@ -940,7 +945,10 @@ public static class EkranTest
             Klikni((Button)priprema.FindName("DugmeNazadIzIzvora"));
             return;
         }
-        if (scenario == "telefoni")
+#if PRIVATNI_TESTOVI
+        if (scenario == "nadzor") { await PrivatniEkran(folder, scenario); return; }
+#endif
+        if (scenario is "telefoni" or "proba-nadzora")
         {
             using var baza = new Bronxamp.Server.Baza(Path.Combine(folder, "server"));
             var token = baza.NoviHost("studio");
@@ -952,7 +960,9 @@ public static class EkranTest
             await program.SacuvajNalog("kolega@primer.rs", "lozinka-123", "viewer");
             var zetoni = baza.Prijavi("urednik@primer.rs", "lozinka-123", "samsung SM-A546B", "203.0.113.7")!;
 
-            // The settings save the connection, and the program then connects and sends by itself.
+            // The settings save the connection; with a broadcast on (here pretended) the program connects and sends by itself.
+            vm.TelefonProba = true;
+            vm.TelefonRep = TimeSpan.FromSeconds(1);
             var p = new PodesavanjaProzor { Owner = prozor };
             p.Show();
             var zaUvoz = Path.Combine(folder, "za-uvoz.txt");
@@ -990,7 +1000,7 @@ public static class EkranTest
             t.Close();
 
             using var telefon = new System.Net.WebSockets.ClientWebSocket();
-            using var rok = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            using var rok = new CancellationTokenSource(TimeSpan.FromSeconds(scenario == "proba-nadzora" ? 165 : 30));
             await telefon.ConnectAsync(new Uri($"ws://{adresa.Authority}/api/v1/ws"), rok.Token);
             Task Posalji(System.Text.Json.Nodes.JsonObject o) => telefon.SendAsync(System.Text.Encoding.UTF8.GetBytes(o.ToJsonString()),
                 System.Net.WebSockets.WebSocketMessageType.Text, true, rok.Token);
@@ -1011,6 +1021,34 @@ public static class EkranTest
             var prvo = await Cekaj(o => o["type"]?.ToString() == "state.snapshot" && o["player"] != null);
             Spisak.Tvrdi(prvo["remoteEnabled"]!.ToString() == "false" && prvo["allowedActions"]!.AsArray().Count == 0, "telefon mora samo da gleda: " + prvo.ToJsonString());
 
+            if (scenario == "proba-nadzora")
+            {
+                var opcije = new PodesavanjaProzor { Owner = prozor };
+                opcije.Show();
+                ((TabControl)opcije.FindName("Kartice")).SelectedIndex = 4;
+                var dugme = (Button)opcije.FindName("DugmeProbaNadzora");
+                Klikni(dugme);
+                Spisak.Tvrdi(vm.ProbaNadzora, "dugme nije pokrenulo probu");
+                var test = await Cekaj(o => o["test"] != null);
+                var cilj = (long)test["startAt"]!;
+                Spisak.Tvrdi(cilj - (long)test["sentAtMs"]! is >= 119000 and <= 120000 && !(bool)test["dan"]!, "trajanje probe");
+                await Task.Delay(500);
+                Slikaj((FrameworkElement)opcije.Content, Path.Combine(folder, "proba.png"));
+                Klikni(dugme);
+                Spisak.Tvrdi(!vm.ProbaNadzora, "prekid nije uspeo");
+                await Cekaj(o => o["type"]?.ToString()=="state.snapshot" && o["test"] == null);
+                Klikni(dugme);
+                opcije.Close();
+                var nova = await Cekaj(o => o["test"] != null);
+                cilj = (long)nova["startAt"]!;
+                var potvrda = await Cekaj(o => o["test"] != null && (bool)o["dan"]!);
+                Spisak.Tvrdi((long)potvrda["sentAtMs"]! - cilj is >= 0 and < 1500 && potvrda["startAt"] == null &&
+                    !(bool)potvrda["etar"]! && potvrda["allowedActions"]!.AsArray().Count == 0 && !vm.Plejer.EmitovanjeUToku && !vm.Dan.DanTraje, "neispravna potvrda");
+                await Cekaj(o => o["type"]?.ToString()=="state.snapshot" && o["test"] == null);
+                Console.WriteLine("OK 120 s, prekid, potvrda i povratak");
+                await server.DisposeAsync();
+                return;
+            }
             // A real song in the real player, then a pause from the phone.
             var pesma = ZvukTestovi.Wav(folder);
             await vm.DodajMuzikuAsync([pesma]);
@@ -1031,6 +1069,32 @@ public static class EkranTest
             Console.WriteLine($"komanda sa telefona: {ishod["status"]} {ishod["reason"]} za {merenje.ElapsedMilliseconds} ms");
             Spisak.Tvrdi(ishod["status"]!.ToString() == "succeeded" && vm.Plejer.StanjeZvuka == Zvuk.ZvukStanje.Pauza, "plejer nije pauziran: " + ishod.ToJsonString());
             vm.Plejer.Stop();
+
+            // The broadcast is over: the program says so and leaves, and the server tells the phones it is gone.
+            vm.TelefonProba = false;
+            var kraj = await Cekaj(o => o["type"]?.ToString() == "state.snapshot" && o["kraj"] != null);
+            Spisak.Tvrdi(kraj["kraj"]!.ToString() == "true" && kraj["allowedActions"]!.AsArray().Count == 0, "poslednje stanje nije označeno kao kraj");
+            await Cekaj(o => o["type"]?.ToString() == "host.status" && o["online"]!.ToString() == "false");
+            vm.TelefonProba = null;
+            var terminNajave = DateTime.Today.AddDays(1).AddHours(9);
+            vm.Dan.Prikazi(new SlozenDan { Pocetak = terminNajave, Kraj = terminNajave.AddHours(1), Stavke = [new StavkaDana { Pocetak = terminNajave, Fajl = new(pesma, "", "Test", 60) }] });
+            await vm.Dan.Pokreni();
+            var najavaNaServeru = await Cekaj(o => o["kraj"] != null && o["startAt"] != null);
+            Spisak.Tvrdi((long)najavaNaServeru["startAt"]! == new DateTimeOffset(terminNajave).ToUnixTimeMilliseconds()
+                && !(bool)najavaNaServeru["dan"]!, "server nije dobio najavu pre odjave");
+            await Cekaj(o => o["type"]?.ToString() == "host.status" && o["online"]!.ToString() == "false");
+            vm.Dan.Zaustavi();
+            await Cekaj(o => o["kraj"] != null && o["startAt"] == null);
+            await Cekaj(o => o["type"]?.ToString() == "host.status" && o["online"]!.ToString() == "false");
+            // An idle program that just starts (here: the settings changed) shows itself once and says goodbye.
+            vm.Podesavanja.TelefonRacunar = "drugi";
+            vm.OsveziTelefon();
+            await Cekaj(o => o["type"]?.ToString() == "host.status" && o["online"]!.ToString() == "true");
+            await Cekaj(o => o["type"]?.ToString() == "state.snapshot" && o["kraj"] != null);
+            await Cekaj(o => o["type"]?.ToString() == "host.status" && o["online"]!.ToString() == "false");
+            Spisak.Tvrdi(Bronxamp.Vm.GlavniVm.TelefonTreba(TimeSpan.FromSeconds(60), true, true) && !Bronxamp.Vm.GlavniVm.TelefonTreba(TimeSpan.FromSeconds(61), true, true)
+                && Bronxamp.Vm.GlavniVm.TelefonTreba(null, true, false) && Bronxamp.Vm.GlavniVm.TelefonTreba(null, false, true)
+                && !Bronxamp.Vm.GlavniVm.TelefonTreba(null, false, false), "pogrešno kada se računar javlja telefonima");
             await server.DisposeAsync();
             return;
         }
@@ -1195,6 +1259,25 @@ public static class EkranTest
             vm.Dan.PostaviFolderSema(semaDana);
             await Cekaj(() => vm.Dan.SviJinglovi.Count >= 5 && vm.Dan.Hitovi.Count > 0);
             vm.Dan.IzabranHit = vm.Dan.Hitovi.First(h => h.Naziv.Contains("Golden"));
+            await Task.Delay(1200);
+            await Cekaj(() => !vm.Dan.Radi, 20000);
+
+            // What was chosen for a day is still there after going elsewhere and back, as after a restart.
+            var spremljen = vm.Dan.IzabranDan!;
+            vm.Dan.Plejliste.First(x => x.Naziv == "Alternative").Ukljucena = false;
+            await Task.Delay(1200);
+            await Cekaj(() => !vm.Dan.Radi, 20000);
+            vm.Dan.IzabranDan = vm.Dan.Datumi.First(d => d.Datum == spremljen.Datum.AddDays(1));
+            await Cekaj(() => !vm.Dan.Radi, 20000);
+            vm.Dan.Plejliste.First(x => x.Naziv == "Alternative").Ukljucena = true;
+            vm.Dan.IzabranHit = vm.Dan.Hitovi.First(h => h.Naziv == "Metronomcuka");
+            await Task.Delay(1200);
+            await Cekaj(() => !vm.Dan.Radi, 20000);
+            vm.Dan.IzabranDan = spremljen;
+            await Cekaj(() => !vm.Dan.Radi, 20000);
+            Spisak.Tvrdi(vm.Dan.IzabranHit?.Naziv.Contains("Golden") == true && !vm.Dan.Plejliste.First(x => x.Naziv == "Alternative").Ukljucena,
+                "izbor hita i isključena plejlista nisu zapamćeni za dan");
+            vm.Dan.Plejliste.First(x => x.Naziv == "Alternative").Ukljucena = true;
             await Task.Delay(1200);
             await Cekaj(() => !vm.Dan.Radi, 20000);
             vm.Dan.NaprednoOtvoreno = true;

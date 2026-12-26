@@ -1,6 +1,26 @@
-# Bronxamp 1.2.145.152
+# Bronxamp 1.2.148.158
 
 ## English
+
+### 1.2.148.158 (26 December 2026)
+
+- **Test monitoring in two minutes.** In **Settings → Phones**, enable reporting and save the connection. While the day and broadcasting are stopped, select **Monitoring test · 2 min**. All connected devices can receive test alerts. **Simulate a failed start** checks the alarm without playing audio or changing the schedule.
+- **Scheduled start.** The Android countdown works from the moment a day is scheduled. With notifications enabled, the phone gives a one-minute reminder and confirms the start on playback. It warns if the computer is missing 35 seconds before the scheduled time or playback remains unconfirmed 5 seconds after it. Optional beeps cover the final five seconds while the app is open.
+- **Daily schedule.** An external hit stays selected after a restart. A missing file blocks rebuilding to protect the saved schedule. Manually added shows, including those after midnight, stay with their chosen programme day.
+- **Android.** Test alerts are labelled, the alert border respects system bars, and tapping the version opens the change history.
+
+### 1.2.146.155 (26 December 2026)
+
+- − After an update or a restart everything prepared for a day stays: the chosen hit, switched-off playlists, added shows and a day started for tomorrow, with its broadcast.
+
+### 1.2.146.154 (26 December 2026)
+
+- + The phone app shows its version and what is new (tap the version at the bottom of the screen).
+- − The phone no longer reports a problem after the program is started without broadcasting: the program reports once and leaves.
+
+### 1.2.145.153 (26 December 2026)
+
+- Phones follow the broadcast only: the program connects a minute before it starts and leaves 30 s after it ends; the phone then says OFF AIR, with no alarm.
 
 ### 1.2.145.152 (26 December 2026)
 
@@ -181,6 +201,26 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 ---
 
 ## Srpski
+
+### 1.2.148.158 (26. 12. 2026.)
+
+- **Proba nadzora za dva minuta.** U **Podešavanja → Telefoni** uključi slanje stanja i sačuvaj vezu. Dok dan i emitovanje miruju, klikni **Proba nadzora · 2 min**. Svi povezani uređaji mogu da dobiju probna obaveštenja. Opcija **Simuliraj neuspešan početak** proverava alarm bez puštanja muzike i menjanja šeme.
+- **Zakazani početak.** Android odbrojava od zakazivanja dana. Uz uključena obaveštenja telefon najavljuje poslednji minut i potvrđuje početak kad program zasvira. Upozorava ako se računar ne javi 35 sekundi pre termina ili početak nije potvrđen 5 sekundi posle termina. Dok je aplikacija otvorena, možeš uključiti zvučne signale za poslednjih pet sekundi.
+- **Dnevna šema.** Hit iz drugog foldera ostaje izabran posle restarta. Ako fajl nedostaje, program zaustavlja ponovno slaganje da sačuva prethodnu šemu. Ručno dodate emisije, uključujući one posle ponoći, ostaju uz izabrani programski dan.
+- **Android.** Probna obaveštenja imaju jasnu oznaku, okvir upozorenja prati sistemske trake, a dodir na verziju otvara istoriju izmena.
+
+### 1.2.146.155 (26. 12. 2026.)
+
+- − Posle ažuriranja ili ponovnog pokretanja ostaje sve što je spremljeno za dan: izabrani hit, isključene plejliste, dodate emisije i dan pokrenut za sutra, zajedno sa emitovanjem.
+
+### 1.2.146.154 (26. 12. 2026.)
+
+- + Aplikacija na telefonu pokazuje svoju verziju i šta je novo (dodir na verziju na dnu ekrana).
+- − Telefon više ne javlja problem posle pokretanja programa koji ne emituje: program se jednom javi i odjavi.
+
+### 1.2.145.153 (26. 12. 2026.)
+
+- Telefoni se javljaju samo oko emitovanja: program se povezuje minut pre početka, a odjavljuje 30 s posle kraja; na telefonu tada piše NE EMITUJE, bez uzbune.
 
 ### 1.2.145.152 (26. 12. 2026.)
 
