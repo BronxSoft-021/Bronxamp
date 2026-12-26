@@ -46,6 +46,7 @@
                                 <ComboBoxItem Content="Graphite" Tag="Graphite" />
                                 <ComboBoxItem Content="Studio" Tag="Studio" />
                                 <ComboBoxItem Content="Console" Tag="Console" />
+                                <ComboBoxItem Content="Magnetofon" Tag="Magnetofon" />
                             </ComboBox>
                             <TextBlock Text="EMISIJE" Style="{StaticResource NaslovSekcije}" Margin="0,22,0,8" />
                             <StackPanel Orientation="Horizontal">
@@ -279,6 +280,24 @@
                                         ToolTip="30 sekundi tihog tona od 1 kHz sa naslovom „Bronxamp - test ton“, da na serveru čuješ i vidiš da sve stiže" />
                                 <Button Content="Provera zvuka kod slušaoca" Style="{StaticResource Dugme}" Margin="8,0,0,0" Click="NaProveruStrima" />
                             </WrapPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem Header="{p:Prevod Telefoni}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="6,0,10,10">
+                            <CheckBox x:Name="TelefonPolje" Margin="0,20,0,0" Content="{p:Prevod Šalji stanje na telefone}" Checked="NaTelefon" Unchecked="NaTelefon" />
+                            <Button x:Name="DugmeUvozTelefona" Content="{p:Prevod Uvezi iz fajla…}" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,8,0,0" Click="NaUvozTelefona" />
+                            <StackPanel x:Name="TelefonPodaci">
+                                <TextBlock Text="{p:Prevod Adresa servera}" Margin="0,8,0,4" />
+                                <TextBox x:Name="TelefonServer" Style="{StaticResource PoljeZaUnos}" Padding="8,5" AutomationProperties.Name="{p:Prevod Adresa servera}" />
+                                <TextBlock Text="{p:Prevod Ključ servera}" Margin="0,8,0,4" />
+                                <PasswordBox x:Name="TelefonKljucPolje" Padding="8,4" Background="{DynamicResource Panel}" Foreground="{DynamicResource Tekst}" AutomationProperties.Name="{p:Prevod Token računara}" />
+                                <TextBlock Text="{p:Prevod Naziv ovog računara}" Margin="0,8,0,4" />
+                                <TextBox x:Name="TelefonRacunar" Style="{StaticResource PoljeZaUnos}" Padding="8,5" AutomationProperties.Name="{p:Prevod Naziv ovog računara}" />
+                                <Button x:Name="DugmeTelefoni" Content="{p:Prevod Telefoni…}" Style="{StaticResource Dugme}" HorizontalAlignment="Left" Margin="0,8,0,0" Click="NaTelefoni" />
+                            </StackPanel>
+                            <TextBlock x:Name="TelefonOpis" TextWrapping="Wrap" Foreground="{DynamicResource Mutan}" Margin="0,6,0,0" />
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>

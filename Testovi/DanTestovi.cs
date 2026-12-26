@@ -217,6 +217,8 @@ public static class DanTestovi
         Tvrdi(delovi[1].Naziv == "Vesti" && delovi[1].Do == 2 && delovi[2].Naziv == "Hit dana", "vesti u 9h nisu svoj red u danu po satima");
         Tvrdi(Vm.DanStrana.TerminiVesti("10:00–16:00").Select(t => t.Hours).SequenceEqual(new[] { 10, 12, 14, 16 }),
             "raspon određuje sve termine na dva sata, uključujući poslednji");
+        foreach (var izbor in new[] { Prikaz.VestiProzor.SatiOd9, Prikaz.VestiProzor.SatiOd10 })
+            Tvrdi(Vm.DanStrana.TerminiVesti(izbor).Count == 4, "sati koje prozor za vesti upisuje ne mogu da se pročitaju: " + izbor);
         return Task.CompletedTask;
     }
 

@@ -9,6 +9,13 @@ public partial class DugmeUEtru : UserControl
 {
     public DugmeUEtru() => InitializeComponent();
 
+    /// <summary>Shows the red lamp of the Tape recorder theme in place of the button.</summary>
+    public bool Lampa
+    {
+        get => Dugme.Style == (Style)Resources["Lampa"];
+        set { if (value) Dugme.Style = (Style)Resources["Lampa"]; }
+    }
+
     private void NaKlik(object sender, RoutedEventArgs e)
     {
         if (DataContext is GlavniVm { Plejer: { } plejer }) plejer.UkljuciEmitovanjeCommand.Execute(null);

@@ -150,7 +150,7 @@ public static class EkranTest
             prozor.UpdateLayout();
             var studioJantar = (Brush)prozor.FindResource("GraphiteJantar");
             Spisak.Tvrdi(Podesavanja.Ucitaj() is { StudioUEtru: true, GraphiteUEtru: false } && vm.PrikaziGraphite, "Studio nije primenjen i sačuvan");
-            Spisak.Tvrdi(metar.Segmentni && trakaStudio.IsVisible && !trakaGraphite.IsVisible && !trakaClassic.IsVisible && trakaStudio.Sat.Boja == prozor.FindResource("Akcenat")
+            Spisak.Tvrdi(metar.Segmentni && trakaStudio.IsVisible && !trakaGraphite.IsVisible && !trakaClassic.IsVisible && trakaStudio.Sat.Tekst.Length == 8
                 && studioJantar is SolidColorBrush { Color: var boja } && boja != ((SolidColorBrush)graphiteJantar).Color,
                 "Studio mora da ima svoju traku i svoje boje");
             Spisak.Tvrdi(Math.Abs(gornjaTraka.ActualHeight - visinaGraphite) < 0.5 && Math.Abs(visinaGraphite - visinaClassic) < 0.5,
@@ -167,6 +167,20 @@ public static class EkranTest
             Rec.Jezik = jezikTeme;
             await Cekaj(() => vm.Dan.Naslov == Rec.T("U etru"));
             vm.Plejer.KarticaSlediVreme = Rec.T("Sledi u {0}", "17:34:15");
+
+            // Tape recorder theme while a song really plays: the reels turn, the needles move and the lamp is lit on air.
+            vm.PrimeniTemu(false, false, false, true);
+            var magnetofon = (MagnetofonTraka)prozor.FindName("TrakaMagnetofon");
+            vm.Plejer.PovezanNaServer = true;
+            await Task.Delay(400);
+            double ugao = ((RotateTransform)magnetofon.KolutLevo.RenderTransform).Angle;
+            await Task.Delay(300);
+            Spisak.Tvrdi(magnetofon.IsVisible && ((RotateTransform)magnetofon.KolutLevo.RenderTransform).Angle != ugao, "kolut se ne okrece dok svira");
+            Spisak.Tvrdi(magnetofon.VuLevo.Otklon > 0.05, "VU igla se ne pomera dok svira");
+            Spisak.Tvrdi(Math.Abs(gornjaTraka.ActualHeight - visinaClassic) < 0.5, "Magnetofon menja visinu trake");
+            Slika("magnetofon-svira");
+            vm.Plejer.PovezanNaServer = false;
+            vm.PrimeniTemu(false, true, false);
 
             vm.OtvoriAlbume();
             await Cekaj(() => Svi<ZidPrikaz>(sadrzaj).Any(p => p.IsVisible));
@@ -882,6 +896,9 @@ public static class EkranTest
             vesti.UpdateLayout();
             Slikaj((FrameworkElement)vesti.Content, Path.Combine(folder, "vesti.png"));
             vesti.Hide();
+            foreach (var (sati, preHita) in new[] { (VestiProzor.SatiOd9, true), (VestiProzor.SatiOd10, false) })
+                Spisak.Tvrdi(dan.ZakaziVesti(new VestiZaDan(drugiJingl, sati, preHita)) && dan.VestiZaDatum?.Sati == sati, "vesti nisu sačuvane: " + sati);
+            dan.ZakaziVesti(null);
             prozor.UpdateLayout();
             await Cekaj(() => Nadji<DanPrikaz>(prozor)?.FindName("UveziGoogleKalendar") is Button);
             var priprema = Nadji<DanPrikaz>(prozor)!;
@@ -923,6 +940,101 @@ public static class EkranTest
             Klikni((Button)priprema.FindName("DugmeNazadIzIzvora"));
             return;
         }
+        if (scenario == "telefoni")
+        {
+            using var baza = new Bronxamp.Server.Baza(Path.Combine(folder, "server"));
+            var token = baza.NoviHost("studio");
+            var server = Bronxamp.Server.Program.Napravi(baza, false, "--urls=http://127.0.0.1:0");
+            await server.StartAsync();
+            var adresa = new Uri(server.Urls.First() + "/");
+            using var program = new Bronxamp.Sistem.ServerTelefona(adresa, token);
+            await program.SacuvajNalog("urednik@primer.rs", "lozinka-123", "editor");
+            await program.SacuvajNalog("kolega@primer.rs", "lozinka-123", "viewer");
+            var zetoni = baza.Prijavi("urednik@primer.rs", "lozinka-123", "samsung SM-A546B", "203.0.113.7")!;
+
+            // The settings save the connection, and the program then connects and sends by itself.
+            var p = new PodesavanjaProzor { Owner = prozor };
+            p.Show();
+            var zaUvoz = Path.Combine(folder, "za-uvoz.txt");
+            File.WriteAllText(zaUvoz, "https://primer.rs\r\n" + token);
+            p.UveziTelefon(zaUvoz);
+            Spisak.Tvrdi(((CheckBox)p.FindName("TelefonPolje")).IsChecked == true && ((TextBox)p.FindName("TelefonServer")).Text == "https://primer.rs"
+                && ((PasswordBox)p.FindName("TelefonKljucPolje")).Password == token, "uvoz iz fajla nije popunio polja");
+            ((TabControl)p.FindName("Kartice")).SelectedIndex = 4;
+            p.UpdateLayout();
+            await Task.Delay(300);
+            Slikaj((FrameworkElement)p.Content, Path.Combine(folder, "uvoz-telefona.png"));
+            ((TextBox)p.FindName("TelefonServer")).Text = adresa.ToString();
+            ((PasswordBox)p.FindName("TelefonKljucPolje")).Password = token;
+            Klikni((Button)p.FindName("DugmeSacuvaj"));
+            var sacuvano = Podesavanja.Ucitaj();
+            Spisak.Tvrdi(sacuvano.Telefon && sacuvano.TelefonKljuc.Length > 0 && !sacuvano.TelefonKljuc.Contains(token), "token nije sačuvan šifrovano");
+            Spisak.Tvrdi(!sacuvano.TelefonKomande, "komande moraju biti isključene dok se ne uključe");
+            p.Close();
+
+            var t = new TelefoniProzor(program, vm.Podesavanja) { Owner = prozor };
+            t.Show();
+            await Task.Delay(1500);
+            var sadrzajProzora = (FrameworkElement)t.Content;
+            var slika = new RenderTargetBitmap((int)sadrzajProzora.ActualWidth + 48, (int)sadrzajProzora.ActualHeight + 48, 96, 96, PixelFormats.Pbgra32);
+            var crtez = new DrawingVisual();
+            using (var dc = crtez.RenderOpen())
+            {
+                dc.DrawRectangle((Brush)Application.Current.FindResource("Panel"), null, new Rect(0, 0, slika.Width, slika.Height));
+                dc.DrawRectangle(new VisualBrush(sadrzajProzora) { Stretch = Stretch.None }, null, new Rect(24, 24, sadrzajProzora.ActualWidth, sadrzajProzora.ActualHeight));
+            }
+            slika.Render(crtez);
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(slika));
+            using (var izlaz = File.Create(Path.Combine(folder, "telefoni.png"))) png.Save(izlaz);
+            t.Close();
+
+            using var telefon = new System.Net.WebSockets.ClientWebSocket();
+            using var rok = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await telefon.ConnectAsync(new Uri($"ws://{adresa.Authority}/api/v1/ws"), rok.Token);
+            Task Posalji(System.Text.Json.Nodes.JsonObject o) => telefon.SendAsync(System.Text.Encoding.UTF8.GetBytes(o.ToJsonString()),
+                System.Net.WebSockets.WebSocketMessageType.Text, true, rok.Token);
+            async Task<System.Text.Json.Nodes.JsonObject> Cekaj(Func<System.Text.Json.Nodes.JsonObject, bool> uslov)
+            {
+                var deo = new byte[16 * 1024];
+                while (true)
+                {
+                    int duzina = 0;
+                    System.Net.WebSockets.ValueWebSocketReceiveResult r;
+                    do duzina += (r = await telefon.ReceiveAsync(deo.AsMemory(duzina), rok.Token)).Count;
+                    while (!r.EndOfMessage);
+                    var o = (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(deo.AsSpan(0, duzina))!;
+                    if (uslov(o)) return o;
+                }
+            }
+            await Posalji(new() { ["type"] = "auth", ["token"] = zetoni.AccessToken });
+            var prvo = await Cekaj(o => o["type"]?.ToString() == "state.snapshot" && o["player"] != null);
+            Spisak.Tvrdi(prvo["remoteEnabled"]!.ToString() == "false" && prvo["allowedActions"]!.AsArray().Count == 0, "telefon mora samo da gleda: " + prvo.ToJsonString());
+
+            // A real song in the real player, then a pause from the phone.
+            var pesma = ZvukTestovi.Wav(folder);
+            await vm.DodajMuzikuAsync([pesma]);
+            await Task.Delay(1500);
+            if (vm.Plejer.StanjeZvuka != Zvuk.ZvukStanje.Svira) vm.Plejer.PustiPauza();
+            await Task.Delay(1500);
+            Console.WriteLine($"plejer: {vm.Plejer.StanjeZvuka}, dozvoljeno: {string.Join(",", vm.DozvoljeneKomande())}");
+            vm.Podesavanja.TelefonKomande = true;
+            var svira = await Cekaj(o => o["type"]?.ToString() == "state.snapshot" && o["allowedActions"]!.AsArray().Any(a => a!.ToString() == "PAUSE"));
+            var merenje = System.Diagnostics.Stopwatch.StartNew();
+            await Posalji(new()
+            {
+                ["type"] = "command.request", ["commandId"] = Guid.NewGuid().ToString(), ["action"] = "PAUSE",
+                ["hostSessionId"] = svira["hostSessionId"]!.ToString(), ["expectedControlRevision"] = (long)svira["controlRevision"]!,
+                ["expectedPlaybackId"] = svira["player"]!["playbackId"]!.ToString(), ["issuedAt"] = DateTimeOffset.UtcNow,
+            });
+            var ishod = await Cekaj(o => o["type"]?.ToString() == "command.result");
+            Console.WriteLine($"komanda sa telefona: {ishod["status"]} {ishod["reason"]} za {merenje.ElapsedMilliseconds} ms");
+            Spisak.Tvrdi(ishod["status"]!.ToString() == "succeeded" && vm.Plejer.StanjeZvuka == Zvuk.ZvukStanje.Pauza, "plejer nije pauziran: " + ishod.ToJsonString());
+            vm.Plejer.Stop();
+            await server.DisposeAsync();
+            return;
+        }
+
         if (scenario == "meni-google")
         {
             vm.OtvoriSastaviDan();
@@ -1088,9 +1200,9 @@ public static class EkranTest
             vm.Dan.NaprednoOtvoreno = true;
             var strana = Svi<DanPrikaz>(sadrzaj).First(p => p.IsVisible);
             var skrolPripreme = (ScrollViewer)strana.FindName("Priprema");
-            foreach (var (g, st, k, ime) in new[] { (false, false, false, "classic"), (true, false, false, "graphite"), (false, true, false, "studio"), (false, false, true, "console") })
+            foreach (var (g, st, k, ime) in new[] { (false, false, false, "classic"), (true, false, false, "graphite"), (false, true, false, "studio"), (false, false, true, "console"), (false, false, false, "magnetofon") })
             {
-                vm.PrimeniTemu(g, st, k);
+                vm.PrimeniTemu(g, st, k, ime == "magnetofon");
                 foreach (var (s, v, sir) in new[] { (1914.0, 1010.0, "siroko"), (prozor.MinWidth, 760.0, "usko") })
                 {
                     prozor.Width = s;
@@ -1126,6 +1238,26 @@ public static class EkranTest
             vm.OtvoriSastaviDan();
             await Task.Delay(500);
             Spisak.Tvrdi(vm.Dan.SpicaKraj?.Naziv.Contains("Dobro jutro") == true, "špica za kraj se izgubila posle povratka na stranu");
+            // The tape recorder theme on the On air screen, with the day and a song in the top bar.
+            vm.PrimeniTemu(false, false, false, true);
+            vm.OtvoriDan(TabDana.Dan);
+            vm.Plejer.NaEtruPesma = "Guardian";
+            vm.Plejer.NaEtruIzvodjac = "Fates Warning";
+            vm.Plejer.PreostaloTekst = "02:13";
+            vm.Plejer.Odnos = 0.35;
+            vm.Plejer.KarticaSledi = "Rush - Animate";
+            vm.Plejer.KarticaSlediVreme = Rec.T("Sledi u {0}", "17:34:15");
+            var trakaMagnetofon = (MagnetofonTraka)prozor.FindName("TrakaMagnetofon");
+            foreach (var (s, v, ime) in new[] { (1914.0, 1010.0, "siroko"), (1440.0, 860.0, "srednje"), (prozor.MinWidth, 760.0, "usko") })
+            {
+                prozor.Width = s;
+                prozor.Height = v;
+                await Task.Delay(300);
+                trakaMagnetofon.VuLevo.PostaviOtklon(0.74);
+                trakaMagnetofon.VuDesno.PostaviOtklon(0.62);
+                Spisak.Tvrdi(trakaMagnetofon.IsVisible && vm.Tema == "Magnetofon", "Magnetofon nema svoju traku");
+                Slika("magnetofon-" + ime);
+            }
             vm.PrimeniTemu(true, false, false);
             prozor.Width = 1914;
             prozor.Height = 1010;
@@ -1540,7 +1672,7 @@ public static class EkranTest
             {
                 var kartice = (TabControl)podesavanja.FindName("Kartice");
                 var sacuvaj = (Button)podesavanja.FindName("DugmeSacuvaj");
-                string[] naslovi = ["General", "Library", "Audio", "Broadcasting"];
+                string[] naslovi = ["General", "Library", "Audio", "Broadcasting", "Phones"];
                 for (int i = 0; i < naslovi.Length; i++)
                 {
                     kartice.SelectedIndex = i;

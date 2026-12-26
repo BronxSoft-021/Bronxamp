@@ -1,0 +1,35 @@
+services:
+  bronxamp:
+    build: .
+    image: bronxamp-server:1.0
+    restart: unless-stopped
+    environment:
+      BRONXAMP_DANA_EVIDENCIJE: ${BRONXAMP_DANA_EVIDENCIJE:-90}
+      BRONXAMP_ORIGIN: ${BRONXAMP_ORIGIN:-}
+    volumes:
+      - podaci:/data
+    ports:
+      # Only for the reverse proxy on the same machine; it adds HTTPS and passes the WebSocket upgrade.
+      - "127.0.0.1:8787:8787"
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+  # Only when the server has no reverse proxy yet: docker compose --profile caddy up -d
+  # Needs BRONXAMP_DOMEN in .env and ports 80 and 443 free (not the case next to a website).
+  caddy:
+    image: caddy:2
+    profiles: [caddy]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${BRONXAMP_DOMEN:-localhost} --to bronxamp:8787
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy:/data
+
+volumes:
+  podaci:
+  caddy:

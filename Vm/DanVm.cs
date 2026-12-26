@@ -226,10 +226,15 @@ public sealed partial class DanRed(StavkaDana stavka) : ObservableObject
     [ObservableProperty] private bool _vanGranice;
     [ObservableProperty] private bool _tekuca;
     [ObservableProperty] private bool _gotova;
+    [ObservableProperty] private string _kraj = "";
+    [ObservableProperty] private string _segment = "";
+    [ObservableProperty] private string _jacina = "";
+    [ObservableProperty] private string _pustano = "";
 
     public void Osvezi(double tolerancija)
     {
         Pocetak = Stavka.Pocetak.ToString("HH:mm:ss");
+        Kraj = Stavka.Pocetak.AddSeconds(Stavka.Fajl.Trajanje).ToString("HH:mm:ss");
         if (Stavka.Zadato is not { } zadato)
         {
             Odstupanje = "";
@@ -446,6 +451,7 @@ public sealed partial class DanStrana : Strana
         Stanje = Rec.T(Stanje);
         if (RezultatProvereFajlova != null) RezultatProvereFajlova = Rec.T(RezultatProvereFajlova);
         foreach (var red in Stavke) red.OsveziJezik();
+        OsveziKolone();
         OsveziOpisDana();
     }
 
@@ -1099,6 +1105,7 @@ public sealed partial class DanStrana : Strana
                 < p.First.Pocetak.AddSeconds(p.First.Fajl.Trajanje - TokDana.Preklop(p.First, p.Second, dan.Prelaz))))
             PreracunajOdPocetka(dan);
         foreach (var s in dan.Stavke) Stavke.Add(new DanRed(s));
+        _pustanja = ProslaPustanja.Ucitaj(Putanje.Emitovano, Enum.GetValues<VrstaStavke>().Select(NazivVrste).Append("Vesti").Distinct());
         OsveziProbleme();
         OsveziRedove();
         OsveziOstatak();
@@ -1127,7 +1134,27 @@ public sealed partial class DanStrana : Strana
             if (posleHita && (r.Stavka.Pocetak - zadato).TotalMinutes is > 0 and < 9) r.VanGranice = false;
         }
 
+        OsveziKolone();
         OsveziOpisDana();
+    }
+
+    private Dictionary<string, List<DateTime>> _pustanja = [];
+
+    /// <summary>Which segment each item is in, how much loudness normalization changes it and when it was last on air.</summary>
+    public void OsveziKolone()
+    {
+        if (_dan == null || Stavke.Count != _dan.Stavke.Count) return;
+        foreach (var deo in PodelaDana.Podeli(_dan.Stavke))
+            for (int i = deo.Od; i < deo.Do; i++) Stavke[i].Segment = Rec.T(deo.Naziv);
+        foreach (var red in Stavke)
+        {
+            red.Jacina = _plejer.OpisPojacanja(red.Stavka.Fajl.Putanja);
+            var kada = ProslaPustanja.Poslednje(_pustanja, Opis(red.Stavka), red.Stavka.Pocetak);
+            red.Pustano = kada is not { } k ? ""
+                : k.Date == red.Stavka.Pocetak.Date ? Rec.T("danas {0:HH:mm}", k)
+                : k.Date == red.Stavka.Pocetak.Date.AddDays(-1) ? Rec.T("juče {0:HH:mm}", k)
+                : k.ToString("dd.MM. HH:mm");
+        }
     }
 
     private void OsveziOpisDana()
@@ -1822,6 +1849,8 @@ public sealed partial class DanStrana : Strana
     }
 
     /// <summary>The bottom bar while the day plays: how long the segment lasts, and what comes next by the clock.</summary>
+    public string SegmentNaEtru => StatusPrograma()?.Segment ?? "";
+
     private (string Segment, string Sledece)? StatusPrograma()
     {
         if (!Aktivan || _dan == null || _tekuca < 0 || PodelaDana.Segment(_dan.Stavke, _tekuca) is not { } segment) return null;

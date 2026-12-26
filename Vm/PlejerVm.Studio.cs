@@ -288,6 +288,7 @@ public sealed partial class PlejerVm
     private void OsveziStudio()
     {
         OsveziVremeMikrofona();
+        OsveziPaletu();
         if (_poslednjiMikrofon && !_zvuk.ProveriMikrofon())
             PrikaziGreskuMikrofona("Mikrofon je isključen jer je uređaj nedostupan.");
         if (_poslednjiMikrofon != MikrofonUkljucen || _poslednjiMonitor != MonitorMikrofona)

@@ -1,0 +1,143 @@
+package rs.bronxsoft.bronxamp;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.os.SystemClock;
+
+import org.json.JSONObject;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/** Keeps the connection open also with the screen off, and notifies. */
+public final class Nadzor extends Service {
+    private static final long RAZMAK_MS = 5_000;
+    private static final int STALNO = 1;
+
+    private final Dogadjaji dogadjaji = new Dogadjaji();
+    private final Handler posao = new Handler(Looper.getMainLooper());
+    private PowerManager.WakeLock budnost;
+    private String poslednjiPut = "", poslednjaPesma = "", stalno = "";
+
+    private final Runnable provera = new Runnable() {
+        @Override
+        public void run() {
+            proveri();
+            posao.postDelayed(this, RAZMAK_MS);
+        }
+    };
+
+    private String t(int id, Object... p) {
+        return Stanje.preveden(this).getString(id, p);
+    }
+
+    @Override
+    public void onCreate() {
+        NotificationManager m = getSystemService(NotificationManager.class);
+        m.createNotificationChannel(new NotificationChannel("stanje", t(R.string.kanal_stanje), NotificationManager.IMPORTANCE_LOW));
+        // A channel cannot be changed once it exists, so the louder one has a new name.
+        m.deleteNotificationChannel("upozorenja");
+        NotificationChannel upozorenja = new NotificationChannel("upozorenja2", t(R.string.kanal_upozorenja), NotificationManager.IMPORTANCE_HIGH);
+        upozorenja.enableVibration(true);
+        upozorenja.setVibrationPattern(new long[]{0, 400, 200, 400});
+        m.createNotificationChannel(upozorenja);
+        Notification n = obavestenje("stanje", t(R.string.pratim), "");
+        if (Build.VERSION.SDK_INT >= 34) startForeground(STALNO, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        else startForeground(STALNO, n);
+        budnost = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bronxamp:nadzor");
+        budnost.acquire();
+    }
+
+    @Override
+    public int onStartCommand(Intent namera, int zastavice, int broj) {
+        if (Stanje.prijavljen(this)) Uzivo.ukljuci(this, "nadzor");
+        posao.removeCallbacks(provera);
+        posao.postDelayed(provera, RAZMAK_MS);
+        return START_STICKY;
+    }
+
+    private void proveri() {
+        NotificationManager m = getSystemService(NotificationManager.class);
+        if (Uzivo.odjavljen) {
+            Stanje.odjavi(this);
+            m.notify(2, obavestenje("upozorenja2", t(R.string.odjavljen), ""));
+            stopSelf();
+            return;
+        }
+        if (!Stanje.prijavljen(this)) return;
+        long sada = SystemClock.elapsedRealtime();
+        List<Dogadjaji.Vrsta> nove;
+        String naslov, opis = "";
+        JSONObject s = Uzivo.stanje;
+        if (Uzivo.svez() && s != null) {
+            JSONObject player = s.optJSONObject("player");
+            poslednjiPut = new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date());
+            poslednjaPesma = Stanje.tekst(player, "title");
+            Stanje.noviJezik(this, s);
+            nove = dogadjaji.odgovor(sada, s.optBoolean("dan"), s.optBoolean("etar"));
+            naslov = poslednjaPesma.isEmpty() ? t(R.string.pratim) : poslednjaPesma;
+            opis = Stanje.tekst(player, "artist");
+        } else {
+            nove = dogadjaji.cutanje(sada);
+            naslov = t(Uzivo.spojen ? R.string.ne_javlja : R.string.nema_servera);
+        }
+        if (!(naslov + opis).equals(stalno)) {
+            stalno = naslov + opis;
+            m.notify(STALNO, obavestenje("stanje", naslov, opis));
+        }
+        for (Dogadjaji.Vrsta v : nove) javi(m, v);
+    }
+
+    // A problem and its end share a number, so the good news replaces the bad.
+    private void javi(NotificationManager m, Dogadjaji.Vrsta v) {
+        int broj;
+        String naslov, opis = "";
+        switch (v) {
+            case NE_JAVLJA:
+                broj = 2;
+                naslov = t(Uzivo.spojen ? R.string.ne_javlja : R.string.nema_servera);
+                opis = t(R.string.poslednji_put, poslednjiPut, poslednjaPesma);
+                break;
+            case JAVLJA_SE: broj = 2; naslov = t(R.string.javlja_se); break;
+            case PUKLA: broj = 3; naslov = t(R.string.pukla); break;
+            case VRATILA: broj = 3; naslov = t(R.string.vratila); break;
+            default: broj = 4; naslov = t(R.string.krenuo); break;
+        }
+        m.notify(broj, obavestenje("upozorenja2", naslov, opis));
+    }
+
+    private Notification obavestenje(String kanal, String naslov, String opis) {
+        PendingIntent otvori = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        return new Notification.Builder(this, kanal)
+                .setSmallIcon(R.drawable.znak)
+                .setContentTitle(naslov)
+                .setContentText(opis)
+                .setContentIntent(otvori)
+                .setOnlyAlertOnce(kanal.equals("stanje"))
+                .build();
+    }
+
+    @Override
+    public void onDestroy() {
+        posao.removeCallbacks(provera);
+        Uzivo.iskljuci("nadzor");
+        if (budnost.isHeld()) budnost.release();
+    }
+
+    @Override
+    public IBinder onBind(Intent namera) {
+        return null;
+    }
+}

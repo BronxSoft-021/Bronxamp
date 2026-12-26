@@ -121,6 +121,13 @@ public partial class DanPrikaz : UserControl
     private void Rastegni()
     {
         double ostalo = ListaDana.ActualWidth - 38 - 72 - 104 - 66 - 72 - 82 - 84 - 16;
+        // The extra columns show only while artist and title still have room, the more useful ones first.
+        foreach (var (kolona, sirina) in new[] { (KolonaSegment, 120), (KolonaJacina, 68), (KolonaPustano, 96), (KolonaKraj, 72) })
+        {
+            bool stane = ostalo - sirina >= 320;
+            kolona.Width = stane ? sirina : 0;
+            if (stane) ostalo -= sirina;
+        }
         if (ostalo < 300) ostalo = 300;
         KolonaIzvodjac.Width = ostalo * 0.45;
         KolonaNaslov.Width = ostalo * 0.55;

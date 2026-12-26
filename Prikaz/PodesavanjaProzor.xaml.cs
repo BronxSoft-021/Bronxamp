@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Bronxamp.Podaci;
+using Bronxamp.Sistem;
 using Bronxamp.Vm;
 using Microsoft.Win32;
 
@@ -37,8 +38,8 @@ public partial class PodesavanjaProzor : Window
         SourceInitialized += (_, _) => Sistem.ProzorStil.ZaobljeneIvice(this);
 
         var p = _vm.Podesavanja;
-        IzgledUEtru.SelectedIndex = p.KonzolaUEtru ? 3 : p.StudioUEtru ? 2 : p.GraphiteUEtru ? 1 : 0;
-        Closed += (_, _) => _vm.PrimeniTemu(p.GraphiteUEtru, p.StudioUEtru, p.KonzolaUEtru);
+        IzgledUEtru.SelectedIndex = p.MagnetofonUEtru ? 4 : p.KonzolaUEtru ? 3 : p.StudioUEtru ? 2 : p.GraphiteUEtru ? 1 : 0;
+        Closed += (_, _) => _vm.PrimeniTemu(p.GraphiteUEtru, p.StudioUEtru, p.KonzolaUEtru, p.MagnetofonUEtru);
         IcalAdresa.Password = _sacuvanaIcalAdresa = GoogleIcal.UcitajAdresu();
         TestKalendara.IsEnabled = _sacuvanaIcalAdresa.Length > 0;
         Closed += (_, _) => _testKalendara?.Cancel();
@@ -49,6 +50,11 @@ public partial class PodesavanjaProzor : Window
         Prelaz.Value = p.Prelaz;
         PrelazUAlbumima.IsChecked = p.PrelazUAlbumima;
         PrelazUDanu.IsChecked = p.PrelazUDanu;
+        TelefonPolje.IsChecked = p.Telefon;
+        TelefonServer.Text = p.TelefonServer;
+        TelefonKljucPolje.Password = Zastita.Desifruj(p.TelefonKljuc);
+        TelefonRacunar.Text = p.TelefonRacunar;
+        PrikaziTelefon();
         LimiterPolje.IsChecked = p.Limiter;
         NormalizujPolje.IsChecked = p.Normalizuj;
         CiljLufs.Text = p.CiljLufs.ToString(CultureInfo.InvariantCulture);
@@ -384,6 +390,56 @@ public partial class PodesavanjaProzor : Window
         StatusPreslusavanja.Text = "";
     }
 
+    private void NaTelefon(object sender, RoutedEventArgs e) => PrikaziTelefon();
+
+    private void PrikaziTelefon()
+    {
+        bool ukljucen = TelefonPolje.IsChecked == true;
+        TelefonPodaci.Visibility = ukljucen ? Visibility.Visible : Visibility.Collapsed;
+        TelefonOpis.Text = Rec.T("Telefon vidi šta svira i da li je veza tu. Komande rade samo ako ih uključiš u prozoru Telefoni.");
+    }
+
+    private void NaUvozTelefona(object sender, RoutedEventArgs e)
+    {
+        var izbor = new Microsoft.Win32.OpenFileDialog { Filter = Rec.T("Tekst fajl") + "|*.txt|" + Rec.T("Svi fajlovi") + "|*.*" };
+        if (izbor.ShowDialog(this) == true) UveziTelefon(izbor.FileName);
+    }
+
+    /// <summary>Fills the fields only; like anything typed, they count once saved.</summary>
+    public void UveziTelefon(string putanja)
+    {
+        var (adresa, token) = ("", "");
+        try
+        {
+            if (new System.IO.FileInfo(putanja).Length < 100_000) (adresa, token) = ServerTelefona.IzFajla(System.IO.File.ReadAllText(putanja));
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            Dnevnik.Greska("Uvoz podataka za telefone", ex);
+        }
+        if (adresa.Length == 0) adresa = TelefonServer.Text.Trim();
+        if (token.Length == 0 || adresa.Length == 0)
+        {
+            TelefonOpis.Text = Rec.T("U fajlu nisu nađeni adresa servera i token.");
+            return;
+        }
+        TelefonPolje.IsChecked = true;
+        TelefonServer.Text = adresa;
+        TelefonKljucPolje.Password = token;
+        TelefonOpis.Text = Rec.T("Podaci su uvezeni. Klikni Sačuvaj, pa obriši taj fajl.");
+    }
+
+    private void NaTelefoni(object sender, RoutedEventArgs e)
+    {
+        if (ServerTelefona.Adresa(TelefonServer.Text) is not { } adresa || TelefonKljucPolje.Password.Trim().Length == 0)
+        {
+            TelefonOpis.Text = Rec.T("Upiši adresu servera (https) i token računara.");
+            return;
+        }
+        using var server = new ServerTelefona(adresa, TelefonKljucPolje.Password.Trim());
+        new TelefoniProzor(server, _vm.Podesavanja) { Owner = this }.ShowDialog();
+    }
+
     private void NaSacuvaj(object sender, RoutedEventArgs e)
     {
         if (SacuvajPodesavanja()) StatusCuvanja.Text = Rec.T("Sačuvano");
@@ -432,7 +488,7 @@ public partial class PodesavanjaProzor : Window
     private void NaTemu(object sender, SelectionChangedEventArgs e)
     {
         if (!IsLoaded || sender is not ComboBox { SelectedItem: ComboBoxItem izbor }) return;
-        _vm.PrimeniTemu(izbor.Tag is "Graphite", izbor.Tag is "Studio", izbor.Tag is "Console");
+        _vm.PrimeniTemu(izbor.Tag is "Graphite", izbor.Tag is "Studio", izbor.Tag is "Console", izbor.Tag is "Magnetofon");
     }
 
     private bool SacuvajPodesavanja()
@@ -472,6 +528,15 @@ public partial class PodesavanjaProzor : Window
         p.PrelazUDanu = PrelazUDanu.IsChecked == true;
         if (int.TryParse(Nedelja.Text, out int nedelja) && nedelja is >= 1 and <= 520) p.UpozorenjeNedelja = nedelja;
 
+        p.Telefon = TelefonPolje.IsChecked == true;
+        p.TelefonServer = TelefonServer.Text.Trim();
+        var kljucServera = TelefonKljucPolje.Password.Trim();
+        if (kljucServera != Zastita.Desifruj(p.TelefonKljuc)) p.TelefonKljuc = Zastita.Sifruj(kljucServera);
+        p.TelefonRacunar = ServerTelefona.Ime(TelefonRacunar.Text);
+        bool telefonRadi = _vm.OsveziTelefon();
+        PrikaziTelefon();
+        if (!telefonRadi) TelefonOpis.Text = Rec.T("Upiši adresu servera (https) i token računara.");
+
         p.Slusalice = Slusalice.SelectedIndex > 0 ? Slusalice.SelectedItem as string : null;
         _vm.Plejer.IzaberiMikrofon(IzborMikrofona.SelectedItem as string);
 
@@ -482,6 +547,7 @@ public partial class PodesavanjaProzor : Window
         p.GraphiteUEtru = IzgledUEtru.SelectedItem is ComboBoxItem { Tag: "Graphite" };
         p.StudioUEtru = IzgledUEtru.SelectedItem is ComboBoxItem { Tag: "Studio" };
         p.KonzolaUEtru = IzgledUEtru.SelectedItem is ComboBoxItem { Tag: "Console" };
+        p.MagnetofonUEtru = IzgledUEtru.SelectedItem is ComboBoxItem { Tag: "Magnetofon" };
         p.Sacuvaj();
         _vm.Plejer.PripremiSledecu();
         return true;

@@ -9,7 +9,7 @@ public partial class VestiProzor : Window
 {
     private readonly DanStrana _strana;
     private string _putanja = "";
-    private const string SatiOd9 = "9, 11, 13, 15", SatiOd10 = "10, 12, 14, 16";
+    public const string SatiOd9 = "9:00, 11:00, 13:00, 15:00", SatiOd10 = "10:00, 12:00, 14:00, 16:00";
 
     public VestiProzor(DanStrana strana)
     {

@@ -282,6 +282,7 @@
                 <p:GraphiteTraka x:Name="TrakaGraphite" Visibility="{Binding SamoGraphite, Converter={StaticResource BoolUVidljivost}}" />
                 <p:StudioTraka x:Name="TrakaStudio" Visibility="{Binding PrikaziStudio, Converter={StaticResource BoolUVidljivost}}" />
                 <p:KonzolaTraka x:Name="TrakaKonzola" Visibility="{Binding PrikaziKonzolu, Converter={StaticResource BoolUVidljivost}}" />
+                <p:MagnetofonTraka x:Name="TrakaMagnetofon" Visibility="{Binding PrikaziMagnetofon, Converter={StaticResource BoolUVidljivost}}" />
                 <Grid x:Name="TrakaClassic" Visibility="{Binding PrikaziGraphite, Converter={StaticResource Ima}, ConverterParameter=obrnuto}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
@@ -394,7 +395,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- ===== Left menu ===== -->
-            <Border Grid.RowSpan="2" Style="{StaticResource PanelUEtru}" BorderThickness="0,0,1,0">
+            <Border Grid.RowSpan="2" p:IzgledEtar.Drvo="{Binding PrikaziMagnetofon}" Style="{StaticResource PanelUEtru}" BorderThickness="0,0,1,0">
                 <DockPanel x:Name="BocniMeni" Margin="18,12,18,12">
                     <Button x:Name="DugmeMenija" DockPanel.Dock="Top" Click="NaPromenuMenija"
                             Height="34" Padding="4,0" FontWeight="SemiBold" Margin="0,0,0,10">
@@ -766,7 +767,7 @@
         </Grid>
 
         <!-- ===== The song picked in the list, or the one playing ===== -->
-        <Border x:Name="PanelPesme" Grid.Row="3" Height="60" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Linija}"
+        <Border x:Name="PanelPesme" p:IzgledEtar.Drvo="{Binding PrikaziMagnetofon}" Grid.Row="3" Height="60" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Linija}"
                 BorderThickness="0,1,0,0" Padding="12,6">
             <Border.Style>
                 <Style TargetType="Border">
@@ -806,7 +807,7 @@
         </Border>
 
         <!-- ===== Buttons, totals, volume ===== -->
-        <Border Grid.Row="4" Style="{StaticResource PanelUEtru}" Padding="12,2,12,6">
+        <Border Grid.Row="4" p:IzgledEtar.Drvo="{Binding PrikaziMagnetofon}" Style="{StaticResource PanelUEtru}" Padding="12,2,12,6">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                     <Button x:Name="DugmePusti" Content="&#xE768;" Command="{Binding Plejer.PustiCommand}" ToolTip="Pusti">
@@ -860,7 +861,7 @@
         </Border>
 
         <!-- ===== Status bar ===== -->
-        <Border Grid.Row="5" Background="{DynamicResource Pozadina}" BorderBrush="{DynamicResource Linija}" BorderThickness="0,1,0,0" Padding="12,0">
+        <Border Grid.Row="5" p:IzgledEtar.Drvo="{Binding PrikaziMagnetofon}" Background="{DynamicResource Pozadina}" BorderBrush="{DynamicResource Linija}" BorderThickness="0,1,0,0" Padding="12,0">
             <DockPanel LastChildFill="False">
                 <Button x:Name="DugmeVerzija" DockPanel.Dock="Right" Style="{StaticResource StavkaMenija}" Click="NaVerzije" ToolTip="Šta je novo" FontSize="12" Padding="0">
                     <TextBlock Text="{Binding Verzija}" FontSize="12" Foreground="{DynamicResource Mutan}" />

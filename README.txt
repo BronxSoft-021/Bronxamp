@@ -23,6 +23,7 @@ Kako dalje:
 
 Verzije:
 Cela istorija je u programu: klik na verziju levo dole (Verzije.cs).
+- 1.2.145.152 (26. 12. 2026.): + nova tema Magnetofon (koluti, VU igle, crvena lampa); − telefoni imaju svoju karticu u Podešavanjima; + aplikacija na telefonu odbrojava do početka programa; + adresa i token za telefone mogu da se uvezu iz fajla; − vesti mogu ponovo da se sačuvaju; + kolone Segment, Jačina, Puštano i Kraj u U etru; + jingl paleta F2-F8; + Android aplikacija preko vašeg servera (folder Server): zeleno/crveno, obaveštenja, a Play/Pauza/Stop samo ako ih uključite; − u Studiju sekunde kao brojke sata, bez kruga
 - 1.2.139.149 (24. 12. 2026.): + tema Console sa mikserom; + mikrofon (dugme i F9) i dugme za teme; + špica za kraj dana; + vesti četiri puta dnevno, od 9h pre hita ili od 10h; − Sastavi dan koristi ceo ekran.
 - 1.1.132.144 (21. 12. 2026.): + Classic, Graphite i Studio za ceo Bronxamp; − ručno ugašeno emitovanje ostaje ugašeno posle oporavka podešavanja.
 - 1.1.131.143 (21. 12. 2026.): − zaustavljen dan se ne vraća kao pokrenut iz rezervne kopije; − fajl koji nestane pri prekinutom čuvanju vraća se iz kopije; − dnevnik rada broji sve greške i posle 5.000 zapisa; − uključivanje emitovanja ne zaustavlja prozor; − ponovno uključivanje ne čeka zaostalu pauzu; − novi pokušaj povezivanja najkasnije na 15 s.

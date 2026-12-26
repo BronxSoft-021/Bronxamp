@@ -1,0 +1,51 @@
+<!-- Seven jingles on F2 to F8, played over the music; F1 stays help and F9 the microphone. -->
+<UserControl x:Class="Bronxamp.Prikaz.JinglPaleta"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:p="clr-namespace:Bronxamp.Prikaz">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Vidljivo" />
+        <p:ImaUVidljivost x:Key="Ima" />
+    </UserControl.Resources>
+    <StackPanel>
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <CheckBox x:Name="Uredi" Content="{p:Prevod Uredi}" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource Tekst}" />
+                <Button x:Name="Sakrij" Click="NaSakrij" Style="{StaticResource Dugme}" Padding="9,2" Focusable="False" />
+            </StackPanel>
+            <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                <Run x:Name="Naslov" FontWeight="SemiBold" /><Run x:Name="Objasnjenje" Foreground="{DynamicResource Mutan}" />
+            </TextBlock>
+        </DockPanel>
+        <ItemsControl x:Name="Dugmad" ItemsSource="{Binding Paleta}" Margin="0,4,0,0">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Button Click="NaDugme" Margin="0,0,6,0" Height="46" Padding="6,2" Focusable="False" ToolTip="{Binding Naziv}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource Dugme}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Svira}" Value="True">
+                                        <Setter Property="Background" Value="#B3362E" />
+                                        <Setter Property="Foreground" Value="White" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <StackPanel>
+                            <TextBlock HorizontalAlignment="Center" FontSize="11">
+                                <Run Text="{Binding Taster, Mode=OneWay}" FontWeight="Bold" />
+                                <Run Text="{Binding Opis, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Text="{Binding Naziv}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,128 @@
+using System.Net.WebSockets;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Bronxamp.Sistem;
+
+/// <summary>
+/// The open connection from this computer to the server: state goes out, commands come in. Everything happens in
+/// the background and nothing in the player ever waits for it.
+/// </summary>
+public sealed class HostVeza : IDisposable
+{
+    private readonly Uri _adresa;
+    private readonly string _token, _ime;
+    private readonly Func<bool> _zauzet;
+    private readonly CancellationTokenSource _kraj = new();
+    private readonly SemaphoreSlim _slanje = new(1);
+    private volatile ClientWebSocket? _ws;
+
+    /// <summary>The server's clock minus this one.</summary>
+    public TimeSpan Pomak { get; private set; }
+    public bool Povezan => _ws != null;
+
+    /// <summary>Raised on a background thread.</summary>
+    public event Action<JsonObject>? Komanda;
+    /// <summary>A new connection: the next state has to go whole.</summary>
+    public event Action? Spojen;
+    /// <summary>Once per outage, with the reason.</summary>
+    public event Action<string>? Prekid;
+
+    public HostVeza(Uri server, string token, string ime, Func<bool> zauzet)
+    {
+        var u = new UriBuilder(new Uri(server, "api/v1/ws")) { Scheme = server.Scheme == Uri.UriSchemeHttps ? "wss" : "ws" };
+        _adresa = u.Uri;
+        (_token, _ime, _zauzet) = (token, ime, zauzet);
+    }
+
+    public void Pokreni() => _ = Task.Run(Radi);
+
+    private async Task Radi()
+    {
+        int cekanje = 1;
+        bool javljeno = false;
+        while (!_kraj.IsCancellationRequested)
+        {
+            string razlog = "";
+            using var ws = new ClientWebSocket();
+            try
+            {
+                ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(5);
+                ws.Options.KeepAliveTimeout = TimeSpan.FromSeconds(15);
+                using (var rok = CancellationTokenSource.CreateLinkedTokenSource(_kraj.Token))
+                {
+                    rok.CancelAfter(TimeSpan.FromSeconds(10));
+                    await ws.ConnectAsync(_adresa, rok.Token);
+                    var poslato = DateTimeOffset.UtcNow;
+                    await Salji(ws, new JsonObject { ["v"] = 1, ["type"] = "auth", ["kind"] = "host", ["token"] = _token, ["name"] = _ime, ["busy"] = _zauzet() });
+                    var odgovor = await Primi(ws, rok.Token);
+                    if (odgovor?["type"]?.ToString() != "auth.ok")
+                        throw new WebSocketException(odgovor?["code"]?.ToString() ?? ws.CloseStatusDescription ?? "auth");
+                    var sredina = poslato + (DateTimeOffset.UtcNow - poslato) / 2;
+                    Pomak = DateTimeOffset.TryParse(odgovor["serverTime"]?.ToString(), out var s) ? s - sredina : TimeSpan.Zero;
+                }
+                _ws = ws;
+                cekanje = 1;
+                javljeno = false;
+                Spojen?.Invoke();
+                while (await Primi(ws, _kraj.Token) is { } p)
+                    if (p["type"]?.ToString() == "command.execute") Komanda?.Invoke(p);
+                razlog = ws.CloseStatusDescription ?? "";
+            }
+            catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or JsonException or System.Net.Http.HttpRequestException or ObjectDisposedException or InvalidOperationException)
+            {
+                razlog = ex.Message;
+            }
+            finally
+            {
+                _ws = null;
+            }
+            if (_kraj.IsCancellationRequested) return;
+            if (!javljeno) Prekid?.Invoke(razlog);
+            javljeno = true;
+            try { await Task.Delay(TimeSpan.FromSeconds(cekanje + Random.Shared.NextDouble()), _kraj.Token); }
+            catch (OperationCanceledException) { return; }
+            cekanje = Math.Min(cekanje * 2, 30);
+        }
+    }
+
+    private static async Task<JsonObject?> Primi(ClientWebSocket ws, CancellationToken prekid)
+    {
+        using var sve = new MemoryStream();
+        var deo = new byte[4096];
+        while (true)
+        {
+            var r = await ws.ReceiveAsync(deo.AsMemory(), prekid);
+            if (r.MessageType != WebSocketMessageType.Text || sve.Length + r.Count > 16 * 1024) return null;
+            sve.Write(deo, 0, r.Count);
+            if (r.EndOfMessage) return JsonNode.Parse(sve.ToArray()) as JsonObject;
+        }
+    }
+
+    private async Task Salji(ClientWebSocket ws, JsonObject poruka)
+    {
+        await _slanje.WaitAsync(_kraj.Token);
+        try
+        {
+            using var rok = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            await ws.SendAsync(Encoding.UTF8.GetBytes(poruka.ToJsonString()), WebSocketMessageType.Text, true, rok.Token);
+        }
+        finally { _slanje.Release(); }
+    }
+
+    /// <summary>Sends if connected; what cannot go now is dropped, the next state replaces it.</summary>
+    public async Task Posalji(JsonObject poruka)
+    {
+        if (_ws is not { } ws) return;
+        try { await Salji(ws, poruka); }
+        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or ObjectDisposedException or InvalidOperationException) { ws.Abort(); }
+    }
+
+    public void Dispose()
+    {
+        _kraj.Cancel();
+        try { _ws?.Abort(); }
+        catch (ObjectDisposedException) { }
+    }
+}

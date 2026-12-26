@@ -221,6 +221,15 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         return Glasnoca.PojacanjeDb(jacina, vrh, obrada.Normalizuj, obrada.CiljLufs, obrada.PragDb);
     }
 
+    /// <summary>"+1.8 dB": what normalization does to this file; empty when it is off or the file is not measured.</summary>
+    public string OpisPojacanja(string putanja)
+    {
+        var obrada = Volatile.Read(ref _obrada);
+        if (!obrada.Normalizuj || _katalog == null) return "";
+        var (jacina, vrh) = _katalog.Glasnoca(putanja);
+        return jacina == null ? "" : $"{Glasnoca.PojacanjeDb(jacina, vrh, true, obrada.CiljLufs, obrada.PragDb):+0.0;-0.0;0.0}";
+    }
+
     private void OznaciTekucu(Pesma pesma)
     {
         Tekuca = pesma;
@@ -320,6 +329,20 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         Svira = _zvuk.Stanje == ZvukStanje.Svira;
         Promenjeno?.Invoke();
     }
+
+    public ZvukStanje StanjeZvuka => _zvuk.Stanje;
+    /// <summary>A new object for every song that starts, also for the same file played twice.</summary>
+    public object? StavkaNaEtru => _zvuk.Tekuca;
+    public double PozicijaSekundi => _zvuk.Pozicija;
+    public double TrajanjeSekundi => _zvuk.Trajanje;
+    public bool ImaTekucu => Red.Tekuca != null;
+    /// <summary>For the phones: off, connecting, connected or lost.</summary>
+    public string StanjeStrima => !_stream.Zeljeno ? "off" : _stream.Stanje switch
+    {
+        StreamStanje.NaEtru => "connected",
+        StreamStanje.Greska => "lost",
+        _ => "connecting",
+    };
 
     [RelayCommand]
     public void PustiPauza()

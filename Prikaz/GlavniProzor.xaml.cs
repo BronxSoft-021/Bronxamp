@@ -91,7 +91,7 @@ public partial class GlavniProzor : Window
         }
         if (p.Uvecan) WindowState = WindowState.Maximized;
 
-        foreach (var traka in new[] { Napredak, TrakaGraphite.Napredak, TrakaStudio.Napredak, TrakaKonzola.Napredak })
+        foreach (var traka in new[] { Napredak, TrakaGraphite.Napredak, TrakaStudio.Napredak, TrakaKonzola.Napredak, TrakaMagnetofon.Napredak })
             traka.Premotano += odnos =>
             {
                 vm.Plejer.PremotajNa(odnos);
@@ -297,6 +297,16 @@ public partial class GlavniProzor : Window
         {
             Pretraga.Focus();
             Pretraga.SelectAll();
+            e.Handled = true;
+        }
+        else if (e.Key is >= Key.F2 and <= Key.F8 && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            if (!e.IsRepeat) _vm.Plejer.PritisniPaletu(e.Key - Key.F2);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && _vm.Plejer.JinglSvira)
+        {
+            _vm.Plejer.ZaustaviJingl();
             e.Handled = true;
         }
         else if (e.Key == Key.Escape && Keyboard.FocusedElement == Pretraga)

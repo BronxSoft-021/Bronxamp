@@ -50,6 +50,8 @@ public sealed class Podesavanja
     public bool StudioUEtru { get; set; }
     /// <summary>Console theme: charcoal and orange, its own top bar and the broadcast mixer on the On air screen.</summary>
     public bool KonzolaUEtru { get; set; }
+    /// <summary>Tape recorder theme: walnut, aluminium, two turning reels and two needle meters.</summary>
+    public bool MagnetofonUEtru { get; set; }
     public bool MixerOtvoren { get; set; } = true;
     public string? Mikrofon { get; set; }
     public double JacinaMuzike { get; set; } = 1;
@@ -81,6 +83,16 @@ public sealed class Podesavanja
     public ProfilEmitovanja? AktivniProfil => ProfiliEmitovanja.FirstOrDefault(p => p.Id == AktivniProfilId);
 
     /// <summary>The opening of the day. Empty until the people pick it.</summary>
+    /// <summary>Sending what is on air to the server the phones read; the key is stored encrypted like the passwords.</summary>
+    public bool Telefon { get; set; }
+    public string TelefonServer { get; set; } = "";
+    public string TelefonKljuc { get; set; } = "";
+    public string TelefonRacunar { get; set; } = Environment.MachineName;
+    /// <summary>Off until turned on in the Phones window: a phone then only watches.</summary>
+    public bool TelefonKomande { get; set; }
+    /// <summary>The jingles on F2 to F8; an empty string is a free button.</summary>
+    public List<string> JinglPaleta { get; set; } = [];
+    public bool JinglPaletaSakrivena { get; set; }
     public string? PocetakSpica { get; set; }
 
     /// <summary>The closing, if the radio has one.</summary>

@@ -15,7 +15,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
-    <Version>1.2.139.149</Version>
+    <Version>1.2.145.152</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>BronxSoft Bronxamp</Product>
     <AssemblyTitle>BronxSoft Bronxamp</AssemblyTitle>
@@ -34,6 +34,11 @@
     <Page Remove="Testovi\**" />
     <None Remove="Testovi\**" />
     <EmbeddedResource Remove="Testovi\**" />
+    <Compile Remove="Server\**" />
+    <Page Remove="Server\**" />
+    <None Remove="Server\**" />
+    <Content Remove="Server\**" />
+    <EmbeddedResource Remove="Server\**" />
     <Compile Remove="publish\**" />
     <None Remove="publish\**" />
   </ItemGroup>

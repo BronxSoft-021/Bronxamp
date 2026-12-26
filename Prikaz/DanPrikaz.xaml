@@ -43,7 +43,7 @@
                     <Setter Property="Foreground" Value="{DynamicResource Istaknuto}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding JeJingl}" Value="True">
-                    <Setter Property="Foreground" Value="#6FC3D6" />
+                    <Setter Property="Foreground" Value="{DynamicResource JinglBoja}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Tekuca}" Value="True">
                     <Setter Property="Background" Value="{DynamicResource TekucaStavka}" />
@@ -57,8 +57,8 @@
                 </MultiDataTrigger>
                 <DataTrigger Binding="{Binding JeRupa}" Value="True">
                     <Setter Property="Height" Value="Auto" />
-                    <Setter Property="Foreground" Value="{StaticResource Upozorenje}" />
-                    <Setter Property="Background" Value="#2E2A1E" />
+                    <Setter Property="Foreground" Value="{DynamicResource Upozorenje}" />
+                    <Setter Property="Background" Value="{DynamicResource PodlogaHita}" />
                     <Setter Property="ToolTip" Value="{p:Prevod Prevuci jingl ili pesmu na ovaj red da popuniš rupu.}" />
                 </DataTrigger>
             </Style.Triggers>
@@ -99,7 +99,7 @@
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding JeJingl}" Value="True">
                     <Setter TargetName="ZnakVrste" Property="Text" Value="&#xE767;" />
-                    <Setter TargetName="ZnakVrste" Property="Foreground" Value="#9ED2E2" />
+                    <Setter TargetName="ZnakVrste" Property="Foreground" Value="{DynamicResource JinglZnak}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Vrsta}" Value="HitDana">
                     <Setter TargetName="ZnakVrste" Property="Text" Value="&#xE735;" />
@@ -117,7 +117,7 @@
             <TextBlock x:Name="Tekst" Text="{Binding Odstupanje}" FontSize="12.5" Foreground="{DynamicResource Mutan}" HorizontalAlignment="Right" />
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding VanGranice}" Value="True">
-                    <Setter TargetName="Tekst" Property="Foreground" Value="{StaticResource Upozorenje}" />
+                    <Setter TargetName="Tekst" Property="Foreground" Value="{DynamicResource Upozorenje}" />
                     <Setter TargetName="Tekst" Property="FontWeight" Value="SemiBold" />
                 </DataTrigger>
             </DataTemplate.Triggers>
@@ -217,7 +217,7 @@
                             <TextBlock x:Name="Strelica" Text="&#xE76C;" FontFamily="{StaticResource Ikone}" FontSize="9" Foreground="{DynamicResource Mutan}"
                                        VerticalAlignment="Center" Margin="0,0,8,0" />
                             <TextBlock x:Name="Naziv" Text="{Binding Naziv}" FontSize="14" Foreground="{DynamicResource Tekst}" TextTrimming="CharacterEllipsis" />
-                            <Border Background="#33333F" CornerRadius="9" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center"
+                            <Border Background="{DynamicResource PovrsinaHover}" CornerRadius="9" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center"
                                     Visibility="{Binding JeEmisija, Converter={StaticResource BoolUVidljivost}}">
                                 <TextBlock Text="emisija" FontSize="11" Foreground="{DynamicResource Mutan}" />
                             </Border>
@@ -226,7 +226,7 @@
                             <TextBlock Text="{Binding Opis}" Foreground="{DynamicResource Mutan}" FontSize="12.5" />
                             <TextBlock Text="{Binding Visak, StringFormat='  ·  {0}'}" Foreground="{DynamicResource Mutan}" FontSize="12.5"
                                        Visibility="{Binding Visak, Converter={StaticResource Ima}}" ToolTip="Ove pesme ne staju u blok i neće se pustiti. Klik na red ih pokazuje." />
-                            <TextBlock Text="{Binding Upozorenje}" Foreground="{StaticResource Upozorenje}" FontSize="12.5" FontWeight="SemiBold" Margin="12,0,0,0"
+                            <TextBlock Text="{Binding Upozorenje}" Foreground="{DynamicResource Upozorenje}" FontSize="12.5" FontWeight="SemiBold" Margin="12,0,0,0"
                                        Visibility="{Binding Upozorenje, Converter={StaticResource Ima}}" />
                         </StackPanel>
                     </Grid>
@@ -253,7 +253,7 @@
                                 </Grid>
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding JeJingl}" Value="True">
-                                        <Setter TargetName="Ime" Property="Foreground" Value="#6FC3D6" />
+                                        <Setter TargetName="Ime" Property="Foreground" Value="{DynamicResource JinglBoja}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Istaknuta}" Value="True">
                                         <Setter TargetName="Ime" Property="Foreground" Value="{DynamicResource Akcenat}" />
@@ -280,7 +280,7 @@
                     <Setter TargetName="Vreme" Property="Foreground" Value="{DynamicResource Akcenat}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding ImaUpozorenje}" Value="True">
-                    <Setter TargetName="Red" Property="Background" Value="#2E2A1E" />
+                    <Setter TargetName="Red" Property="Background" Value="{DynamicResource PodlogaHita}" />
                 </DataTrigger>
                 <Trigger SourceName="Red" Property="IsMouseOver" Value="True">
                     <Setter TargetName="Red" Property="Background" Value="{DynamicResource PovrsinaHover}" />
@@ -364,15 +364,15 @@
                 <Border x:Name="Semafor" CornerRadius="10" Padding="14,10" Margin="0,0,0,12" BorderThickness="1">
                     <Border.Style>
                         <Style TargetType="Border">
-                            <Setter Property="Background" Value="#1C2A22" />
+                            <Setter Property="Background" Value="{DynamicResource PodlogaSpremno}" />
                             <Setter Property="BorderBrush" Value="#3FAF6D" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding Semafor}" Value="paznja">
-                                    <Setter Property="Background" Value="#2E2A1E" />
-                                    <Setter Property="BorderBrush" Value="{StaticResource Upozorenje}" />
+                                    <Setter Property="Background" Value="{DynamicResource PodlogaHita}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource Upozorenje}" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding Semafor}" Value="greska">
-                                    <Setter Property="Background" Value="#322329" />
+                                    <Setter Property="Background" Value="{DynamicResource PodlogaGreske}" />
                                     <Setter Property="BorderBrush" Value="#E06C75" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding Semafor}" Value="prazno">
@@ -391,7 +391,7 @@
                                         <Setter Property="Fill" Value="#3FAF6D" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Semafor}" Value="paznja">
-                                                <Setter Property="Fill" Value="{StaticResource Upozorenje}" />
+                                                <Setter Property="Fill" Value="{DynamicResource Upozorenje}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Semafor}" Value="prazno">
                                                 <Setter Property="Fill" Value="{DynamicResource Mutan}" />
@@ -530,7 +530,7 @@
                                     </DockPanel>
                                     <WrapPanel Margin="150,2,0,0">
                                         <TextBlock Text="{Binding Opis}" Foreground="{DynamicResource Mutan}" FontSize="12.5" VerticalAlignment="Center" Margin="0,2,12,2" />
-                                        <Border Background="#33333F" CornerRadius="9" Padding="7,1" Margin="0,2,12,2" VerticalAlignment="Center"
+                                        <Border Background="{DynamicResource PovrsinaHover}" CornerRadius="9" Padding="7,1" Margin="0,2,12,2" VerticalAlignment="Center"
                                                 ToolTip="Blok: muzički folder. Pusti celo: album ili emisija ide bez prekida.">
                                             <TextBlock Text="{Binding VrstaOpis}" FontSize="11" Foreground="{DynamicResource Mutan}" />
                                         </Border>
@@ -686,7 +686,7 @@
                                 <TextBlock Grid.Row="0" Text="Špica za početak" Foreground="{DynamicResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,0,14,0" />
                                 <Grid Grid.Row="0" Grid.Column="1" Margin="0,3">
                                     <ComboBox Style="{StaticResource PadajuciSpisak}" ItemsSource="{Binding SviJinglovi}" DisplayMemberPath="Naziv" SelectedItem="{Binding Spica}" MinHeight="33" />
-                                    <TextBlock Text="Nije izabrano" Foreground="{StaticResource Upozorenje}" FontSize="13" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False"
+                                    <TextBlock Text="Nije izabrano" Foreground="{DynamicResource Upozorenje}" FontSize="13" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False"
                                                Visibility="{Binding Spica, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
                                 </Grid>
                                 <TextBlock Grid.Row="1" Text="Špica za kraj" Foreground="{DynamicResource Tekst}" FontSize="13" VerticalAlignment="Center" Margin="0,0,14,0" />
@@ -789,10 +789,14 @@
                     <GridView AllowsColumnReorder="False" ColumnHeaderContainerStyle="{StaticResource ZaglavljeKolone}">
                         <GridViewColumn x:Name="KolonaRedniBroj" Header="#" Width="38" CellTemplate="{StaticResource CelijaRedniBroj}" />
                         <GridViewColumn Header="Početak" Width="72" DisplayMemberBinding="{Binding Pocetak}" />
+                        <GridViewColumn x:Name="KolonaKraj" Header="Kraj" Width="72" DisplayMemberBinding="{Binding Kraj}" />
                         <GridViewColumn Header="Vrsta" Width="104" CellTemplate="{StaticResource CelijaVrstaDana}" />
+                        <GridViewColumn x:Name="KolonaSegment" Header="Segment" Width="120" DisplayMemberBinding="{Binding Segment}" />
                         <GridViewColumn x:Name="KolonaIzvodjac" Header="Izvođač" Width="200" DisplayMemberBinding="{Binding Izvodjac}" />
                         <GridViewColumn x:Name="KolonaNaslov" Header="Naslov" Width="220" DisplayMemberBinding="{Binding Naslov}" />
                         <GridViewColumn Header="Trajanje" Width="66" DisplayMemberBinding="{Binding Trajanje}" />
+                        <GridViewColumn x:Name="KolonaJacina" Header="Jačina dB" Width="68" DisplayMemberBinding="{Binding Jacina}" />
+                        <GridViewColumn x:Name="KolonaPustano" Header="Puštano" Width="96" DisplayMemberBinding="{Binding Pustano}" />
                         <GridViewColumn Header="Zadato" Width="72" DisplayMemberBinding="{Binding Zadato}" />
                         <GridViewColumn Header="Odstupanje" Width="82" CellTemplate="{StaticResource CelijaOdstupanje}" />
                         <GridViewColumn Width="84" CellTemplate="{StaticResource CelijaAlati}" />
@@ -807,6 +811,7 @@
                            TextTrimming="CharacterEllipsis" Visibility="{Binding Stavke.Count, Converter={StaticResource Ima}}" />
                 <TextBlock Text="{Binding Stanje}" Foreground="{DynamicResource Mutan}" FontSize="12.5" TextTrimming="CharacterEllipsis"
                            Visibility="{Binding DanTraje, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
+                <p:JinglPaleta DataContext="{Binding Plejer}" Margin="0,8,0,0" />
             </StackPanel>
         </Grid>
 

@@ -4,7 +4,7 @@ Music player and internet radio automation for Windows.
 
 **[Download the latest setup or portable ZIP](https://github.com/BronxSoft-021/Bronxamp/releases/latest)** · [What changed](RELEASE-NOTES.md) · [Development roadmap](ROADMAP.md)
 
-**1.2.139.149** · Phase 2
+**1.2.145.152** · Phase 2
 
 **[English](#english) · [Srpski](#srpski)**
 
@@ -36,6 +36,10 @@ Choose **Classic**, **Graphite**, **Studio** or **Console** with the theme butto
 
 ![Broadcasting settings and channel profiles](dizajn/broadcast-channels-en.png)
 
+**Magnetofon theme**: walnut and metal, two reels that turn while the music plays, two VU needles and a red ON AIR lamp.
+
+![The On air screen in the Magnetofon tape recorder theme](dizajn/tema-magnetofon.png)
+
 **Library and player**
 
 ![Album wall, the queue and the player controls](dizajn/biblioteka-en.png)
@@ -63,6 +67,12 @@ Screenshots show a demo library.
   or PUT. SHOUTcast accepts a stream ID when your host provides one. Each profile has its own MP3 bitrate
   and sample rate. Use a plain TCP ingest endpoint. The listener URL may use HTTP or HTTPS.
 - A log of what was really played and when.
+
+**Phones (optional)**
+- An Android app shows what is on air, counts down to the start of the programme and notifies when something is
+  wrong. It goes through your own server (folder [Server](Server/README.md), Docker); no third-party service.
+- Accounts are made in the program. Play, Pause and Stop work only if you turn them on. No skipping, no volume.
+- A jingle palette on F2 to F8 plays a jingle over the music.
 
 **Player**
 - Library with folder scanning (MP3, FLAC, OGG, OPUS, M4A, WAV), cover wall, song list and one-field search
@@ -183,6 +193,10 @@ Izaberi **Classic**, **Graphite**, **Studio** ili **Console** dugmetom za temu p
 
 ![Podešavanja kanala za emitovanje](dizajn/broadcast-channels-sr.png)
 
+**Tema Magnetofon**: drvo i metal, dva koluta koja se okreću dok svira, dve VU igle i crvena lampa U ETRU.
+
+![Ekran U etru u temi Magnetofon](dizajn/tema-magnetofon.png)
+
 **Biblioteka i plejer**
 
 ![Zid omota, red za puštanje i kontrole plejera](dizajn/biblioteka.png)
@@ -209,6 +223,12 @@ Slike su snimljene sa demonstracionom bibliotekom.
   učestanost i direktnu adresu za slušanje. Za slanje zvuka koristi TCP ulaz servisa. Adresa slušaoca može biti
   HTTP ili HTTPS.
 - Dnevnik emitovanog: šta je stvarno pušteno i kad.
+
+**Telefoni (po želji)**
+- Android aplikacija pokazuje šta je u etru, odbrojava do početka programa i javlja kad nešto nije u redu. Ide
+  preko tvog sopstvenog servera (folder [Server](Server/README.md), Docker), bez tuđih servisa.
+- Nalozi se prave u programu. Play, Pauza i Stop rade samo ako ih uključiš. Nema preskakanja ni jačine.
+- Jingl paleta na F2 do F8 pušta jingl preko muzike.
 
 **Plejer**
 - Biblioteka sa skeniranjem foldera (MP3, FLAC, OGG, OPUS, M4A, WAV), zid omota, spisak pesama i pretraga

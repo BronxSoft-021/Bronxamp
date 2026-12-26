@@ -743,46 +743,6 @@ public sealed class SkalaNivoa : FrameworkElement
     }
 }
 
-/// <summary>Round studio clock: a dot for every second of the minute, the seconds in the middle.</summary>
-public sealed class StudioSat : FrameworkElement
-{
-    private static readonly DependencyPropertyKey SatiIMinutiKljuc = DependencyProperty.RegisterReadOnly(
-        nameof(SatiIMinuti), typeof(string), typeof(StudioSat), new PropertyMetadata(""));
-
-    public static readonly DependencyProperty TekstProperty = DependencyProperty.Register(
-        nameof(Tekst), typeof(string), typeof(StudioSat), new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsRender,
-            (d, e) => d.SetValue(SatiIMinutiKljuc, e.NewValue is string { Length: 8 } s ? s[..5] : "")));
-
-    public static readonly DependencyProperty BojaProperty = DependencyProperty.Register(
-        nameof(Boja), typeof(Brush), typeof(StudioSat), new FrameworkPropertyMetadata(Brushes.White, FrameworkPropertyMetadataOptions.AffectsRender));
-
-    public static readonly DependencyProperty BojaDuhaProperty = DependencyProperty.Register(
-        nameof(BojaDuha), typeof(Brush), typeof(StudioSat), new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender));
-
-    /// <summary>HH:mm:ss.</summary>
-    public string Tekst { get => (string)GetValue(TekstProperty); set => SetValue(TekstProperty, value); }
-    public string SatiIMinuti => (string)GetValue(SatiIMinutiKljuc.DependencyProperty);
-    public Brush Boja { get => (Brush)GetValue(BojaProperty); set => SetValue(BojaProperty, value); }
-    public Brush BojaDuha { get => (Brush)GetValue(BojaDuhaProperty); set => SetValue(BojaDuhaProperty, value); }
-
-    protected override void OnRender(DrawingContext dc)
-    {
-        if (Tekst is not { Length: 8 } tekst || !int.TryParse(tekst.AsSpan(6), out int sekunda)) return;
-        double r = Math.Min(ActualWidth, ActualHeight) / 2 - 2;
-        var sredina = new Point(ActualWidth / 2, ActualHeight / 2);
-        for (int i = 0; i < 60; i++)
-        {
-            var (sin, cos) = Math.SinCos(i * Math.PI / 30);
-            double tacka = i % 5 == 0 ? 2.4 : 1.5;
-            dc.DrawEllipse(i <= sekunda ? Boja : BojaDuha, null, new Point(sredina.X + r * sin, sredina.Y - r * cos), tacka, tacka);
-        }
-        var broj = new FormattedText(tekst[6..], CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            new Typeface((FontFamily)FindResource("Lcd7"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal),
-            r * 0.72, Boja, VisualTreeHelper.GetDpi(this).PixelsPerDip);
-        dc.DrawText(broj, new Point(sredina.X - broj.Width / 2, sredina.Y - broj.Height / 2));
-    }
-}
-
 public sealed class LcdTekst : Grid
 {
     public static readonly DependencyProperty TekstProperty = DependencyProperty.Register(

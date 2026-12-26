@@ -1,4 +1,4 @@
-<!-- Top bar of the Studio theme: a round studio clock that fills with the seconds, and a large countdown. -->
+<!-- Top bar of the Studio theme: the time with seconds and a large countdown. -->
 <UserControl x:Class="Bronxamp.Prikaz.StudioTraka"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -25,10 +25,7 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <p:DugmeUEtru x:Name="UEtru" />
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,26,0">
-                <p:StudioSat x:Name="Sat" Width="68" Height="68" Tekst="{Binding Plejer.SatTekst}" Boja="{DynamicResource Akcenat}" BojaDuha="{DynamicResource KlizacSkrola}" />
-                <p:LcdTekst Tekst="{Binding SatiIMinuti, ElementName=Sat}" Velicina="38" Boja="{DynamicResource Tekst}" VerticalAlignment="Center" Margin="14,0,0,0" />
-            </StackPanel>
+            <p:LcdTekst Grid.Column="1" x:Name="Sat" Tekst="{Binding Plejer.SatTekst}" Velicina="38" Boja="{DynamicResource Tekst}" VerticalAlignment="Center" Margin="18,0,26,0" />
             <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,20,0">
                 <TextBlock Text="{Binding Plejer.NaEtruPesma}" ToolTip="{Binding Plejer.NaEtruPesma}" FontSize="24" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                 <TextBlock Text="{Binding Plejer.NaEtruIzvodjac}" ToolTip="{Binding Plejer.NaEtruIzvodjac}" FontSize="16" Foreground="{DynamicResource Akcenat}" TextTrimming="CharacterEllipsis"

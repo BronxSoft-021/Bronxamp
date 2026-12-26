@@ -83,22 +83,25 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
     [ObservableProperty] private bool _samoGraphite;
     [ObservableProperty] private bool _prikaziStudio;
     [ObservableProperty] private bool _prikaziKonzolu;
+    [ObservableProperty] private bool _prikaziMagnetofon;
     public bool PrikazUEtru => Strana == Dan && Dan.NaDanu;
     /// <summary>Build the day, Jingles or On air: the library search and its buttons have nothing to do there.</summary>
     public bool NaStraniDana => Strana == Dan;
 
-    public void PrimeniTemu(bool graphite, bool studio, bool konzola)
+    public void PrimeniTemu(bool graphite, bool studio, bool konzola, bool magnetofon = false)
     {
-        IzgledEtar.PrimeniBoje(graphite, studio, konzola);
-        PrikaziGraphite = graphite || studio || konzola;
-        SamoGraphite = graphite && !studio && !konzola;
-        PrikaziStudio = studio && !konzola;
+        konzola &= !magnetofon;
+        IzgledEtar.PrimeniBoje(graphite, studio, konzola, magnetofon);
+        PrikaziGraphite = graphite || studio || konzola || magnetofon;
+        SamoGraphite = graphite && !studio && !konzola && !magnetofon;
+        PrikaziStudio = studio && !konzola && !magnetofon;
         PrikaziKonzolu = konzola;
+        PrikaziMagnetofon = magnetofon;
         Plejer?.PostaviStudio(konzola);   // the colours are set before the player exists
     }
 
-    public static readonly string[] Teme = ["Classic", "Graphite", "Studio", "Console"];
-    public string Tema => PrikaziKonzolu ? "Console" : PrikaziStudio ? "Studio" : SamoGraphite ? "Graphite" : "Classic";
+    public static readonly string[] Teme = ["Classic", "Graphite", "Studio", "Console", "Magnetofon"];
+    public string Tema => PrikaziMagnetofon ? "Magnetofon" : PrikaziKonzolu ? "Console" : PrikaziStudio ? "Studio" : SamoGraphite ? "Graphite" : "Classic";
 
     /// <summary>The theme button by the volume: applied and remembered at once.</summary>
     public void IzaberiTemu(string tema)
@@ -106,8 +109,9 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         Podesavanja.GraphiteUEtru = tema == "Graphite";
         Podesavanja.StudioUEtru = tema == "Studio";
         Podesavanja.KonzolaUEtru = tema == "Console";
+        Podesavanja.MagnetofonUEtru = tema == "Magnetofon";
         Podesavanja.Sacuvaj();
-        PrimeniTemu(Podesavanja.GraphiteUEtru, Podesavanja.StudioUEtru, Podesavanja.KonzolaUEtru);
+        PrimeniTemu(Podesavanja.GraphiteUEtru, Podesavanja.StudioUEtru, Podesavanja.KonzolaUEtru, Podesavanja.MagnetofonUEtru);
     }
 
     /// <summary>The pills above the page in this part of the program. Null where there are none.</summary>
@@ -129,7 +133,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         _ui = ui;
         _emisijeStrana = new EmisijeStrana(NavEmisije);
         Podesavanja = Podesavanja.Ucitaj();
-        PrimeniTemu(Podesavanja.GraphiteUEtru, Podesavanja.StudioUEtru, Podesavanja.KonzolaUEtru);
+        PrimeniTemu(Podesavanja.GraphiteUEtru, Podesavanja.StudioUEtru, Podesavanja.KonzolaUEtru, Podesavanja.MagnetofonUEtru);
         Baza = new Baza(Putanje.Baza);
         Katalog = new Katalog(Baza);
         Skener = new Skener(Baza, Katalog, () => Podesavanja.Normalizuj);
@@ -208,12 +212,18 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
 
         // The menu holds plain strings, so they are set again when the language changes.
         Bronxamp.Prikaz.Rec.Promenjen += () => _ui.BeginInvoke(OsveziJezik);
+        OsveziTelefon();
     }
 
     /// <summary>With normalization on, jingles and the day's own files get their loudness by themselves.</summary>
     public void IzmeriFajloveDana()
     {
-        if (Podesavanja.Normalizuj) _ = Skener.IzmeriFajloveAsync(Dan.FajloviZaMerenje());
+        if (Podesavanja.Normalizuj) _ = IzmeriPaOsvezi();
+        async Task IzmeriPaOsvezi()
+        {
+            await Skener.IzmeriFajloveAsync(Dan.FajloviZaMerenje());
+            Dan.OsveziKolone();
+        }
     }
 
     /// <summary>Removes them once, and only if nothing was ever put in them or played from them.</summary>
@@ -1020,6 +1030,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
     public void Dispose()
     {
         DnevnikRada.NovaGreska -= NaNovuGresku;
+        _telefon?.Dispose();
         Skener.Dispose();
         Plejer.Dispose();
         Podesavanja.Sacuvaj();

@@ -35,6 +35,29 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("", "25. 12. 2026.",
+        [
+            new("Android aplikacija odbrojava do početka programa; poslednji minut trepće, a poslednjih deset sekundi su velike cifre.",
+                "The Android app counts down to the start of the programme; the last minute blinks and the last ten seconds are large digits."),
+            new("Podešavanja → Telefon → Uvezi iz fajla…: adresa i token se popune sami, bez kucanja.",
+                "Settings → Phone → Import from a file…: the address and token are filled in without typing."),
+            new("U etru lista ima kolone Segment, Jačina dB, Puštano i Kraj.",
+                "The On air list has Segment, Gain dB, Last played and End columns."),
+            new("Nova tema Magnetofon: drvo i metal, dva koluta trake koja se okreću, dve VU igle i crvena lampa U ETRU.",
+                "A new Magnetofon (tape recorder) theme: walnut and metal, two turning reels, two VU needles and a red ON AIR lamp."),
+            new("Jingl paleta na F2 do F8: jingl ide preko muzike, koja se utiša.",
+                "A jingle palette on F2 to F8: the jingle plays over the music, which is turned down."),
+            new("Android aplikacija preko vašeg servera: prijava, šta svira, zeleno/crveno i obaveštenja; nalozi u programu; Play, Pauza i Stop ako ih uključite.",
+                "An Android app through your own server: sign-in, what is playing, green/red and notifications; accounts in the program; Play, Pause and Stop if you turn them on."),
+        ],
+        [
+            new("Vesti mogu ponovo da se sačuvaju: „Sačuvaj“ u prozoru Podesi vesti nije prolazilo.",
+                "News can be saved again: Save in the Schedule news window did not work."),
+            new("Telefoni imaju svoju karticu u Podešavanjima.",
+                "Phone settings have their own Phones tab in Settings."),
+            new("U temi Studio sekunde su ispisane kao sati i minuti, bez okruglog brojčanika.",
+                "In the Studio theme the seconds are written like the hours and minutes, without the round dial."),
+        ]),
         new("", "24. 12. 2026.",
         [
             new("U „Podesi vesti“ samo biraš: od 9h pre hita dana (9, 11, 13, 15) ili od 10h (10, 12, 14, 16). U 9h idu špica, vesti, pa hit.",

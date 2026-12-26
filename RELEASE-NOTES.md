@@ -1,6 +1,18 @@
-# Bronxamp 1.2.139.149
+# Bronxamp 1.2.145.152
 
 ## English
+
+### 1.2.145.152 (26 December 2026)
+
+- The On air list has Segment, Gain dB, Last played and End columns.
+- A jingle palette on F2 to F8 plays over the music.
+- An Android app, through your own server (folder Server), shows what is playing, turns green or blinking red and notifies when something is wrong. Accounts are managed in the program. Play, Pause and Stop only if you turn them on.
+- In the Studio theme the seconds are written like the hours and minutes, without the round dial.
+- News can be saved again (Save in Schedule news did not work in 1.2.139.149).
+- Settings → Phones → Import from a file fills in the server address and token without typing.
+- Phone settings have their own Phones tab in Settings.
+- A new Magnetofon (tape recorder) theme: walnut and metal, two turning reels, two VU needles and a red ON AIR lamp.
+- The Android app counts down to the start of the programme.
 
 ### Phase 2: themes, microphone and news
 
@@ -169,6 +181,18 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 ---
 
 ## Srpski
+
+### 1.2.145.152 (26. 12. 2026.)
+
+- U etru lista ima kolone Segment, Jačina dB, Puštano i Kraj.
+- Jingl paleta na F2 do F8 ide preko muzike.
+- Android aplikacija preko vašeg servera (folder Server) pokazuje šta svira, zeleno ili crveno koje blinka, i javlja kad nešto nije u redu. Nalozi se vode iz programa. Play, Pauza i Stop samo ako ih uključite.
+- U temi Studio sekunde su ispisane kao sati i minuti, bez okruglog brojčanika.
+- Vesti mogu ponovo da se sačuvaju (u 1.2.139.149 „Sačuvaj“ u Podesi vesti nije prolazilo).
+- Podešavanja → Telefoni → Uvezi iz fajla popunjava adresu i token, bez kucanja.
+- Telefoni imaju svoju karticu u Podešavanjima.
+- Nova tema Magnetofon: drvo i metal, dva koluta trake koja se okreću, dve VU igle i crvena lampa U ETRU.
+- Android aplikacija odbrojava do početka programa.
 
 ### Faza 2: teme, mikrofon i vesti
 

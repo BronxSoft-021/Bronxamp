@@ -22,6 +22,25 @@ public static class IzgledEtar
     public static bool GetKonzola(DependencyObject element) => (bool)element.GetValue(KonzolaProperty);
     public static void SetKonzola(DependencyObject element, bool value) => element.SetValue(KonzolaProperty, value);
 
+    /// <summary>The walnut parts of the Tape recorder theme: the sidebar and the bottom bars keep light text on dark wood.</summary>
+    public static readonly DependencyProperty DrvoProperty = DependencyProperty.RegisterAttached(
+        "Drvo", typeof(bool), typeof(IzgledEtar), new PropertyMetadata(false, NaDrvo));
+
+    public static bool GetDrvo(DependencyObject element) => (bool)element.GetValue(DrvoProperty);
+    public static void SetDrvo(DependencyObject element, bool value) => element.SetValue(DrvoProperty, value);
+
+    private static void NaDrvo(DependencyObject objekat, DependencyPropertyChangedEventArgs e)
+    {
+        if (objekat is not FrameworkElement element) return;
+        element.Resources.MergedDictionaries.Clear();
+        if (e.NewValue is true)
+        {
+            element.Resources.MergedDictionaries.Add(DrvoBoje());
+            element.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "Tekst");
+        }
+        else element.ClearValue(System.Windows.Documents.TextElement.ForegroundProperty);
+    }
+
     private static ResourceDictionary? _tema;
 
     private static ResourceDictionary GrafitneBoje() => new()
@@ -125,11 +144,88 @@ public static class IzgledEtar
         ["GraphiteDugme"] = Preliv("#353A40", "#2B3035", "#24282D"),
     };
 
-    public static void PrimeniBoje(bool graphite, bool studio, bool konzola)
+    /// <summary>Tape recorder: cream paper with dark ink, an aluminium front panel and walnut around it.</summary>
+    private static ResourceDictionary MagnetofonBoje() => new()
+    {
+        ["Pozadina"] = Kist("#EFE3BF"),
+        ["Panel"] = Kist("#E7D9B0"),
+        ["Povrsina"] = Kist("#DCCB9C"),
+        ["PovrsinaHover"] = Kist("#D0BC88"),
+        ["Linija"] = Kist("#C9B585"),
+        ["Tekst"] = Kist("#2B2015"),
+        ["Mutan"] = Kist("#5C4C30"),
+        ["Bled"] = Kist("#7D6C49"),
+        ["Akcenat"] = Kist("#B4551A"),
+        ["Istaknuto"] = Kist("#9A4A0E"),
+        ["Krem"] = Kist("#2B2015"),
+        ["Lcd"] = Kist("#E4D5A8"),
+        ["LcdTrake"] = Kist("#E4D5A8"),
+        ["LcdDuh"] = Kist("#D3C08E"),
+        ["Upozorenje"] = Kist("#8A5A00"),
+        ["GreskaTekst"] = Kist("#A8321F"),
+        ["TekucaStavka"] = Kist("#F0A23B"),
+        ["IzabranaStavka"] = Kist("#F5C77E"),
+        ["TekstIzabraneStavke"] = Kist("#2B1604"),
+        ["BojaIzabraneStavke"] = Boja("#F5C77E"),
+        ["BojaTekstaIzabraneStavke"] = Boja("#2B1604"),
+        ["IvicaMenija"] = Kist("#B9A26C"),
+        ["PodlogaHover"] = Kist("#E2D1A2"),
+        ["KlizacSkrola"] = Kist("#B39C68"),
+        ["KlizacSkrolaHover"] = Kist("#937E4F"),
+        ["KlizacSkrolaPritisnut"] = Kist("#76633B"),
+        ["DubinaPozadina"] = Preliv("#D8C48F", "#E6D7AC", "#EFE3BF"),
+        ["GraphitePozadina"] = Kist("#EFE3BF"),
+        ["JinglBoja"] = Kist("#1D6278"),
+        ["JinglZnak"] = Kist("#1D6278"),
+        ["PodlogaHita"] = Kist("#F5D9A0"),
+        ["PodlogaSpremno"] = Kist("#D5E0B0"),
+        ["PodlogaGreske"] = Kist("#EFC4B4"),
+        ["GraphiteLinija"] = Kist("#6B4228"),
+        ["GraphiteJantar"] = Kist("#A8470F"),
+        ["GraphiteLcd"] = Kist("#E4D5A8"),
+        ["GraphiteLcdPregled"] = Kist("#E4D5A8"),
+        ["GraphiteSpektar"] = Kist("#A8470F"),
+        ["GraphitePanel"] = Preliv("#D9D5CC", "#C9C5BC", "#B4B0A6"),
+        ["GraphiteDugme"] = Preliv("#EDE9DF", "#D3CFC4", "#BCB8AD"),
+    };
+
+    private static ResourceDictionary DrvoBoje() => new()
+    {
+        ["Pozadina"] = Kist("#2A180E"),
+        ["Panel"] = Kist("#35200F"),
+        ["Povrsina"] = Kist("#4A2C1B"),
+        ["PovrsinaHover"] = Kist("#5C3A25"),
+        ["Linija"] = Kist("#5A3723"),
+        ["Tekst"] = Kist("#F3E9CC"),
+        ["Mutan"] = Kist("#CDBB93"),
+        ["Bled"] = Kist("#A8956E"),
+        ["Akcenat"] = Kist("#F0A23B"),
+        ["Istaknuto"] = Kist("#F0A23B"),
+        ["Krem"] = Kist("#F3E9CC"),
+        ["Lcd"] = Kist("#1B100A"),
+        ["LcdDuh"] = Kist("#3A2A14"),
+        ["Upozorenje"] = Kist("#E8B33A"),
+        ["GreskaTekst"] = Kist("#FF9D8C"),
+        ["TekucaStavka"] = Kist("#714511"),
+        ["IzabranaStavka"] = Kist("#5C3A1C"),
+        ["TekstIzabraneStavke"] = Kist("#FFF1CF"),
+        ["PodlogaHover"] = Kist("#432818"),
+        ["KlizacSkrola"] = Kist("#7A5236"),
+        ["KlizacSkrolaHover"] = Kist("#93694A"),
+        ["KlizacSkrolaPritisnut"] = Kist("#AC8262"),
+        ["GraphitePozadina"] = Kist("#2A180E"),
+        ["GraphiteLinija"] = Kist("#6B4228"),
+        ["GraphiteJantar"] = Kist("#F0A23B"),
+        ["GraphiteLcd"] = Kist("#1B100A"),
+        ["GraphitePanel"] = Preliv("#4A2C1B", "#35200F", "#2A180E"),
+        ["GraphiteDugme"] = Preliv("#6B4228", "#5A3723", "#4A2C1B"),
+    };
+
+    public static void PrimeniBoje(bool graphite, bool studio, bool konzola, bool magnetofon = false)
     {
         if (Application.Current is not { } app) return;
         var recnici = app.Resources.MergedDictionaries;
-        var tema = konzola ? KonzolaBoje() : studio ? StudioBoje() : graphite ? GrafitneBoje() : null;
+        var tema = magnetofon ? MagnetofonBoje() : konzola ? KonzolaBoje() : studio ? StudioBoje() : graphite ? GrafitneBoje() : null;
         int prethodna = _tema == null ? -1 : recnici.IndexOf(_tema);
         if (prethodna >= 0 && tema != null) recnici[prethodna] = tema;
         else if (prethodna >= 0) recnici.RemoveAt(prethodna);

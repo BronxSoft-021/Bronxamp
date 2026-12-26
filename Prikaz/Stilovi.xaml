@@ -60,6 +60,11 @@
     <SolidColorBrush x:Key="KlizacSkrola" Color="#3A3A46" />
     <SolidColorBrush x:Key="KlizacSkrolaHover" Color="#55555F" />
     <SolidColorBrush x:Key="KlizacSkrolaPritisnut" Color="#6B6B76" />
+    <SolidColorBrush x:Key="JinglBoja" Color="#6FC3D6" />
+    <SolidColorBrush x:Key="JinglZnak" Color="#9ED2E2" />
+    <SolidColorBrush x:Key="PodlogaHita" Color="#2E2A1E" />
+    <SolidColorBrush x:Key="PodlogaSpremno" Color="#1C2A22" />
+    <SolidColorBrush x:Key="PodlogaGreske" Color="#322329" />
     <Color x:Key="BojaIzabraneStavke">#3A2C26</Color>
     <Color x:Key="BojaTekstaIzabraneStavke">#FFB589</Color>
 

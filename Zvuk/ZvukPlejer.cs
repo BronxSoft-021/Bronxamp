@@ -102,7 +102,53 @@ public sealed class ZvukPlejer : IDisposable
     public int Mikser => _mikser;
     public bool MikrofonUkljucen => _mikrofonURedu;
     public bool MonitorMikrofona => _studio.Monitor;
-    public bool ImaZvukaZaEmitovanje => Stanje == ZvukStanje.Svira || MikrofonUkljucen;
+    public bool ImaZvukaZaEmitovanje => Stanje == ZvukStanje.Svira || Uzivo;
+    private volatile bool _jinglURedu;
+    /// <summary>Something live is on top of the music queue, so the mixer must run even without music.</summary>
+    private bool Uzivo => _mikrofonURedu || _jinglURedu;
+    public double OstaloJingla => _jinglURedu ? _studio.OstaloJingla : 0;
+
+    /// <summary>Reads a short file whole, at the mixer's rate, with its loudness gain. Safe off the UI thread.</summary>
+    public float[]? UcitajJingl(string putanja, double pojacanjeDb, double najduze = 120)
+    {
+        int izvor = Bass.CreateStream(putanja, 0, 0, BassFlags.Decode | BassFlags.Float);
+        if (izvor == 0) return null;
+        int mikser = BassMix.CreateMixerStream(Frekvencija, 2, BassFlags.Decode | BassFlags.Float | BassFlags.MixerEnd);
+        try
+        {
+            if (mikser == 0 || !BassMix.MixerAddChannel(mikser, izvor, BassFlags.Default)) return null;
+            float pojacanje = (float)Math.Clamp(Math.Pow(10, pojacanjeDb / 20), 0.01, 10);
+            var sve = new List<float>();
+            var blok = new float[16384];
+            int najvise = (int)(Frekvencija * 2 * najduze), bajtova;
+            while (sve.Count < najvise && (bajtova = Bass.ChannelGetData(mikser, blok, blok.Length * sizeof(float))) > 0)
+                for (int i = 0; i < bajtova / sizeof(float); i++) sve.Add(blok[i] * pojacanje);
+            return sve.Count == 0 ? null : sve.ToArray();
+        }
+        finally
+        {
+            if (mikser != 0) Bass.StreamFree(mikser);
+            Bass.StreamFree(izvor);
+        }
+    }
+
+    public bool PustiJingl(float[] semplovi)
+    {
+        if (!_studioSpreman || _mikser == 0) return false;
+        _studio.PustiJingl(semplovi);
+        _jinglURedu = true;
+        if (PokreniUzivo()) return true;
+        ZaustaviJingl();
+        return false;
+    }
+
+    public void ZaustaviJingl()
+    {
+        if (!_jinglURedu) return;
+        _studio.PustiJingl(null);
+        _jinglURedu = false;
+        VratiIzUzivo();
+    }
     public float JacinaMuzike { get => _studio.JacinaMuzike; set => _studio.JacinaMuzike = value; }
     public float JacinaMikrofona { get => _studio.JacinaMikrofona; set => _studio.JacinaMikrofona = value; }
     public float JacinaMastera { get => _studio.JacinaMastera; set => _studio.JacinaMastera = value; }
@@ -164,6 +210,11 @@ public sealed class ZvukPlejer : IDisposable
     {
         if (_mikser == 0) return false;
         _mikrofonURedu = true;
+        return PokreniUzivo();
+    }
+
+    private bool PokreniUzivo()
+    {
         // Keep the existing, queued music mixer. While the mic is open, an empty music queue produces
         // silence into the DSP, which adds the live input. The original end-of-queue path returns on mic off.
         Bass.ChannelFlags(_mikser, BassFlags.MixerNonStop, BassFlags.MixerNonStop | BassFlags.MixerEnd);
@@ -185,7 +236,12 @@ public sealed class ZvukPlejer : IDisposable
         _studio.ZaustaviMikrofon();
         _mikrofonURedu = false;
         _uredjajMonitora = 0;
-        if (_mikser == 0) return;
+        VratiIzUzivo();
+    }
+
+    private void VratiIzUzivo()
+    {
+        if (_mikser == 0 || Uzivo) return;
         if (Stanje == ZvukStanje.Pauza && !_dekodiranje) Bass.ChannelPause(_mikser);
         PauzirajIzvore(false);
         Bass.ChannelFlags(_mikser, BassFlags.MixerEnd, BassFlags.MixerNonStop | BassFlags.MixerEnd);
@@ -351,7 +407,7 @@ public sealed class ZvukPlejer : IDisposable
         {
             OcistiSve(novi.Ruckica);
             var zastavice = IzvorAutoBrisanje | BassFlags.MixerChanDownMix;
-            if (MikrofonUkljucen && _pauzaPosleUcitavanja) zastavice |= BassFlags.MixerChanPause;
+            if (Uzivo && _pauzaPosleUcitavanja) zastavice |= BassFlags.MixerChanPause;
             if (!BassMix.MixerAddChannel(_mikser, novi.Ruckica, zastavice))
             {
                 Dnevnik.Upisi($"Dodavanje u mikser: {Bass.LastError}");
@@ -369,7 +425,7 @@ public sealed class ZvukPlejer : IDisposable
             if (_pauzaPosleUcitavanja)
             {
                 // Pause was pressed while the file was opening: the song waits at its start.
-                if (MikrofonUkljucen) PauzirajIzvore(true);
+                if (Uzivo) PauzirajIzvore(true);
                 else
                 {
                     Bass.ChannelStop(_mikser);
@@ -381,14 +437,14 @@ public sealed class ZvukPlejer : IDisposable
             }
 
             PauzirajIzvore(false);
-            if (!_dekodiranje && (!MikrofonUkljucen || Bass.ChannelIsActive(_mikser) != PlaybackState.Playing))
-                Bass.ChannelPlay(_mikser, !MikrofonUkljucen);
+            if (!_dekodiranje && (!Uzivo || Bass.ChannelIsActive(_mikser) != PlaybackState.Playing))
+                Bass.ChannelPlay(_mikser, !Uzivo);
             Stanje = ZvukStanje.Svira;
             return true;
         }
         finally
         {
-            Bass.ChannelFlags(_mikser, MikrofonUkljucen ? BassFlags.MixerNonStop : BassFlags.MixerEnd,
+            Bass.ChannelFlags(_mikser, Uzivo ? BassFlags.MixerNonStop : BassFlags.MixerEnd,
                 BassFlags.MixerNonStop | BassFlags.MixerEnd);
         }
     }
@@ -485,7 +541,7 @@ public sealed class ZvukPlejer : IDisposable
     {
         if (UcitavaSe) _pauzaPosleUcitavanja = true;
         if (Stanje != ZvukStanje.Svira) return;
-        if (MikrofonUkljucen) PauzirajIzvore(true);
+        if (Uzivo) PauzirajIzvore(true);
         else Bass.ChannelPause(_mikser);
         Stanje = ZvukStanje.Pauza;
     }
@@ -505,7 +561,7 @@ public sealed class ZvukPlejer : IDisposable
         Interlocked.Increment(ref _generacijaSledece);
         OcistiSve();
         _pauzaIzvora = false;
-        if (!MikrofonUkljucen) Bass.ChannelStop(_mikser);
+        if (!Uzivo) Bass.ChannelStop(_mikser);
         Stanje = ZvukStanje.Stoji;
     }
 
@@ -703,7 +759,7 @@ public sealed class ZvukPlejer : IDisposable
 
     private void NaKrajIzvora(int sync, int kanal, int podatak, IntPtr korisnik)
     {
-        if (!MikrofonUkljucen || Volatile.Read(ref _cuje) is not { } stavka || stavka.Ruckica != kanal) return;
+        if (!Uzivo || Volatile.Read(ref _cuje) is not { } stavka || stavka.Ruckica != kanal) return;
         int generacija = Volatile.Read(ref _generacija);
         _ = Task.Run(() => ZavrsiRed(generacija, stavka));
     }

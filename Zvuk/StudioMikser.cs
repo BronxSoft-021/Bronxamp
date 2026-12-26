@@ -41,6 +41,28 @@ internal sealed class StudioMikser : IDisposable
         _monitor = PustiMonitor;
     }
 
+    private float[]? _jingl;
+    private int _mestoJingla;
+
+    /// <summary>A jingle played by hand over whatever is on: stereo samples at the mixer's rate. Null stops it.</summary>
+    public void PustiJingl(float[]? semplovi)
+    {
+        lock (_brava)
+        {
+            _jingl = semplovi;
+            _mestoJingla = 0;
+        }
+    }
+
+    /// <summary>Seconds of the jingle still to play; 0 when none is playing.</summary>
+    public double OstaloJingla
+    {
+        get
+        {
+            lock (_brava) return _jingl == null || _frekvencija <= 0 ? 0 : Math.Max(0, _jingl.Length - _mestoJingla) / (2.0 * _frekvencija);
+        }
+    }
+
     public float JacinaMuzike { get => _muzika; set => _muzika = Math.Clamp(value, 0, 1); }
     public float JacinaMikrofona { get => _mikrofon; set => _mikrofon = Math.Clamp(value, 0, 2); }
     public float JacinaMastera { get => _master; set => _master = Math.Clamp(value, 0, 1); }
@@ -238,9 +260,18 @@ internal sealed class StudioMikser : IDisposable
                 float mic = ukljucen ? Uzmi(_red, ref _citanje, ref _velicina) * mikrofon : 0;
                 if (talkover && Math.Abs(mic) >= 0.025f) zadrzi = (int)(_frekvencija * _zadrska);
                 else if (zadrzi > 0) zadrzi--;
-                float cilj = talkover && zadrzi > 0 ? 0.178f : 1f;  // −15 dB with a smooth attack and release
+                float jinglL = 0, jinglD = 0;
+                bool jingl = _jingl != null && _mestoJingla + 1 < _jingl.Length;
+                if (jingl)
+                {
+                    jinglL = _jingl![_mestoJingla];
+                    jinglD = _jingl[_mestoJingla + 1];
+                    _mestoJingla += 2;
+                }
+                float cilj = jingl || talkover && zadrzi > 0 ? 0.178f : 1f;  // −15 dB with a smooth attack and release
                 duck = cilj + (duck - cilj) * (cilj < duck ? _napad : _otpust);
-                float levo = semplovi[i] * muzika * duck, desno = semplovi[i + 1] * muzika * duck;
+                // The jingle is not ducked and goes to the speakers too: the person who started it has to hear it.
+                float levo = semplovi[i] * muzika * duck + jinglL, desno = semplovi[i + 1] * muzika * duck + jinglD;
                 vrhL = Math.Max(vrhL, Math.Abs(levo));
                 vrhR = Math.Max(vrhR, Math.Abs(desno));
                 vrhMic = Math.Max(vrhMic, Math.Abs(mic));
