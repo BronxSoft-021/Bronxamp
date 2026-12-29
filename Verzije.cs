@@ -35,6 +35,12 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("", "29. 12. 2026.", [],
+        [
+            new("Telefon: poslednji udarac muzike za odbrojavanje pada tačno na početak programa.",
+                "Phone: the last strike of the countdown music lands exactly on the start of the programme."),
+            new("Telefon: odjava sa servera.", "Phone: signing out."),
+        ]),
         new("", "28. 12. 2026.",
         [
             new("U etru: dugme „Kolone“ pored „Pokreni dan“, sa brzim izborom „Samo osnovne“ i „Sve kolone“.",

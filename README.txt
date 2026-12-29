@@ -23,6 +23,7 @@ Kako dalje:
 
 Verzije:
 Cela istorija je u programu: klik na verziju levo dole (Verzije.cs).
+- 1.2.156.166 (29. 12. 2026.): − na telefonu muzika za odbrojavanje udara tačno na početak i odjava sa servera.
 - 1.2.156.164 (28. 12. 2026.): + dugme Kolone, sakrij odsvirano i zbijeni redovi; + Prikaz u Podkastima; - desni klik na zaglavlje otvara izbor kolona.
 - 1.2.153.163 (28. 12. 2026.): + ujednačeni nazivi epizoda podkasta.
 - 1.2.152.163 (28. 12. 2026.): + izbor kolona desnim klikom; + traka za slušanje epizode (pauza, ±30 s, klizač); - epizoda se uvek može zaustaviti; - instalacija ne pokreće program kao administrator.

@@ -49,7 +49,9 @@ final class Uzivo {
         if (!KORISNICI.isEmpty() || nit == null) return;
         nit.interrupt();
         nit = null;
-        if (ws != null) ws.close();
+        // Closing a TLS socket writes to the network, which Android forbids on the main thread.
+        Ws stara = ws;
+        if (stara != null) SLANJE.execute(stara::close);
         spojen = false;
         stanje = null;
     }

@@ -1,6 +1,11 @@
-# Bronxamp 1.2.156.164
+# Bronxamp 1.2.156.166
 
 ## English
+
+### 1.2.156.166 (29 December 2026)
+
+- **Android: countdown music.** The last strike now lands exactly on the start of the programme. The music begins 54 s before it.
+- **Android: signing out.** Fixed the likely cause of the app not signing out.
 
 ### 1.2.156.164 (29 December 2026)
 
@@ -210,6 +215,11 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 ---
 
 ## Srpski
+
+### 1.2.156.166 (29. decembar 2026.)
+
+- **Android: muzika za odbrojavanje.** Poslednji udarac sada pada tačno na početak programa. Muzika kreće 54 s ranije.
+- **Android: odjava.** Ispravljen verovatni uzrok zbog kog aplikacija nije htela da se odjavi.
 
 ### 1.2.156.164 (29. decembar 2026.)
 

@@ -174,9 +174,9 @@ public final class MainActivity extends Activity {
             stopService(new Intent(this, Nadzor.class));
             Muzika.stani();
             Uzivo.iskljuci("nadzor");
-            Uzivo.iskljuci("ekran");
             Stanje.odjavi(this);
             pokaziUnos(true);
+            Uzivo.iskljuci("ekran");
         });
         prikaz.addView(odjava, mere(-1, -2, 0));
 
