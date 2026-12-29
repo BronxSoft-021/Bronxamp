@@ -186,6 +186,7 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         NavProgram.Add(new NavStavka("U etru", "", () => OtvoriDan(TabDana.Dan)));
         NavMuzika.Add(new NavStavka("Biblioteka", "\uE8F1", OtvoriAlbume));
         NavMuzika.Add(new NavStavka("Folderi", "\uE8B7", OtvoriFoldere));
+        NavMuzika.Add(new NavStavka("Podkasti", "\uE720", OtvoriPodkaste));
         NavIzvestaj.Add(new NavStavka("Emitovano", "\uE8FD", OtvoriEmitovano));
         NavIzvestaj.Add(new NavStavka("Statistika", "\uE9D2", OtvoriNajslusanije));
         NavIzvestaj.Add(new NavStavka("Dnevnik rada", "\uE7BA", OtvoriDnevnikRada));
@@ -284,6 +285,20 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
         Aktiviraj(NavMuzika[1]);
         PrikaziTabove = false;
         Strana = new FolderiStrana(Baza.Folderi().Prepend(Dan.FolderSema), this) { Naslov = Rec.T("Folderi"), NazivReda = "Folder", MozeUklanjanje = false };
+        _osveziStranu = null;
+    }
+
+    private PodkastiStrana? _podkasti;
+
+    /// <summary>One page for the whole run, so a download goes on while another page is open.</summary>
+    public void OtvoriPodkaste()
+    {
+        Aktiviraj(NavMuzika[2]);
+        PrikaziTabove = false;
+        _podkasti ??= new PodkastiStrana(Podesavanja, Dan, Plejer);
+        _podkasti.Naslov = Rec.T("Podkasti");
+        _podkasti.Otvori();
+        Strana = _podkasti;
         _osveziStranu = null;
     }
 
@@ -1030,6 +1045,8 @@ public sealed partial class GlavniVm : ObservableObject, IDisposable
     public void Dispose()
     {
         DnevnikRada.NovaGreska -= NaNovuGresku;
+        _telefonZatvoren = true;
+        _telefonSat?.Stop();
         // Closing in the middle of the programme stays an alarm on the phones; after it, it does not.
         _rokProbe = null;
         if (TelefonTrebaSada) _telefon?.Dispose();

@@ -60,7 +60,7 @@ public final class MainActivity extends Activity {
     private Crtezi.Spektar spektar;
     private Button pusti, pauza, stop;
     private Switch obavestenja;
-    private Switch zvuci;
+    private Switch zvuci, muzika;
     private ToneGenerator ton;
     private long poslednjiBip;
     private View rub;
@@ -159,10 +159,20 @@ public final class MainActivity extends Activity {
         zvuci.setChecked(Stanje.podesavanja(this).getBoolean("bip", false));
         zvuci.setOnCheckedChangeListener((v, da) -> Stanje.podesavanja(this).edit().putBoolean("bip", da).apply());
         prikaz.addView(zvuci, mere(-1, -2, 0));
+        muzika = new Switch(this);
+        muzika.setText(R.string.muzika);
+        muzika.setTextColor(BELO);
+        muzika.setChecked(Stanje.podesavanja(this).getBoolean("muzika", true));
+        muzika.setOnCheckedChangeListener((v, da) -> {
+            Stanje.podesavanja(this).edit().putBoolean("muzika", da).apply();
+            if (!da) Muzika.stani();
+        });
+        prikaz.addView(muzika, mere(-1, -2, 0));
         TextView odjava = tekst(14, Crtezi.SIVA, getString(R.string.odjavi));
         odjava.setPadding(0, dp(12), 0, dp(12));
         odjava.setOnClickListener(v -> {
             stopService(new Intent(this, Nadzor.class));
+            Muzika.stani();
             Uzivo.iskljuci("nadzor");
             Uzivo.iskljuci("ekran");
             Stanje.odjavi(this);
@@ -238,6 +248,8 @@ public final class MainActivity extends Activity {
         ekran.removeCallbacks(krug);
         ekran.removeCallbacks(bezOdgovora);
         ceka = false;
+        // With notifications on, the monitor keeps watching the countdown and the music plays on.
+        if (!obavestenja.isChecked()) Muzika.stani();
         super.onPause();
     }
 
@@ -329,7 +341,8 @@ public final class MainActivity extends Activity {
 
         int lice = problem || uskoro && sekundi <= 3 ? Crtezi.CRVENA : uskoro && sekundi <= 5 ? 0xffff7d28
                 : odbrojava ? Crtezi.ZUTA : etar ? Crtezi.ZELENA : Crtezi.SIVA;
-        if (!problem && uskoro && sekundi > 0 && sekundi <= 5 && zvuci.isChecked()) {
+        Muzika.tikni(this, zakazan ? s.optLong("startAt") : 0, rok);
+        if (!problem && uskoro && sekundi > 0 && sekundi <= 5 && zvuci.isChecked() && !Muzika.cuje()) {
             if (sekundi != poslednjiBip) {
                 poslednjiBip = sekundi;
                 try {

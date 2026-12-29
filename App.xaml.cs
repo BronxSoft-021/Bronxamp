@@ -54,7 +54,9 @@ public partial class App : Application
         _primerak = new JedanPrimerak();
         if (!_primerak.Prvi)
         {
-            _primerak.Posalji(string.Join(' ', e.Args));
+            if (!_primerak.Posalji(string.Join(' ', e.Args)))
+                MessageBox.Show("Bronxamp već radi, ali kao administrator, pa ne može da se otvori odavde.\nZatvori ga, pa ga pokreni ponovo sa ikonice.\n\n"
+                    + "Bronxamp is already running as administrator, so it cannot be opened from here.\nClose it and start it again from the icon.", "BronxSoft Bronxamp");
             Shutdown();
             return;
         }

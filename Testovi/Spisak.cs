@@ -95,6 +95,7 @@ public static class Spisak
         ("glasnoća: jinglovi van biblioteke se mere jednom i pamte", GlasnocaTestovi.Jinglovi),
         ("glasnoća: nadogradnja stare baze", GlasnocaTestovi.NadogradnjaGlasnoce),
         ("pomoć: pretraga problema na oba jezika", PomocTestovi.PretragaPomoci),
+        ("podkast: nazivi epizoda se pišu na jedan način", PomocTestovi.NaziviEpizoda),
         ("pomoć: svaka tema postoji na srpskom i na engleskom", PomocTestovi.ObaJezika),
         ("pomoć: naslov prozora i stavke menija prevedeni", PomocTestovi.NaslovPomoci),
     ];

@@ -35,6 +35,55 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("", "28. 12. 2026.",
+        [
+            new("U etru: dugme „Kolone“ pored „Pokreni dan“, sa brzim izborom „Samo osnovne“ i „Sve kolone“.",
+                "On air: a \"Columns\" button next to \"Start the day\", with the quick choices \"basic\" and \"all columns\"."),
+            new("U etru: „Sakrij odsvirano“ i „Zbijeni redovi“ u istom meniju.",
+                "On air: \"Hide played\" and \"Compact rows\" in the same menu."),
+            new("Podkasti: dugme „Prikaz“ bira koje emisije se vide, šta piše uz epizodu i samo skinute.",
+                "Podcasts: a \"View\" button chooses which shows are listed, what shows next to an episode, and downloaded only."),
+        ],
+        [
+            new("Desni klik na zaglavlje kolona sada stvarno otvara spisak kolona.",
+                "Right click on a column header now really opens the list of columns."),
+        ]),
+        new("", "28. 12. 2026.",
+        [
+            new("Podkasti: nazivi epizoda iste emisije su ujednačeni („Ime #001 – Naslov“) i poređani po broju.",
+                "Podcasts: episode titles of one show are written the same way (\"Show #001 – Title\") and listed by number."),
+            new("Traka za slušanje epizode: vreme, −30 s, pauza, +30 s, klizač i Zaustavi.",
+                "A bar for listening to an episode: time, −30 s, pause, +30 s, a slider and Stop."),
+            new("Desni klik na zaglavlje u U etru i programskoj šemi bira koje se kolone vide.",
+                "Right click the header on the On air page or in the programme schedule to choose which columns show."),
+        ],
+        [
+            new("Instalacija koja traži administratorska prava više ne pokreće program kao administrator, pa ikonica opet otvara pokrenut program.",
+                "Setup that asks for admin rights no longer starts the program as administrator, so its icon opens the running program again."),
+            new("Epizoda sa interneta više ne ostaje da svira bez dugmeta za zaustavljanje.",
+                "An episode from the internet no longer keeps playing with no button to stop it."),
+            new("Podkasti: ista emisija napisana na više načina (kvačice, velika slova, zagrada) ima jedno dugme.",
+                "Podcasts: one show written in several ways (accents, capitals, brackets) has one button."),
+        ]),
+        new("", "28. 12. 2026.",
+        [
+            new("Nova strana Podkasti: dodaj RSS adresu, slušaj epizode i ubaci ih u programsku šemu u vreme koje izabereš.",
+                "New Podcasts page: add an RSS address, listen to episodes and put them in the schedule at a time you choose."),
+        ], []),
+        new("", "28. 12. 2026.",
+        [
+            new("U U etru i u programskoj šemi kolone se premeštaju prevlačenjem naziva. Desni klik na zaglavlje vraća podrazumevane.",
+                "Columns on the On air page and in the programme schedule can be moved by dragging their names. Right click the header to restore the defaults."),
+        ],
+        [
+            new("Širine i redosled tih kolona ostaju kako ih namestiš, i posle ponovnog pokretanja.",
+                "Widths and order of those columns stay as you set them, also after a restart."),
+        ]),
+        new("", "26. 12. 2026.", [],
+        [
+            new("Kod naizmeničnog emitovanja sa dva računara nadzor prelazi na računar koji emituje. Otvaranje programa za pripremu više ne prekida aktivnu vezu.",
+                "When two computers take turns broadcasting, monitoring follows the live computer. Opening the other computer for preparation leaves the active session in place."),
+        ]),
         new("", "26. 12. 2026.",
         [
             new("Podešavanja → Telefoni imaju dvominutnu probu odbrojavanja i upozorenja bez puštanja zvuka.",

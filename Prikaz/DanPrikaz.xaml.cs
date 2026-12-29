@@ -47,6 +47,10 @@ public partial class DanPrikaz : UserControl
     public DanPrikaz()
     {
         InitializeComponent();
+        _koloneDana = new PamtiKolone(ListaDana, "dan",
+            ["rb", "pocetak", "kraj", "vrsta", "segment", "izvodjac", "naslov", "trajanje", "jacina", "pustano", "zadato", "odstupanje", "alati"],
+            zadnjaStoji: true, Rastegni, DodajUzKolone);
+        _ = new PamtiKolone(RadnaLista, "sema", ["rb", "pocetak", "naslov", "vrsta", "trajanje"], zadnjaStoji: false);
         RadniRaspored.IsVisibleChanged += (_, _) =>
         {
             if (Strana is { } strana) strana.RadniRasporedOtvoren = RadniRaspored.IsVisible;
@@ -84,6 +88,37 @@ public partial class DanPrikaz : UserControl
         meni.IsOpen = true;
     }
 
+    // The button opens the same menu as a right click on the headers.
+    private void NaKolone(object sender, RoutedEventArgs e)
+    {
+        var meni = ((GridView)ListaDana.View).ColumnHeaderContextMenu!;
+        meni.PlacementTarget = DugmeKolone;
+        meni.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        void Vrati(object o, RoutedEventArgs a)
+        {
+            meni.Closed -= Vrati;
+            meni.ClearValue(ContextMenu.PlacementTargetProperty);
+            meni.ClearValue(ContextMenu.PlacementProperty);
+        }
+        meni.Closed += Vrati;
+        meni.IsOpen = true;
+    }
+
+    private void DodajUzKolone(ContextMenu meni)
+    {
+        if (Strana is not { } strana) return;
+        meni.Items.Add(new Separator());
+        meni.Items.Add(Kvacica("Sakrij odsvirano", strana.SakrijOdsvirano, v => strana.SakrijOdsvirano = v));
+        meni.Items.Add(Kvacica("Zbijeni redovi", strana.ZbijeniRedovi, v => strana.ZbijeniRedovi = v));
+    }
+
+    private static MenuItem Kvacica(string naziv, bool ukljuceno, Action<bool> promena)
+    {
+        var stavka = new MenuItem { Header = Rec.T(naziv), IsCheckable = true, StaysOpenOnClick = true, IsChecked = ukljuceno };
+        stavka.Click += (_, _) => promena(stavka.IsChecked);
+        return stavka;
+    }
+
     private void NaVesti(object sender, RoutedEventArgs e)
     {
         if (Strana is not { } strana) return;
@@ -117,20 +152,29 @@ public partial class DanPrikaz : UserControl
         ListaDana.ScrollIntoView(problem.Red);
     }
 
-    /// <summary>Artist and title share what the fixed columns leave.</summary>
+    private readonly PamtiKolone _koloneDana;
+
+    /// <summary>Artist and title share what the other columns leave; a width set by the user stays.</summary>
     private void Rastegni()
     {
-        double ostalo = ListaDana.ActualWidth - 38 - 72 - 104 - 66 - 72 - 82 - 84 - 16;
+        var dodatne = new[] { (KolonaSegment, 120), (KolonaJacina, 68), (KolonaPustano, 96), (KolonaKraj, 72) };
+        double ostalo = ListaDana.ActualWidth - 16;
+        foreach (var kolona in ((GridView)ListaDana.View).Columns)
+            if (kolona != KolonaIzvodjac && kolona != KolonaNaslov && !dodatne.Any(d => d.Item1 == kolona))
+                ostalo -= _koloneDana.Skrivena(kolona) ? 0 : _koloneDana.Zadata(kolona) ?? kolona.Width;
         // The extra columns show only while artist and title still have room, the more useful ones first.
-        foreach (var (kolona, sirina) in new[] { (KolonaSegment, 120), (KolonaJacina, 68), (KolonaPustano, 96), (KolonaKraj, 72) })
+        foreach (var (kolona, sirina) in dodatne)
         {
-            bool stane = ostalo - sirina >= 320;
-            kolona.Width = stane ? sirina : 0;
-            if (stane) ostalo -= sirina;
+            var zadata = _koloneDana.Zadata(kolona);
+            bool stane = !_koloneDana.Skrivena(kolona) && (zadata != null || ostalo - sirina >= 320);
+            kolona.Width = stane ? zadata ?? sirina : 0;
+            if (stane) ostalo -= zadata ?? sirina;
         }
-        if (ostalo < 300) ostalo = 300;
-        KolonaIzvodjac.Width = ostalo * 0.45;
-        KolonaNaslov.Width = ostalo * 0.55;
+        var izvodjac = _koloneDana.Zadata(KolonaIzvodjac);
+        var naslov = _koloneDana.Zadata(KolonaNaslov);
+        bool bezIzvodjaca = _koloneDana.Skrivena(KolonaIzvodjac);
+        KolonaIzvodjac.Width = bezIzvodjaca ? 0 : izvodjac ?? Math.Max(135, naslov is { } n ? ostalo - n : ostalo * 0.45);
+        KolonaNaslov.Width = naslov ?? Math.Max(165, bezIzvodjaca ? ostalo : izvodjac is { } i ? ostalo - i : ostalo * 0.55);
     }
 
     private const string FormatPrevlacenja = "bronxamp-stavka-dana";

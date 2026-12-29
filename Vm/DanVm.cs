@@ -424,7 +424,29 @@ public sealed partial class DanStrana : Strana
 
     partial void OnPrikazChanged(PrikazDana value) => CollectionViewSource.GetDefaultView(Stavke).Refresh();
 
-    private bool ProdjeFilter(object o) => o is not DanRed r || Prikaz switch
+    public bool SakrijOdsvirano
+    {
+        get => _podesavanja.SakrijOdsvirano;
+        set
+        {
+            _podesavanja.SakrijOdsvirano = value;
+            _podesavanja.Sacuvaj();
+            CollectionViewSource.GetDefaultView(Stavke).Refresh();
+        }
+    }
+
+    public bool ZbijeniRedovi
+    {
+        get => _podesavanja.ZbijeniRedovi;
+        set
+        {
+            _podesavanja.ZbijeniRedovi = value;
+            _podesavanja.Sacuvaj();
+            OnPropertyChanged();
+        }
+    }
+
+    private bool ProdjeFilter(object o) => o is not DanRed r || !(SakrijOdsvirano && r.Gotova) && Prikaz switch
     {
         PrikazDana.Pesme => r.Vrsta is VrstaStavke.Pesma or VrstaStavke.HitDana or VrstaStavke.Emisija,
         PrikazDana.Zadato => r.Stavka.Zadato != null,
@@ -922,6 +944,29 @@ public sealed partial class DanStrana : Strana
             if (IzabranHit == fajl) IzabranHit = null;
             if (IzabranHit == null && Hitovi.Count == 1) IzabranHit = Hitovi[0];
         }
+    }
+
+    /// <summary>Why a recording cannot be put in the schedule of that day now; null when it can.</summary>
+    public string? ProveriSnimak(DateTime datum)
+    {
+        if (!MozeIzmena) return Rec.T("Dok dan ide u etar ili čeka početak, programska šema se ne menja. Zaustavi dan, dodaj epizodu i pokreni ga ponovo.");
+        var danas = Sada().Date;
+        return datum.Date < danas || datum.Date > danas.AddDays(13) ? Rec.T("Izaberi dan od danas do dve nedelje unapred.") : null;
+    }
+
+    /// <summary>Puts a recording (a downloaded podcast episode) in the schedule of a day, at a time.</summary>
+    public string? DodajSnimak(DateTime datum, string fajl, TimeSpan vreme)
+    {
+        if (ProveriSnimak(datum) is { } smeta) return smeta;
+        Osvezi();
+        if (Datumi.FirstOrDefault(d => d.Datum == datum.Date) is not { } izbor) return Rec.T("Izaberi dan od danas do dve nedelje unapred.");
+        IzabranDan = izbor;
+        if (Emisije.All(e => e.Izvor != fajl)) DodajEmisiju(fajl);
+        if (Emisije.LastOrDefault(e => e.Izvor == fajl) is not { } red) return Rec.T("Epizoda nije dodata u programsku šemu.");
+        red.Vreme = vreme.ToString(@"hh\:mm");
+        PoVremenu(red);
+        Izmenjeno();
+        return null;
     }
 
     /// <summary>Back to an empty sheet for the chosen day. The opening stays, it hardly ever changes.</summary>
@@ -2114,6 +2159,7 @@ public sealed partial class DanStrana : Strana
             Stavke[k].Gotova = k < i;
         }
         _tekuca = i;
+        if (SakrijOdsvirano) CollectionViewSource.GetDefaultView(Stavke).Refresh();
 
         TokDana.Preracunaj(_dan.Stavke, i, _pustenoU, _dan.Prelaz);
         var zabelezeno = stavka.Zadato is { } z ? $"  [zadato {z:HH:mm:ss}, {(sada - z).TotalSeconds:+0;-0;0} s]" : "";

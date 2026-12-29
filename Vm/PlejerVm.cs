@@ -76,6 +76,35 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
 
     [ObservableProperty] private string? _preslusaNaslov;
     [ObservableProperty] private string _preslusaVreme = "";
+    [ObservableProperty] private double _preslusaPozicija;
+    [ObservableProperty] private double _preslusaTrajanje = 1;
+    [ObservableProperty] private bool _preslusaPauza;
+    /// <summary>The slider is held: the clock must not move it from under the mouse.</summary>
+    public bool PreslusaVuce { get; set; }
+
+    private void OsveziPreslusavanje()
+    {
+        PreslusaPauza = _preslusavanje.Pauziran;
+        PreslusaVreme = $"{Vreme.Kratko(_preslusavanje.Pozicija)} / {Vreme.Kratko(_preslusavanje.Trajanje)}";
+        PreslusaTrajanje = Math.Max(1, _preslusavanje.Trajanje);
+        if (!PreslusaVuce) PreslusaPozicija = _preslusavanje.Pozicija;
+    }
+
+    public void PauzirajPreslusavanje()
+    {
+        _preslusavanje.PauzaIliNastavi();
+        OsveziPreslusavanje();
+    }
+
+    public void PremotajPreslusavanje(double sekunde)
+    {
+        if (!_preslusavanje.Svira) return;
+        // What has not arrived from the internet yet cannot always be jumped to.
+        if (!_preslusavanje.Premotaj(sekunde)) Poruka?.Invoke(Rec.T("Taj deo još nije stigao sa interneta. Probaj malo kasnije."));
+        OsveziPreslusavanje();
+    }
+
+    public void PomeriPreslusavanje(double sekunde) => PremotajPreslusavanje(_preslusavanje.Pozicija + sekunde);
 
     /// <summary>The audible song or the playing state changed. For the Windows integration.</summary>
     public event Action? Promenjeno;
@@ -544,8 +573,8 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     {
         OsveziStudio();
         if (_preslusavanje.Svira)
-            PreslusaVreme = $"{Vreme.Kratko(_preslusavanje.Pozicija)} / {Vreme.Kratko(_preslusavanje.Trajanje)}";
-        else if (PreslusaNaslov != null)
+            OsveziPreslusavanje();
+        else if (PreslusaNaslov != null && !_preslusavanje.Povezuje)
             PreslusaNaslov = null;
 
         if (_zvuk.Stanje != ZvukStanje.Stoji)
@@ -735,6 +764,36 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
         PreslusaNaslov = $"{pesma.Izvodjac} - {pesma.Naslov}";
         PreslusaVreme = "";
         return null;
+    }
+
+    /// <summary>
+    /// Listens to a file or an address beside the programme: never through the mixer, so it cannot go on air.
+    /// With one output it waits until nothing plays.
+    /// </summary>
+    public async void PreslusajAdresu(string adresa, string naslov)
+    {
+        var uredjaji = StvarniUredjaji();
+        var glavni = uredjaji.FirstOrDefault(u => u.Broj == _zvuk.Uredjaj) ?? uredjaji.FirstOrDefault(u => u.Podrazumevani);
+        var uredjaj = uredjaji.FirstOrDefault(u => u.Naziv == _podesavanja.Slusalice)
+                      ?? uredjaji.FirstOrDefault(u => u.Broj != glavni?.Broj)
+                      ?? (Svira ? null : glavni ?? uredjaji.FirstOrDefault());
+        if (uredjaj == null || (Svira && uredjaj.Broj == glavni?.Broj))
+        {
+            Poruka?.Invoke(Rec.T("Dok muzika svira, za slušanje sa strane treba drugi izlaz (slušalice)."));
+            return;
+        }
+        PreslusaNaslov = naslov;
+        PreslusaVreme = Rec.T("Povezivanje…");
+        PreslusaPozicija = 0;
+        PreslusaPauza = false;
+        bool uspelo = adresa.Contains("://")
+            ? await _preslusavanje.PustiAdresu(adresa, uredjaj.Broj)
+            : _preslusavanje.Pusti(adresa, uredjaj.Broj);
+        if (!uspelo)
+        {
+            PreslusaNaslov = null;
+            Poruka?.Invoke(Rec.T("Preslušavanje na uređaju „{0}“ nije uspelo.", uredjaj.Naziv));
+        }
     }
 
     [RelayCommand]

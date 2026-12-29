@@ -9,6 +9,29 @@ namespace Bronxamp.Testovi;
 /// </summary>
 public static class PomocTestovi
 {
+    public static Task NaziviEpizoda()
+    {
+        int dan = 0;
+        var ulaz = new[]
+        {
+            "MMA (Mala Muzička Avantura) by Željko Čačija - #008 Srbija", "MMA - Mala muzička avantura by Željko Čačija - #11 - Kraj",
+            "MMMA (Mala Muzička Avantura) by Željko Čacija #059 - Grupe", "MMA by Željko Čačija - # 084 Osamdesete",
+            "GARAŽA #01", "GARAŽA # 9", "GARAŽA #02",
+            "RAZGOVORI UGODNI - Tona", "038 - RAZGOVORI UGODNI - Salto", "RAZGOVORI UGODNI : Zoran",
+            "Sasvim druga stvar", "MMA by Željko Čačija – 069 Okružen", "MMA - Mala muzička avantura - # 13 - Tko", "MMA bay Željko Čačija - #082 Dan D",
+        }.Select(n => new Podaci.Epizoda(n, "", new DateTime(2026, 1, 1).AddDays(dan++), 1, "http://x/" + dan)).ToList();
+        var naslovi = Podaci.NaziviEpizoda.Uredi(ulaz).Select(u => u.Epizoda.Naslov).ToArray();
+        string[] ocekivano =
+        [
+            "MMA by Željko Čačija #008 – Srbija", "MMA by Željko Čačija #011 – Kraj", "MMA by Željko Čačija #059 – Grupe",
+            "MMA by Željko Čačija #084 – Osamdesete", "Garaža #001", "Garaža #009", "Garaža #002",
+            "Razgovori ugodni #001 – Tona", "Razgovori ugodni #002 – Salto", "Razgovori ugodni #003 – Zoran", "Sasvim druga stvar",
+            "MMA by Željko Čačija #069 – Okružen", "MMA by Željko Čačija #013 – Tko", "MMA by Željko Čačija #082 – Dan D",
+        ];
+        for (int i = 0; i < ocekivano.Length; i++) Tvrdi(naslovi[i] == ocekivano[i], $"„{naslovi[i]}“ umesto „{ocekivano[i]}“");
+        return Task.CompletedTask;
+    }
+
     /// <summary>Same number of topics, same number of bullets in each, and none of them empty.</summary>
     public static Task ObaJezika()
     {
@@ -41,6 +64,7 @@ public static class PomocTestovi
         try
         {
             Rec.Jezik = "sr";
+            Tvrdi(PomocProzor.Pronadji("dva računara").Any(r => r.Odlomak.Contains("jedan token")), "pomoć za dva računara");
             Tvrdi(PomocProzor.Pronadji("proba nadzora").Any(r => r.Odlomak.Contains("Simuliraj neuspešan početak")), "pomoć za probu nadzora");
             Tvrdi(PomocProzor.Pronadji("odbrojavanje na telefonu").Any() && PomocProzor.Pronadji("hit dana iz drugog foldera").Any() && PomocProzor.Pronadji("ručno dodate emisije").Any(), "pomoć za zakazivanje");
             Tvrdi(PomocProzor.Pronadji("dark metal").Any(r => r.Odlomak.Contains("izaberi folder ručno")), "pomoć za delimično uparivanje");
@@ -62,6 +86,7 @@ public static class PomocTestovi
             Rec.Jezik = "en";
             Tvrdi(PomocProzor.Pronadji("dark metal").Any(r => r.Odlomak.Contains("choose the folder manually")), "English help for partial matching");
             Tvrdi(PomocProzor.Pronadji("add songs manually").Any(r => r.Odlomak.Contains("Choose another folder")), "English help for filling a slot from a folder");
+            Tvrdi(PomocProzor.Pronadji("two computers").Any(r => r.Odlomak.Contains("one token")), "two computers help");
             Tvrdi(PomocProzor.Pronadji("monitoring test").Any(r => r.Odlomak.Contains("Simulate a failed start")), "monitoring test help");
             Tvrdi(PomocProzor.Pronadji("phone countdown").Any() && PomocProzor.Pronadji("hit of the day from another folder").Any() && PomocProzor.Pronadji("manually added shows").Any(), "English scheduling help");
             Tvrdi(PomocProzor.Pronadji("app theme").Any(r => r.Odlomak.Contains("while music keeps playing")), "English help for app themes");

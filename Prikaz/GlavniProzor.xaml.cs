@@ -381,6 +381,22 @@ public partial class GlavniProzor : Window
     private void NaPrvoPokretanje(object sender, RoutedEventArgs e) =>
         new PrvoPokretanjeProzor(_vm) { Owner = this }.ShowDialog();
 
+    private void NaSlusanjeNazad(object sender, RoutedEventArgs e) => (DataContext as GlavniVm)?.Plejer.PomeriPreslusavanje(-30);
+    private void NaSlusanjeNapred(object sender, RoutedEventArgs e) => (DataContext as GlavniVm)?.Plejer.PomeriPreslusavanje(30);
+    private void NaSlusanjePauza(object sender, RoutedEventArgs e) => (DataContext as GlavniVm)?.Plejer.PauzirajPreslusavanje();
+
+    private void NaKlizacUhvacen(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (DataContext is GlavniVm vm) vm.Plejer.PreslusaVuce = true;
+    }
+
+    private void NaKlizacPusten(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (DataContext is not GlavniVm vm) return;
+        vm.Plejer.PreslusaVuce = false;
+        vm.Plejer.PremotajPreslusavanje(((System.Windows.Controls.Slider)sender).Value);
+    }
+
     private void NaDodajAlbum(object sender, RoutedEventArgs e) => DodajAlbum();
 
     internal void DodajAlbum()

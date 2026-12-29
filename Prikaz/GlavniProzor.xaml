@@ -28,6 +28,9 @@
         <DataTemplate DataType="{x:Type vm:FolderiStrana}">
             <p:FolderiPrikaz />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PodkastiStrana}">
+            <p:PodkastiPrikaz />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:EmitovanoStrana}">
             <p:EmitovanoPrikaz />
         </DataTemplate>
@@ -445,10 +448,10 @@
                             <TextBlock Text="P R O G R A M" Style="{StaticResource NaslovNav}" Margin="0,0,0,8" />
                             <ItemsControl ItemsSource="{Binding NavProgram}" ItemTemplate="{StaticResource StavkaNav}" />
 
-                            <TextBlock Text="M U Z I K A" Style="{StaticResource NaslovNav}" Margin="0,20,0,8" />
+                            <TextBlock Text="M U Z I K A" Style="{StaticResource NaslovNav}" Margin="0,12,0,6" />
                             <ItemsControl ItemsSource="{Binding NavMuzika}" ItemTemplate="{StaticResource StavkaNav}" />
 
-                            <TextBlock Text="I Z V E Š T A J" Style="{StaticResource NaslovNav}" Margin="0,20,0,8" />
+                            <TextBlock Text="I Z V E Š T A J" Style="{StaticResource NaslovNav}" Margin="0,12,0,6" />
                             <ItemsControl ItemsSource="{Binding NavIzvestaj}" ItemTemplate="{StaticResource StavkaNav}" />
                         </StackPanel>
                     </ScrollViewer>
@@ -536,18 +539,42 @@
 
                 <ContentControl Grid.Row="2" Content="{Binding Strana}" Focusable="False" />
 
-                <!-- Headphones cue -->
-                <Border Grid.Row="3" Background="{DynamicResource Povrsina}" CornerRadius="8" Padding="12,7" Margin="0,10,8,0"
+                <!-- Listening on the side: headphones cue and podcast episodes -->
+                <Border Grid.Row="3" x:Name="TrakaSlusanja" Background="{DynamicResource Povrsina}" CornerRadius="8" Padding="12,7" Margin="0,10,8,0"
                         Visibility="{Binding Plejer.PreslusaNaslov, Converter={StaticResource Ima}}">
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Zaustavi" Style="{StaticResource Dugme}" Padding="10,4" Command="{Binding Plejer.ZaustaviPreslusavanjeCommand}" />
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding Plejer.PreslusaVreme}" Foreground="{DynamicResource Mutan}" FontSize="12" VerticalAlignment="Center" Margin="10,0" />
-                        <TextBlock FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
-                            <Run Text="&#xE7F6;" FontFamily="{StaticResource Ikone}" Foreground="{DynamicResource Akcenat}" />
-                            <Run Text="  Slušalice:" Foreground="{DynamicResource Mutan}" />
-                            <Run Text="{Binding Plejer.PreslusaNaslov, Mode=OneWay}" />
-                        </TextBlock>
-                    </DockPanel>
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Plejer.PreslusaVreme}" Foreground="{DynamicResource Mutan}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" />
+                            <TextBlock FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                <Run Text="&#xE7F6;" FontFamily="{StaticResource Ikone}" Foreground="{DynamicResource Akcenat}" />
+                                <Run Text="  Slušaš:" Foreground="{DynamicResource Mutan}" />
+                                <Run Text="{Binding Plejer.PreslusaNaslov, Mode=OneWay}" />
+                            </TextBlock>
+                        </DockPanel>
+                        <DockPanel Margin="0,6,0,0">
+                            <Button Content="−30 s" Style="{StaticResource Dugme}" Padding="10,4" Click="NaSlusanjeNazad" />
+                            <Button x:Name="DugmePauzaSlusanja" Style="{StaticResource Dugme}" FontFamily="{StaticResource Ikone}" Padding="12,6" Margin="6,0,0,0" Click="NaSlusanjePauza">
+                                <Button.ToolTip><TextBlock Text="Pauza / nastavi" /></Button.ToolTip>
+                                <TextBlock x:Name="ZnakPauze" FontFamily="{StaticResource Ikone}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="&#xE769;" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Plejer.PreslusaPauza}" Value="True">
+                                                    <Setter Property="Text" Value="&#xE768;" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Button>
+                            <Button Content="+30 s" Style="{StaticResource Dugme}" Padding="10,4" Margin="6,0,0,0" Click="NaSlusanjeNapred" />
+                            <Button DockPanel.Dock="Right" Content="Zaustavi" Style="{StaticResource DugmeGlavno}" Padding="12,4" Command="{Binding Plejer.ZaustaviPreslusavanjeCommand}" />
+                            <Slider x:Name="KlizacSlusanja" Style="{StaticResource Klizac}" Margin="12,0" VerticalAlignment="Center" IsMoveToPointEnabled="True"
+                                    Maximum="{Binding Plejer.PreslusaTrajanje}" Value="{Binding Plejer.PreslusaPozicija, Mode=OneWay}"
+                                    PreviewMouseLeftButtonDown="NaKlizacUhvacen" PreviewMouseLeftButtonUp="NaKlizacPusten" />
+                        </DockPanel>
+                    </StackPanel>
                 </Border>
 
                 <!-- Message: a quiet chip, not a banner across the screen -->

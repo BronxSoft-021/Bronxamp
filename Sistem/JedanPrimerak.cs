@@ -63,7 +63,8 @@ public sealed class JedanPrimerak : IDisposable
         }
     }
 
-    public void Posalji(string poruka)
+    /// <summary>False when the running player cannot be reached because it was started as administrator.</summary>
+    public bool Posalji(string poruka)
     {
         try
         {
@@ -72,10 +73,16 @@ public sealed class JedanPrimerak : IDisposable
             using var pisac = new StreamWriter(cev, Encoding.UTF8);
             pisac.Write(poruka);
         }
-        catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException)
+        catch (UnauthorizedAccessException ex)
+        {
+            Dnevnik.Greska("Slanje poruke prvom pokretanju", ex);
+            return false;
+        }
+        catch (Exception ex) when (ex is IOException or TimeoutException)
         {
             Dnevnik.Greska("Slanje poruke prvom pokretanju", ex);
         }
+        return true;
     }
 
     public void Dispose()

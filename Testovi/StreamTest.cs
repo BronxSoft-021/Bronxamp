@@ -770,7 +770,7 @@ public static class StreamTest
     }
 
     /// <summary>Icecast koji prihvati izvor i odgovori 200; zvuk čita i baca, ništa ne pušta.</summary>
-    private sealed class LazniIcecast : IDisposable
+    internal sealed class LazniIcecast : IDisposable
     {
         private readonly TcpListener _slusalac;
         private readonly List<TcpClient> _izvori = [];

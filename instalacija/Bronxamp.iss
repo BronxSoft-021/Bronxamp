@@ -46,7 +46,10 @@ Name: "{userprograms}\{#Ime}"; Filename: "{app}\Bronxamp.exe"; WorkingDir: "{app
 Name: "{userdesktop}\{#Ime}"; Filename: "{app}\Bronxamp.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Bronxamp.exe"; Description: "{cm:LaunchProgram,{#Ime}}"; Flags: nowait postinstall skipifsilent unchecked
+Filename: "{app}\Bronxamp.exe"; Description: "{cm:LaunchProgram,{#Ime}}"; Flags: nowait postinstall skipifsilent unchecked; Check: not IsAdmin
+; Setup that asked for admin rights would start the player as administrator too, and then a click on its
+; shortcut could not reach it. Explorer starts it as the ordinary user.
+Filename: "{win}\explorer.exe"; Parameters: """{app}\Bronxamp.exe"""; Description: "{cm:LaunchProgram,{#Ime}}"; Flags: nowait postinstall skipifsilent unchecked; Check: IsAdmin
 
 [Code]
 { Setup runs without admin rights and installs per user. An older install put in Program Files by hand

@@ -67,8 +67,8 @@ public sealed class Veze(Baza baza)
     private readonly ConcurrentDictionary<string, Klijent> _cekaju = new();
     private readonly Dictionary<string, Queue<DateTime>> _ucestalost = [];
     private Klijent? _host;
-    private string _hostIme = "", _hostSesija = "";
-    private bool _hostZauzet;
+    private string _hostSesija = "";
+    private int _prioritet;
     private long _seq;
     private JsonObject? _stanje;
     private DateTimeOffset _stiglo;
@@ -123,33 +123,33 @@ public sealed class Veze(Baza baza)
         var zeton = Tekst(auth, "token");
         if (Tekst(auth, "kind") == "host")
         {
-            if (baza.Host(zeton) is { } ime) await Host(klijent, ime, Da(auth, "busy"), gasenje);
+            if (baza.Host(zeton) is { } ime) await Host(klijent, ime, auth, gasenje);
             else await klijent.Zatvori(4001, "unknown token");
         }
         else if (baza.PoZetonu(zeton) is { } sesija) await Telefon(klijent, sesija, ip, gasenje);
         else await klijent.Zatvori(4001, "unknown token");
     }
 
-    private async Task Host(Klijent k, string ime, bool zauzet, CancellationToken gasenje)
+    private async Task Host(Klijent k, string ime, JsonObject auth, CancellationToken gasenje)
     {
         Klijent? stari;
+        int prioritet = auth["priority"] == null ? (Da(auth,"busy") ? 2 : 0) : (int)Math.Clamp(Broj(auth,"priority"), 0, 4);
         var sesija = "host-" + Guid.NewGuid().ToString("N")[..12];
         lock (_brava)
         {
             stari = _host;
-            // A computer that is on air or running its day keeps the station; an idle one gives way to a busy one.
-            if (stari != null && ime != _hostIme && (_hostZauzet || !zauzet)) stari = k;
-            else (_host, _hostIme, _hostSesija, _hostZauzet, _seq) = (k, ime, sesija, zauzet, -1);
+            // Tokens identify a station, not a particular process. On a tie keep the current session.
+            if (stari != null && prioritet <= _prioritet) stari = k;
+            else (_host, _hostSesija, _prioritet, _seq) = (k, sesija, prioritet, -1);
         }
         if (stari == k)
         {
-            baza.Zabelezi("host:" + ime, "CONNECT", ime, "rejected", "HOST_ALREADY_ACTIVE");
-            await k.Posalji(new JsonObject { ["type"] = "error", ["code"] = "HOST_ALREADY_ACTIVE" });
+            await k.Posalji(new JsonObject { ["type"] = "error", ["code"] = "HOST_ALREADY_ACTIVE", ["standby"] = true });
             await k.Zatvori(4009, "another computer is on");
             return;
         }
         if (stari != null) await stari.Zatvori(4009, "replaced");
-        await k.Posalji(new JsonObject { ["type"] = "auth.ok", ["serverTime"] = DateTimeOffset.UtcNow, ["hostSessionId"] = sesija });
+        await k.Posalji(new JsonObject { ["type"] = "auth.ok", ["serverTime"] = DateTimeOffset.UtcNow, ["hostSessionId"] = sesija, ["standby"] = true });
         await SviTelefoni(new JsonObject { ["type"] = "host.status", ["online"] = true });
 
         while (await k.Primi(gasenje) is { } p)
@@ -166,7 +166,9 @@ public sealed class Veze(Baza baza)
                     _seq = Broj(p, "seq");
                     p["hostSessionId"] = sesija;
                     p["computer"] = ime;
-                    (_stanje, _stiglo, _hostZauzet) = (p, DateTimeOffset.UtcNow, Da(p, "etar") || Da(p, "dan"));
+                    _prioritet = Da(p,"etar") ? 4 : Tekst(p,"stream") is "connecting" or "lost" ? 3
+                        : Da(p,"test") ? 0 : Da(p,"dan") ? 2 : p["startAt"] != null ? 1 : 0;
+                    (_stanje, _stiglo) = (p, DateTimeOffset.UtcNow);
                     kopija = Stanje();
                 }
                 baza.SacuvajStanje(p.ToJsonString());
@@ -179,7 +181,7 @@ public sealed class Veze(Baza baza)
         lock (_brava)
         {
             bioTekuci = _host == k;
-            if (bioTekuci) (_host, _hostZauzet) = (null, false);
+            if (bioTekuci) (_host, _prioritet) = (null, 0);
         }
         await k.Zatvori(1000, "bye");
         if (bioTekuci) await SviTelefoni(new JsonObject { ["type"] = "host.status", ["online"] = false });

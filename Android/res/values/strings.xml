@@ -3,11 +3,11 @@
     <string name="ime">Bronxamp</string>
     <string name="obavestenja">Obaveštenja</string>
     <string name="nema_dozvole">Obaveštenja nisu dozvoljena. Dozvoli ih u podešavanjima telefona.</string>
-    <string name="ne_javlja">Računar se ne javlja</string>
+    <string name="ne_javlja">Računar u studiju se ne javlja</string>
     <string name="poslednji_put">Poslednji put u %1$s, svirala je %2$s</string>
     <string name="javlja_se">Računar se ponovo javlja</string>
-    <string name="pukla">Veza sa serverom je pukla</string>
-    <string name="vratila">Veza sa serverom se vratila</string>
+    <string name="pukla">Emitovanje je prekinuto</string>
+    <string name="vratila">Emitovanje se vratilo</string>
     <string name="krenuo">Dan je krenuo</string>
     <string name="kanal_stanje">Praćenje</string>
     <string name="kanal_upozorenja">Upozorenja</string>
@@ -65,6 +65,13 @@
     <string name="priprema">Pripremi se za emitovanje.</string>
     <string name="nije_krenuo">Početak programa nije potvrđen</string>
     <string name="bip">Zvučni signali poslednjih 5 sekundi</string>
+    <string name="muzika">Muzika za odbrojavanje poslednjeg minuta</string>
     <string name="proba_nadzora">PROBA NADZORA</string>
-    <string name="novosti">1.2.148.158\n+ Probna obaveštenja imaju oznaku PROBA NADZORA. Na računaru otvori Podešavanja → Telefoni → Proba nadzora · 2 min.\n+ Odbrojavanje od zakazivanja. Uz uključena obaveštenja telefon podseća minut ranije i potvrđuje početak reprodukcije. Upozorava ako računara nema 35 sekundi pre početka ili nema potvrde 5 sekundi posle termina.\n+ Opcioni zvučni signali poslednjih pet sekundi dok je aplikacija otvorena.\n+ Prilagođene ivice ekrana na novijim telefonima.\n\n1.2.146.155 (26. 12. 2026.)\n+ Ploča kao na računaru: igla ide ka sredini kako pesma odmiče.\n\n1.2.146.154 (26. 12. 2026.)\n+ Vidi se verzija aplikacije i šta je novo.\n− Kad se program na računaru pokrene a ne emituje, telefon piše NE EMITUJE umesto problema.\n\n1.2.145.153\n− Posle kraja emitovanja piše NE EMITUJE, bez uzbune.\n− Računar se javlja od minut pre početka do 30 s posle kraja.\n\n1.2.145.152\n+ Šta svira, zeleno u etru i crveno kod problema, obaveštenja.\n+ Odbrojavanje do početka programa.\n+ Play, Pauza i Stop, samo ako su uključeni na računaru.</string>
+    <string name="novosti">1.2.148.159\n+ Nova ikonica: ploča.\n+ Obaveštenja kažu šta se desilo i zašto.\n+ Muzika u poslednjem minutu pred početak, završava se tačno na startu. Gasi se prekidačem; utišan telefon ostaje tih.\n\n1.2.148.158\n+ Probna obaveštenja imaju oznaku PROBA NADZORA. Na računaru otvori Podešavanja → Telefoni → Proba nadzora · 2 min.\n+ Odbrojavanje od zakazivanja. Uz uključena obaveštenja telefon podseća minut ranije i potvrđuje početak reprodukcije. Upozorava ako računara nema 35 sekundi pre početka ili nema potvrde 5 sekundi posle termina.\n+ Opcioni zvučni signali poslednjih pet sekundi dok je aplikacija otvorena.\n+ Prilagođene ivice ekrana na novijim telefonima.\n\n1.2.146.155 (26. 12. 2026.)\n+ Ploča kao na računaru: igla ide ka sredini kako pesma odmiče.\n\n1.2.146.154 (26. 12. 2026.)\n+ Vidi se verzija aplikacije i šta je novo.\n− Kad se program na računaru pokrene a ne emituje, telefon piše NE EMITUJE umesto problema.\n\n1.2.145.153\n− Posle kraja emitovanja piše NE EMITUJE, bez uzbune.\n− Računar se javlja od minut pre početka do 30 s posle kraja.\n\n1.2.145.152\n+ Šta svira, zeleno u etru i crveno kod problema, obaveštenja.\n+ Odbrojavanje do početka programa.\n+ Play, Pauza i Stop, samo ako su uključeni na računaru.</string>
+    <string name="uzrok_server">Ne znam šta se dešava u etru. Proveri internet na telefonu; ako ga ima, server ne radi.</string>
+    <string name="uzrok_javlja">Veza sa računarom se vratila u %1$s.</string>
+    <string name="uzrok_pukla">Program radi, ali slušaoci ne čuju studio. Sam se ponovo povezuje.</string>
+    <string name="uzrok_vratila">Slušaoci opet čuju studio, od %1$s.</string>
+    <string name="uzrok_nije_krenuo">Računar se javlja, ali muzika nije krenula. Proveri program u studiju.</string>
+    <string name="uzrok_svira">Svira: %1$s</string>
 </resources>

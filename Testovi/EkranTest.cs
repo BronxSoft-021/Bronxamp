@@ -96,11 +96,199 @@ public static partial class EkranTest
     private static async Task Koraci(string folder, string scenario)
     {
         var vm = App.Vm;
+        if (scenario is "studio-a" or "studio-b") { await DvaStudija.Proveri(vm, folder, scenario == "studio-a"); return; }
         vm.Dan.PitajEmitovanje = _ => false;   // a question would stop the run
         var prozor = (Window)Application.Current.MainWindow!;
         var sadrzaj = (FrameworkElement)prozor.Content;
         void Slika(string ime) => Slikaj(sadrzaj, Path.Combine(folder, ime + ".png"));
 
+        if (scenario == "kolone")
+        {
+            prozor.Width = 1700;
+            vm.OtvoriDan(TabDana.Dan);
+            await Cekaj(() => Svi<DanPrikaz>(sadrzaj).Any(e => e.IsVisible));
+            await Task.Delay(500);
+            var listaDana = (ListView)Svi<DanPrikaz>(sadrzaj).First(e => e.IsVisible).FindName("ListaDana");
+            string Red(ListView l) => string.Join("|", ((GridView)l.View).Columns.Select(c => c.Header as string ?? "-"));
+            GridViewColumnHeader Zaglavlje(string ime) => Svi<GridViewColumnHeader>(listaDana).First(h => h.IsVisible && Equals(h.Content, ime));
+            Point Na(FrameworkElement e, double x) => e.TransformToAncestor(prozor).Transform(new Point(x, e.ActualHeight / 2));
+            var naslov = Zaglavlje("Naslov");
+            await Prevuci(prozor, Na(naslov, naslov.ActualWidth - 2), Na(naslov, naslov.ActualWidth + 60));
+            await Task.Delay(400);
+            double sirina = Zaglavlje("Naslov").ActualWidth;
+            var trajanje = Zaglavlje("Trajanje");
+            await Prevuci(prozor, Na(trajanje, trajanje.ActualWidth / 2), Na(Zaglavlje("Vrsta"), 6));
+            await Task.Delay(400);
+            Console.WriteLine($"redosled: {Red(listaDana)}; naslov {sirina:0}");
+            Slika("kolone");
+            Spisak.Tvrdi(vm.Podesavanja.SirineListi.ContainsKey("dan:naslov"), "širina nije zapamćena");
+            Spisak.Tvrdi(vm.Podesavanja.RedosledListi.TryGetValue("dan", out var r) && r.IndexOf("trajanje") < r.IndexOf("segment"), "redosled nije zapamćen");
+            var nova = new DanPrikaz { DataContext = vm.Dan };
+            var drugi = new Window { Content = nova, Width = 1500, Height = 700 };
+            drugi.Show();
+            await Task.Delay(700);
+            var opet = (ListView)nova.FindName("ListaDana");
+            Console.WriteLine($"posle ponovnog otvaranja: {Red(opet)}");
+            Spisak.Tvrdi(Red(opet) == Red(listaDana), "redosled se nije vratio");
+            var sirine = ((GridView)opet.View).Columns.First(c => Equals(c.Header, "Naslov")).Width;
+            Spisak.Tvrdi(Math.Abs(sirine - sirina) < 1, "širina se nije vratila");
+            drugi.Close();
+
+            {
+                var h = Zaglavlje("Naslov");
+                var t = prozor.PointToScreen(Na(h, h.ActualWidth / 2));
+                GetCursorPos(out var bilo);
+                prozor.Topmost = true; prozor.Activate(); await Task.Delay(300);
+                SetCursorPos((int)t.X, (int)t.Y); await Task.Delay(150);
+                GetCursorPos(out var sada);
+                Spisak.Tvrdi(WindowFromPoint(sada) == new System.Windows.Interop.WindowInteropHelper(prozor).Handle, "nije ispod misa");
+                mouse_event(0x0008, 0, 0, 0, UIntPtr.Zero); await Task.Delay(100);
+                mouse_event(0x0010, 0, 0, 0, UIntPtr.Zero); await Task.Delay(600);
+                var m = ((GridView)listaDana.View).ColumnHeaderContextMenu!;
+                Console.WriteLine($"PRAVI desni klik: otvoren={m.IsOpen} stavki={m.Items.Count} sirina={m.ActualWidth:0}x{m.ActualHeight:0}");
+                Spisak.Tvrdi(m.IsOpen && m.Items.Count > 5, "pravi desni klik ne otvara meni kolona");
+                Slikaj((FrameworkElement)System.Windows.Media.VisualTreeHelper.GetChild(m, 0), Path.Combine(folder, "kolone_meni.png"));
+                m.IsOpen = false; SetCursorPos(bilo.X, bilo.Y); prozor.Topmost = false;
+                await Task.Delay(300);
+            }
+            var zaglavlja = ((GridView)listaDana.View).ColumnHeaderContextMenu!;
+            zaglavlja.IsOpen = true;
+            await Task.Delay(300);
+            foreach (var ime in new[] { "#", "Trajanje" })
+            {
+                var stavka = zaglavlja.Items.OfType<MenuItem>().Single(s => Equals(s.Header, ime));
+                stavka.IsChecked = false;
+                stavka.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, stavka));
+            }
+            zaglavlja.IsOpen = false;
+            await Task.Delay(300);
+            var skrivene = ((GridView)listaDana.View).Columns.Where(c => c.Header is "#" or "Trajanje").ToList();
+            Spisak.Tvrdi(skrivene.Count == 2 && skrivene.All(c => c.Width == 0), "kolone se nisu sakrile");
+            Slika("kolone_skrivene");
+            return;
+        }
+        if (scenario == "podkasti")
+        {
+            var sema = Directory.CreateDirectory(Path.Combine(folder, "Shema")).FullName;
+            var jinglovi = Directory.CreateDirectory(Path.Combine(folder, "Jinglovi")).FullName;
+            vm.OtvoriSastaviDan();
+            vm.Dan.PostaviFolderJinglovi(jinglovi);
+            vm.Dan.PostaviFolderSema(sema);
+            var zvuk = Path.Combine(folder, "epizoda.wav");
+            NapraviTon(zvuk, 3);
+            var bajtovi = File.ReadAllBytes(zvuk);
+            var port = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            port.Start();
+            int broj = ((System.Net.IPEndPoint)port.LocalEndpoint).Port;
+            port.Stop();
+            var koren = $"http://127.0.0.1:{broj}/";
+            var rss = "<?xml version='1.0' encoding='UTF-8'?><rss version='2.0' xmlns:itunes='http://www.itunes.com/dtds/podcast-1.0.dtd'><channel><title>Probni podkast</title>"
+                + string.Concat(new[] { "GARAŽA #1", "GARAŽA #2", "GARAŽA #3", "Gluvo Doba - #1 Noć", "Gluvo Doba - #2 Dan", "GLUVO DOBA #3: Put" }.Select((n, i) =>
+                    $"<item><title>{n}</title><description>&lt;p&gt;Opis {i}&lt;/p&gt;</description><pubDate>Sat, {20 + i} Dec 2026 20:00:00 GMT</pubDate><itunes:duration>00:00:03</itunes:duration><enclosure url='{koren}e{i}.wav' type='audio/wav'/></item>"))
+                + "</channel></rss>";
+            using var server = new System.Net.HttpListener();
+            server.Prefixes.Add(koren);
+            server.Start();
+            _ = Task.Run(async () =>
+            {
+                while (server.IsListening)
+                {
+                    var c = await server.GetContextAsync();
+                    var telo = c.Request.Url!.AbsolutePath == "/rss" ? System.Text.Encoding.UTF8.GetBytes(rss) : bajtovi;
+                    c.Response.ContentLength64 = telo.Length;
+                    await c.Response.OutputStream.WriteAsync(telo);
+                    c.Response.Close();
+                }
+            });
+            vm.OtvoriPodkaste();
+            var strana = (PodkastiStrana)vm.Strana!;
+            Spisak.Tvrdi(!strana.ImaPodkasta && strana.DodajeSe, "prazna strana ne nudi dodavanje");
+            strana.NovaAdresa = koren + "rss";
+            await strana.Proveri();
+            Spisak.Tvrdi(strana.MozeDodati, strana.Nadjeno);
+            strana.Dodaj();
+            await Cekaj(() => strana.Epizode.Count == 6);
+            Spisak.Tvrdi(strana.Serije.Count == 3 && strana.Epizode[0].Naslov == "Gluvo Doba #003 – Put" && strana.Epizode[0].Opis == "Opis 5", "spisak nije dobro pročitan");
+            strana.IzaberiSeriju(strana.Serije.First(s => s.Naziv.StartsWith("Gluvo", StringComparison.OrdinalIgnoreCase)));
+            Spisak.Tvrdi(strana.Epizode.Count == 3, "filter po emisiji ne radi");
+            var red = strana.Epizode[0];
+            strana.OtvoriZaProgram(red);
+            strana.VremeTekst = "20:00";
+            await strana.SkiniIDodaj();
+            await Task.Delay(1500);
+            Console.WriteLine(strana.Status + " | " + red.Stanje);
+            Spisak.Tvrdi(File.Exists(red.Fajl), "epizoda nije skinuta");
+            Spisak.Tvrdi(vm.Dan.DatumPregleda == DateTime.Today.AddDays(1), "nije izabran sutrašnji dan");
+            Spisak.Tvrdi(vm.Dan.Emisije.Any(e => e.Izvor == red.Fajl && e.Vreme == "20:00"), "epizoda nije u šemi");
+            Spisak.Tvrdi(red.Stanje.Contains("20:00"), "stanje epizode ne kaže termin");
+            strana.OtvoriZaProgram(strana.Epizode[1]);
+            strana.VremeTekst = "22:00";
+            await Task.Delay(400);
+            Slika("podkasti");
+
+            void SlikaMenija(string ime)
+            {
+                var meni = PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>()
+                    .SelectMany(s => s.RootVisual is FrameworkElement r ? Svi<ContextMenu>(r) : []).Single();
+                Slikaj((FrameworkElement)System.Windows.Media.VisualTreeHelper.GetChild(meni, 0), Path.Combine(folder, ime + ".png"));
+                meni.IsOpen = false;
+            }
+
+            var strane = Svi<PodkastiPrikaz>(sadrzaj).First(e => e.IsVisible);
+            strana.ZaProgram = null;
+            strana.IzaberiSeriju(strana.Serije[0]);
+            Klikni((Button)strane.FindName("DugmePrikaz"));
+            await Task.Delay(400);
+            SlikaMenija("podkasti_meni");
+            var gluvo = strana.Emisije.Single(e => e.Naziv.StartsWith("Gluvo", StringComparison.OrdinalIgnoreCase));
+            strana.PrikaziEmisiju(gluvo.Kljuc, false);
+            Spisak.Tvrdi(strana.Epizode.Count == 3 && strana.Serije.Count == 0, "isključena emisija se i dalje vidi");
+            strana.PrikaziSveEmisije(true);
+            strana.SamoSkinute = true;
+            Spisak.Tvrdi(strana.Epizode.Count == 1, "samo skinute ne radi");
+            strana.VidiOpis = false;
+            strana.VidiDatum = false;
+            await Task.Delay(400);
+            Slika("podkasti_prikaz");
+            server.Stop();
+
+            vm.OtvoriDan(TabDana.Dan);
+            await Cekaj(() => vm.Dan.Stavke.Count > 0 && Svi<DanPrikaz>(sadrzaj).Any(e => e.IsVisible));
+            await Task.Delay(800);
+            var dana = Svi<DanPrikaz>(sadrzaj).First(e => e.IsVisible);
+            var listaEtra = (ListView)dana.FindName("ListaDana");
+            var kolone = ((GridView)listaEtra.View).Columns;
+            Klikni((Button)dana.FindName("DugmeKolone"));
+            await Task.Delay(400);
+            var meniKolona = ((GridView)listaEtra.View).ColumnHeaderContextMenu!;
+            Spisak.Tvrdi(meniKolona.IsOpen, "dugme Kolone ne otvara meni");
+            void Izaberi(string naziv)
+            {
+                var stavka = meniKolona.Items.OfType<MenuItem>().Single(s => Equals(s.Header, naziv));
+                if (stavka.IsCheckable) stavka.IsChecked = !stavka.IsChecked;
+                stavka.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, stavka));
+            }
+            Izaberi("Samo osnovne kolone");
+            Spisak.Tvrdi(kolone.Where(k => k.Header is "Kraj" or "Segment" or "Zadato").All(k => k.Width == 0)
+                && kolone.First(k => Equals(k.Header, "Trajanje")).Width > 0, "osnovne kolone nisu ostale same");
+            Izaberi("Sve kolone");
+            Spisak.Tvrdi(kolone.All(k => k.Width > 0), "sve kolone se ne vide");
+            Izaberi("Vrati podrazumevane kolone");
+            Izaberi("Zbijeni redovi");
+            await Task.Delay(400);
+            var redovi = Svi<ListViewItem>(listaEtra).ToList();
+            Spisak.Tvrdi(redovi.Count > 0 && redovi.All(r => r.ActualHeight < 22), "redovi nisu zbijeni");
+            meniKolona.IsOpen = true;
+            await Task.Delay(400);
+            SlikaMenija("kolone_meni");
+            int svih = listaEtra.Items.Count;
+            vm.Dan.Stavke[0].Gotova = true;
+            vm.Dan.SakrijOdsvirano = true;
+            Spisak.Tvrdi(listaEtra.Items.Count == svih - 1, "odsvirano se nije sakrilo");
+            await Task.Delay(400);
+            Slika("u_etru_zbijeno");
+            return;
+        }
         if (scenario == "izbor-dana") { await IzborDanaTest.Proveri(vm, folder); return; }
         var sat = Stopwatch.StartNew();
         if (scenario == "studio")

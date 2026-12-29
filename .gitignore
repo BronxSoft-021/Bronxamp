@@ -11,3 +11,6 @@ dist/
 .env
 CLAUDE.md
 START.txt
+# Pixabay track for the phone countdown: fine inside the app, not to be handed out as a file.
+/Android/res/raw/
+/Android/odbrojavanje-licenca.txt

@@ -23,6 +23,12 @@ Kako dalje:
 
 Verzije:
 Cela istorija je u programu: klik na verziju levo dole (Verzije.cs).
+- 1.2.156.164 (28. 12. 2026.): + dugme Kolone, sakrij odsvirano i zbijeni redovi; + Prikaz u Podkastima; - desni klik na zaglavlje otvara izbor kolona.
+- 1.2.153.163 (28. 12. 2026.): + ujednačeni nazivi epizoda podkasta.
+- 1.2.152.163 (28. 12. 2026.): + izbor kolona desnim klikom; + traka za slušanje epizode (pauza, ±30 s, klizač); - epizoda se uvek može zaustaviti; - instalacija ne pokreće program kao administrator.
+- 1.2.150.162 (28. 12. 2026.): - ista emisija podkasta ima jedno dugme; izbor kolona desnim klikom.
+- 1.2.150.160 (28. 12. 2026.): + strana Podkasti (RSS, slušanje, ubacivanje u šemu).
+- 1.2.149.160 (28. 12. 2026.): + kolone liste dana se premeštaju. - Širine i redosled kolona se pamte.
 - 1.2.148.158 (26. 12. 2026.): + dvominutna proba nadzora i odbrojavanje na telefonu. Hit i ručno dodate emisije čuvaju se po datumu.
 - 1.2.146.155 (26. 12. 2026.): − posle ažuriranja ostaje sve spremljeno za dan (hit, plejliste, emisije, pokrenut dan za sutra).
 - 1.2.146.154 (26. 12. 2026.): + aplikacija na telefonu pokazuje verziju i šta je novo; − telefon ne javlja problem posle pokretanja programa koji ne emituje.

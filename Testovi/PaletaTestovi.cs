@@ -188,6 +188,16 @@ public static class PaletaTestovi
             Tvrdi((await Cekaj(drugiRacunar, "error"))["code"]!.ToString() == "HOST_ALREADY_ACTIVE", "drugi računar je preuzeo stanicu");
         }
 
+        // A second copy using the very same token cannot take over from a live encoder.
+        foreach (var prioritet in new[] { 0, 1, 2, 3, 4 })
+        {
+            using var drugiStudio = new ClientWebSocket();
+            await drugiStudio.ConnectAsync(new Uri($"ws://{adresa.Authority}/api/v1/ws"), Rok());
+            await Posalji(drugiStudio, new JsonObject { ["type"] = "auth", ["kind"] = "host", ["token"] = token,
+                ["priority"] = prioritet, ["busy"] = prioritet > 0 });
+            Tvrdi((await Cekaj(drugiStudio, "error"))["code"]!.ToString() == "HOST_ALREADY_ACTIVE" && host.Povezan,
+                "isti token prekinuo aktivni studio");
+        }
         daljinske = false;
         await host.Posalji(Snimak(++seq));
         var iskljuceno = await Cekaj(prvi, "state.snapshot", p => (bool?)p["remoteEnabled"] == false);

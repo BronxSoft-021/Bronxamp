@@ -13,7 +13,7 @@ public sealed class HostVeza : IDisposable
 {
     private readonly Uri _adresa;
     private readonly string _token, _ime;
-    private readonly Func<bool> _zauzet;
+    private readonly Func<int> _prioritet;
     private readonly CancellationTokenSource _kraj = new();
     private readonly SemaphoreSlim _slanje = new(1);
     private volatile ClientWebSocket? _ws;
@@ -29,12 +29,16 @@ public sealed class HostVeza : IDisposable
     public event Action? Spojen;
     /// <summary>Once per outage, with the reason.</summary>
     public event Action<string>? Prekid;
+    public event Action? Pripravnost;
 
     public HostVeza(Uri server, string token, string ime, Func<bool> zauzet)
+        : this(server, token, ime, () => zauzet() ? 2 : 0) { }
+
+    public HostVeza(Uri server, string token, string ime, Func<int> prioritet)
     {
         var u = new UriBuilder(new Uri(server, "api/v1/ws")) { Scheme = server.Scheme == Uri.UriSchemeHttps ? "wss" : "ws" };
         _adresa = u.Uri;
-        (_token, _ime, _zauzet) = (token, ime, zauzet);
+        (_token, _ime, _prioritet) = (token, ime, prioritet);
     }
 
     public void Pokreni() => _ = Task.Run(Radi);
@@ -43,9 +47,12 @@ public sealed class HostVeza : IDisposable
     {
         int cekanje = 1;
         bool javljeno = false;
-        while (!_kraj.IsCancellationRequested)
+        bool ceka = false;
+        while (!_kraj.IsCancellationRequested && !_gotovo)
         {
             string razlog = "";
+            bool podrzavaPrioritet = false;
+            int zahtev = _prioritet();
             using var ws = new ClientWebSocket();
             try
             {
@@ -56,14 +63,17 @@ public sealed class HostVeza : IDisposable
                     rok.CancelAfter(TimeSpan.FromSeconds(10));
                     await ws.ConnectAsync(_adresa, rok.Token);
                     var poslato = DateTimeOffset.UtcNow;
-                    await Salji(ws, new JsonObject { ["v"] = 1, ["type"] = "auth", ["kind"] = "host", ["token"] = _token, ["name"] = _ime, ["busy"] = _zauzet() });
+                    zahtev = _prioritet();
+                    await Salji(ws, new JsonObject { ["v"] = 1, ["type"] = "auth", ["kind"] = "host", ["token"] = _token, ["name"] = _ime, ["busy"] = zahtev > 0, ["priority"] = zahtev });
                     var odgovor = await Primi(ws, rok.Token);
+                    podrzavaPrioritet = odgovor?["standby"]?.GetValue<bool>() == true;
                     if (odgovor?["type"]?.ToString() != "auth.ok")
                         throw new WebSocketException(odgovor?["code"]?.ToString() ?? ws.CloseStatusDescription ?? "auth");
                     var sredina = poslato + (DateTimeOffset.UtcNow - poslato) / 2;
                     Pomak = DateTimeOffset.TryParse(odgovor["serverTime"]?.ToString(), out var s) ? s - sredina : TimeSpan.Zero;
                 }
                 _ws = ws;
+                ceka = false;
                 cekanje = 1;
                 javljeno = false;
                 Spojen?.Invoke();
@@ -80,6 +90,26 @@ public sealed class HostVeza : IDisposable
                 _ws = null;
             }
             if (_kraj.IsCancellationRequested || _gotovo) return;
+            if (razlog is "replaced" or "HOST_ALREADY_ACTIVE" or "another computer is on")
+            {
+                if (!ceka) Pripravnost?.Invoke();
+                ceka = true;
+                // Old servers replace even a live host on every login with the same token.
+                // Yield until this studio starts a new, higher-priority activity.
+                int prethodni = razlog == "replaced" ? _prioritet() : Math.Min(zahtev, _prioritet());
+                try
+                {
+                    for (int i = 0; !_gotovo; i++)
+                    {
+                        var sada = _prioritet();
+                        if (sada > prethodni || (i >= 10 && sada > 0 && (podrzavaPrioritet || razlog != "replaced"))) break;
+                        prethodni = sada;
+                        await Task.Delay(400, _kraj.Token);
+                    }
+                }
+                catch (OperationCanceledException) { return; }
+                continue;
+            }
             if (!javljeno) Prekid?.Invoke(razlog);
             javljeno = true;
             try { await Task.Delay(TimeSpan.FromSeconds(cekanje + Random.Shared.NextDouble()), _kraj.Token); }

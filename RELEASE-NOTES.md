@@ -1,6 +1,15 @@
-# Bronxamp 1.2.148.158
+# Bronxamp 1.2.156.164
 
 ## English
+
+### 1.2.156.164 (29 December 2026)
+
+- **Podcasts.** A new page: add the RSS address of your show, listen to episodes and put them in the schedule at a time you choose. Episode titles of one show are written the same way ("Show #001 – Title") and listed by number. The **View** button chooses which shows are listed, whether description, date and length show, and downloaded episodes only.
+- **Listening bar.** Time, −30 s, pause, +30 s, a slider and Stop for the episode you are listening to.
+- **Columns.** On air has a **Columns** button (also a right click on the header): pick columns, basic or all, hide played songs, compact rows. Columns can be dragged, and their order and widths are remembered.
+- **Two computers.** Monitoring follows the computer that is broadcasting. Update both computers and the phone server.
+- **Android.** A new record icon, notifications that say what happened and why, and music in the last minute before the start.
+- **Fixed.** Setup that asks for admin rights no longer starts the program as administrator, so its icon opens the running program again.
 
 ### 1.2.148.158 (26 December 2026)
 
@@ -201,6 +210,15 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 ---
 
 ## Srpski
+
+### 1.2.156.164 (29. decembar 2026.)
+
+- **Podkasti.** Nova strana: dodaj RSS adresu svoje emisije, slušaj epizode i ubaci ih u šemu u vreme koje izabereš. Nazivi epizoda iste emisije su ujednačeni („Ime #001 – Naslov“) i poređani po broju. Dugme **Prikaz** bira koje emisije se vide, da li piše opis, datum i trajanje, i samo skinute.
+- **Traka za slušanje.** Vreme, −30 s, pauza, +30 s, klizač i Zaustavi za epizodu koju slušaš.
+- **Kolone.** U etru ima dugme **Kolone** (isto i desni klik na zaglavlje): izbor kolona, samo osnovne ili sve, sakrij odsvirano, zbijeni redovi. Kolone se premeštaju prevlačenjem, a redosled i širine se pamte.
+- **Dva računara.** Nadzor prelazi na računar koji emituje. Ažuriraj oba računara i server za telefone.
+- **Android.** Nova ikonica (ploča), obaveštenja kažu šta se desilo i zašto, i muzika u poslednjem minutu pred početak.
+- **Ispravljeno.** Instalacija koja traži administratorska prava više ne pokreće program kao administrator, pa ikonica opet otvara pokrenut program.
 
 ### 1.2.148.158 (26. 12. 2026.)
 

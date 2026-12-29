@@ -12,6 +12,16 @@ public sealed class ServerTelefona : IDisposable
 {
     private readonly HttpClient _http;
 
+    public async Task<bool> MozeMirnaPrijava()
+    {
+        try { return await _http.GetFromJsonAsync<bool>("idle"); }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or NotSupportedException)
+        {
+            // Legacy servers cannot safely accept a second idle login with the same token.
+            return false;
+        }
+    }
+
     public ServerTelefona(Uri adresa, string token)
     {
         _http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = new Uri(adresa, "api/v1/admin/"), Timeout = TimeSpan.FromSeconds(10) };

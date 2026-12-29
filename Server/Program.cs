@@ -186,6 +186,8 @@ public static partial class Program
             Promasaj(ip);
             return Neprijavljen();
         });
+        // An idle desktop may clear a stale status only if it will not replace another studio's countdown.
+        studio.MapGet("/idle", () => Results.Ok(!veze.HostNaVezi && veze.Stanje()["startAt"] == null));
         studio.MapGet("/users", () => baza.Nalozi());
         studio.MapPut("/users/{email}", async (string email, NoviNalog n) =>
         {

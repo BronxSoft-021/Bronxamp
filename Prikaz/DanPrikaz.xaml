@@ -36,6 +36,10 @@
                         </Setter.Value>
                     </Setter>
                 </Trigger>
+                <DataTrigger Binding="{Binding DataContext.ZbijeniRedovi, RelativeSource={RelativeSource AncestorType=ListView}}" Value="True">
+                    <Setter Property="Height" Value="19" />
+                    <Setter Property="FontSize" Value="11.5" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding Gotova}" Value="True">
                     <Setter Property="Opacity" Value="0.45" />
                 </DataTrigger>
@@ -309,6 +313,7 @@
         <!-- U etru: filters and the day's buttons -->
         <DockPanel Margin="0,0,0,8">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="DugmeKolone" Content="Kolone" Style="{StaticResource Dugme}" Click="NaKolone" Padding="14,6" Margin="0,0,8,0" />
                 <Button x:Name="DugmePokreni" Content="Pokreni dan" Style="{StaticResource DugmeGlavno}" Command="{Binding PokreniCommand}" Padding="14,6" Margin="0,0,8,0"
                         IsEnabled="{Binding MozePokretanje}" Visibility="{Binding DanTraje, Converter={StaticResource Ima}, ConverterParameter=obrnuto}" />
                 <Button x:Name="DugmeZaustaviDan" Content="Zaustavi" Style="{StaticResource Dugme}" Click="NaZaustavi"

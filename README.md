@@ -4,7 +4,7 @@ Music player and internet radio automation for Windows.
 
 **[Download the Windows installer, portable ZIP or Android APK](https://github.com/BronxSoft-021/Bronxamp/releases/latest)** · [What changed](RELEASE-NOTES.md) · [Development roadmap](ROADMAP.md)
 
-**1.2.148.158** · Phase 2
+**1.2.156.164** · Phase 2
 
 **[English](#english) · [Srpski](#srpski)**
 
@@ -67,6 +67,8 @@ Screenshots show a demo library.
   or PUT. SHOUTcast accepts a stream ID when your host provides one. Each profile has its own MP3 bitrate
   and sample rate. Use a plain TCP ingest endpoint. The listener URL may use HTTP or HTTPS.
 - A log of what was really played and when.
+- **Podcasts:** add an RSS address, listen to episodes and put them in the schedule.
+- On air, choose the columns, hide played songs or use compact rows.
 
 **Phones (optional)**
 - **Test monitoring in two minutes.** In **Settings → Phones**, enable reporting and save the connection. While the day and broadcasting are stopped, select **Monitoring test · 2 min**. All connected devices can receive test alerts. **Simulate a failed start** checks the alarm without playing audio or changing the schedule.
@@ -227,6 +229,8 @@ Slike su snimljene sa demonstracionom bibliotekom.
   učestanost i direktnu adresu za slušanje. Za slanje zvuka koristi TCP ulaz servisa. Adresa slušaoca može biti
   HTTP ili HTTPS.
 - Dnevnik emitovanog: šta je stvarno pušteno i kad.
+- **Podkasti:** dodaš RSS adresu, slušaš epizode i ubaciš ih u šemu.
+- U etru biraš kolone, sakrivaš odsvirano ili zbijaš redove.
 
 **Telefoni (po želji)**
 - **Proba nadzora za dva minuta.** U **Podešavanja → Telefoni** uključi slanje stanja i sačuvaj vezu. Dok dan i emitovanje miruju, klikni **Proba nadzora · 2 min**. Svi povezani uređaji mogu da dobiju probna obaveštenja. Opcija **Simuliraj neuspešan početak** proverava alarm bez puštanja muzike i menjanja šeme.

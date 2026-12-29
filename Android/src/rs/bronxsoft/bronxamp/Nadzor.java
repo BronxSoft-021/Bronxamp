@@ -84,6 +84,7 @@ public final class Nadzor extends Service {
         JSONObject s = Uzivo.stanje;
         long rok = Uzivo.doPocetka(s);
         if (s != Uzivo.stanje) return;
+        Muzika.tikni(this, s == null ? 0 : s.optLong("startAt"), rok);
         if (rok != Dogadjaji.NEMA_TERMINA) {
             Stanje.noviJezik(this, s);
             boolean svez = Uzivo.svez();
@@ -124,37 +125,56 @@ public final class Nadzor extends Service {
     private void javi(NotificationManager m, Dogadjaji.Vrsta v, boolean proba) {
         int broj;
         String naslov, opis = "";
+        String sad = new SimpleDateFormat("HH:mm", Locale.ROOT).format(new Date());
+        boolean dobro = false;
         switch (v) {
             case NE_JAVLJA:
                 broj = 2;
                 naslov = t(Uzivo.spojen ? R.string.ne_javlja : R.string.nema_servera);
-                opis = t(R.string.poslednji_put, poslednjiPut, poslednjaPesma);
+                if (!Uzivo.spojen) opis = t(R.string.uzrok_server);
+                else {
+                    opis = t(R.string.proveri_studio);
+                    if (!poslednjiPut.isEmpty()) opis += " " + t(R.string.poslednji_put, poslednjiPut, poslednjaPesma);
+                }
                 break;
-            case JAVLJA_SE: broj = 2; naslov = t(R.string.javlja_se); break;
-            case PUKLA: broj = 3; naslov = t(R.string.pukla); break;
-            case VRATILA: broj = 3; naslov = t(R.string.vratila); break;
-            case MINUT: broj = 4; naslov = t(R.string.minut); opis = t(R.string.priprema); break;
-            case NIJE_KRENUO: broj = 4; naslov = t(R.string.nije_krenuo); opis = t(R.string.proveri_studio); break;
-            default: broj = 4; naslov = t(R.string.krenuo); break;
+            case JAVLJA_SE: broj = 2; dobro = true; naslov = t(R.string.javlja_se); opis = t(R.string.uzrok_javlja, sad); break;
+            case PUKLA: broj = 3; naslov = t(R.string.pukla); opis = t(R.string.uzrok_pukla); break;
+            case VRATILA: broj = 3; dobro = true; naslov = t(R.string.vratila); opis = t(R.string.uzrok_vratila, sad); break;
+            case MINUT: broj = 4; dobro = true; naslov = t(R.string.minut); opis = t(R.string.priprema); break;
+            case NIJE_KRENUO: broj = 4; naslov = t(R.string.nije_krenuo); opis = t(Uzivo.spojen ? R.string.uzrok_nije_krenuo : R.string.uzrok_server); break;
+            default:
+                broj = 4;
+                dobro = true;
+                naslov = t(R.string.krenuo);
+                if (!poslednjaPesma.isEmpty()) opis = t(R.string.uzrok_svira, poslednjaPesma);
+                break;
         }
         if (proba) naslov = t(R.string.proba_nadzora) + " · " + naslov;
-        m.notify(broj, obavestenje("upozorenja2", naslov, opis));
+        // The whole cause shows when the notification is pulled open.
+        m.notify(broj, gradi("upozorenja2", naslov, opis)
+                .setStyle(new Notification.BigTextStyle().bigText(opis))
+                .setColor(dobro ? Crtezi.ZELENA : Crtezi.CRVENA)
+                .build());
     }
 
     private Notification obavestenje(String kanal, String naslov, String opis) {
+        return gradi(kanal, naslov, opis).build();
+    }
+
+    private Notification.Builder gradi(String kanal, String naslov, String opis) {
         PendingIntent otvori = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, kanal)
                 .setSmallIcon(R.drawable.znak)
                 .setContentTitle(naslov)
                 .setContentText(opis)
                 .setContentIntent(otvori)
-                .setOnlyAlertOnce(kanal.equals("stanje"))
-                .build();
+                .setOnlyAlertOnce(kanal.equals("stanje"));
     }
 
     @Override
     public void onDestroy() {
         posao.removeCallbacks(provera);
+        Muzika.stani();
         Uzivo.iskljuci("nadzor");
         if (budnost.isHeld()) budnost.release();
     }

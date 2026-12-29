@@ -92,7 +92,23 @@ public sealed partial class GlavniVm
     public static bool TelefonTreba(TimeSpan? doPocetka, bool dan, bool emitovanje) =>
         doPocetka is { } ostalo ? ostalo <= TimeSpan.FromSeconds(TelefonPre) : dan || emitovanje;
 
-    private bool TelefonTrebaSada => TelefonProba ?? TelefonTreba(Dan.DoPocetka, Dan.DanTraje, Plejer.EmitovanjeUToku);
+    private bool TelefonTrebaSada => TelefonProba ?? (Plejer.PovezanNaServer || TelefonTreba(Dan.DoPocetka, Dan.DanTraje, Plejer.EmitovanjeUToku));
+    private volatile int _prioritetTelefona;
+    private bool _uPripravnosti, _telefonZatvoren;
+    private int PrioritetTelefona() => Plejer.PovezanNaServer ? 4
+        : Plejer.EmitovanjeUToku && Dan.DoPocetka == null ? 3
+        : Dan.DanPoceo ? 2 : Dan.DanTraje ? 1 : 0;
+
+    private async Task ProveriMirnuPrijavu(Uri server, string token)
+    {
+        var postavke = _telefonPodesen;
+        using var provera = new ServerTelefona(server, token);
+        if (await provera.MozeMirnaPrijava() && !_telefonZatvoren && _telefonPodesen == postavke && _telefon == null && !Dan.DanTraje)
+        {
+            _telefonRadioDo = DateTime.UtcNow;
+            PoveziTelefon();
+        }
+    }
 
     /// <summary>Takes over the settings. False when they are on but not usable.</summary>
     public bool OsveziTelefon()
@@ -110,10 +126,9 @@ public sealed partial class GlavniVm
         _telefonPodesen = sada;
         if (!p.Telefon) return true;
         if (!ispravno) return false;
-        // An idle program shows itself once as well: the server may still hold the state of one that left without a
-        // goodbye, and the phones would take that for a fault until the next programme ends.
         _telefonRadioDo = DateTime.UtcNow;
-        PoveziTelefon();
+        if (TelefonTrebaSada || Dan.DanTraje) PoveziTelefon();
+        else _ = ProveriMirnuPrijavu(ServerTelefona.Adresa(p.TelefonServer)!, token);
         _telefonSat ??= NoviSatTelefona();
         _telefonSat.Start();
         return true;
@@ -121,6 +136,7 @@ public sealed partial class GlavniVm
 
     private void OtkucajTelefona()
     {
+        _prioritetTelefona = PrioritetTelefona();
         KorakProbe();
         // Publish a new or cancelled schedule once, even during the quiet overnight interval.
         if (_najavaTelefona != Dan.NajavaPocetka)
@@ -147,9 +163,23 @@ public sealed partial class GlavniVm
     {
         var p = Podesavanja;
         if (ServerTelefona.Adresa(p.TelefonServer) is not { } adresa) return;
-        var veza = new HostVeza(adresa, Zastita.Desifruj(p.TelefonKljuc), ServerTelefona.Ime(p.TelefonRacunar), () => Dan.DanTraje || Plejer.PovezanNaServer);
-        veza.Spojen += () => _ui.BeginInvoke(() => _telefonKljucStanja = "");
-        veza.Komanda += poruka => _ui.BeginInvoke(() => IzvrsiSaTelefona(poruka));
+        _prioritetTelefona = PrioritetTelefona();
+        var veza = new HostVeza(adresa, Zastita.Desifruj(p.TelefonKljuc), ServerTelefona.Ime(p.TelefonRacunar), () => _prioritetTelefona);
+        veza.Pripravnost += () => _ui.BeginInvoke(() =>
+        {
+            if (_telefon != veza || _uPripravnosti) return;
+            _uPripravnosti = true;
+            DnevnikRada.Upisi(VrstaZapisaRada.Dogadjaj, Rec.T("Drugi računar vodi nadzor. Ovaj računar je u pripravnosti."));
+            if (ProbaNadzora) ZavrsiProbuNadzora("Drugi računar vodi nadzor. Ovaj računar je u pripravnosti.");
+        });
+        veza.Spojen += () => _ui.BeginInvoke(() =>
+        {
+            if (_telefon != veza) return;
+            if (_uPripravnosti) DnevnikRada.Upisi(VrstaZapisaRada.Dogadjaj, Rec.T("Ovaj računar je preuzeo nadzor."));
+            _uPripravnosti = false;
+            _telefonKljucStanja = "";
+        });
+        veza.Komanda += poruka => _ui.BeginInvoke(() => { if (_telefon == veza && veza.Povezan) IzvrsiSaTelefona(poruka); });
         veza.Prekid += razlog => _ui.BeginInvoke(() =>
         {
             if (_telefon == veza) Dnevnik.Greska(Rec.T("Nema veze sa serverom za telefone"), new IOException(razlog));

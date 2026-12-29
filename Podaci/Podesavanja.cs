@@ -5,6 +5,8 @@ namespace Bronxamp.Podaci;
 
 public sealed record VestiZaDan(string Putanja, string Sati, bool PreHita);
 
+public sealed record PodkastFeed(string Adresa, string Naziv);
+
 public sealed record TerminKalendaraZaDan(string Naziv, string Izvor, string Vreme, string Kraj, bool Cela, List<string>? Fajlovi = null,
     string? Jingl = null);
 
@@ -119,6 +121,21 @@ public sealed class Podesavanja
     /// <summary>Columns of the song list, in their order on screen.</summary>
     public List<string> KoloneSpiska { get; set; } = [.. PodrazumevaneKolone];
     public Dictionary<string, double> SirineKolona { get; set; } = [];
+    /// <summary>Podcast feeds the user added. None come with the program.</summary>
+    public List<PodkastFeed> Podkasti { get; set; } = [];
+    /// <summary>Column widths and order of the day lists, as the user left them.</summary>
+    public Dictionary<string, double> SirineListi { get; set; } = [];
+    public Dictionary<string, List<string>> RedosledListi { get; set; } = [];
+    public List<string> SkriveneKolone { get; set; } = [];
+    /// <summary>"U etru": what has been played is not listed, and the rows are lower so more of them fit.</summary>
+    public bool SakrijOdsvirano { get; set; }
+    public bool ZbijeniRedovi { get; set; }
+    /// <summary>"Podkasti": shows the user does not want to see (by key; "" is everything outside a show).</summary>
+    public List<string> SkriveneEmisije { get; set; } = [];
+    public bool EpizodaBezOpisa { get; set; }
+    public bool EpizodaBezDatuma { get; set; }
+    public bool EpizodaBezTrajanja { get; set; }
+    public bool SamoSkinuteEpizode { get; set; }
 
     public double? Levo { get; set; }
     public double? Gore { get; set; }
