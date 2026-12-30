@@ -22,6 +22,8 @@ internal sealed class StudioMikser : IDisposable
     private int _citanje, _velicina, _citanjeMonitora, _velicinaMonitora;
     private int _frekvencija, _ulaz, _izlazMonitora, _ulazniUredjaj = -1;
     private int _kanaliUlaza = 1;
+    /// <summary>For tests: the input is otherwise set when a recording device is opened.</summary>
+    internal int KanaliUlaza { set => _kanaliUlaza = value; }
     private bool _nasUredjaj;
     private volatile bool _prima, _prati;
     private volatile float _muzika = 1, _mikrofon = 1, _master = 1;
@@ -112,14 +114,16 @@ internal sealed class StudioMikser : IDisposable
         if (!_nasUredjaj && Bass.LastError != Errors.Already) return false;
         if (!_nasUredjaj) Bass.CurrentRecordingDevice = uredjaj;
         _ulazniUredjaj = Bass.CurrentRecordingDevice;
-        _kanaliUlaza = 1;
+        // Both channels are asked for first. A mono request gives only the left one, and on an audio
+        // interface the microphone is often plugged into the second input: the programme then heard silence.
+        _kanaliUlaza = 2;
         lock (_brava) _citanje = _velicina = 0;
         _prima = true;
-        int handle = Bass.RecordStart(_frekvencija, 1, BassFlags.Float, _snimanje, IntPtr.Zero);
+        int handle = Bass.RecordStart(_frekvencija, 2, BassFlags.Float, _snimanje, IntPtr.Zero);
         if (handle == 0)
         {
-            _kanaliUlaza = 2;
-            handle = Bass.RecordStart(_frekvencija, 2, BassFlags.Float, _snimanje, IntPtr.Zero);
+            _kanaliUlaza = 1;
+            handle = Bass.RecordStart(_frekvencija, 1, BassFlags.Float, _snimanje, IntPtr.Zero);
         }
         if (handle == 0)
         {
@@ -218,9 +222,22 @@ internal sealed class StudioMikser : IDisposable
     // The caller serializes input with the mixer's PCM callback.
     internal void DodajUlaz(ReadOnlySpan<float> semplovi)
     {
+        // A channel with nothing on it (20 dB under the other) is left out, so one microphone keeps its level.
+        float levo = 1, desno = 0;
+        if (_kanaliUlaza == 2)
+        {
+            float vrhL = 0, vrhD = 0;
+            for (int i = 0; i + 1 < semplovi.Length; i += 2)
+            {
+                vrhL = Math.Max(vrhL, Math.Abs(semplovi[i]));
+                vrhD = Math.Max(vrhD, Math.Abs(semplovi[i + 1]));
+            }
+            levo = vrhD < vrhL / 10 ? 1 : vrhL < vrhD / 10 ? 0 : 0.5f;
+            desno = 1 - levo;
+        }
         for (int i = 0; i + _kanaliUlaza <= semplovi.Length; i += _kanaliUlaza)
         {
-            float sempl = _kanaliUlaza == 1 ? semplovi[i] : (semplovi[i] + semplovi[i + 1]) * 0.5f;
+            float sempl = _kanaliUlaza == 1 ? semplovi[i] : semplovi[i] * levo + semplovi[i + 1] * desno;
             Dodaj(_red, ref _citanje, ref _velicina, sempl);
             if (_prati) Dodaj(_redMonitora, ref _citanjeMonitora, ref _velicinaMonitora, sempl);
         }

@@ -21,22 +21,8 @@ public partial class DugmeUEtru : UserControl
         if (DataContext is GlavniVm { Plejer: { } plejer }) plejer.UkljuciEmitovanjeCommand.Execute(null);
     }
 
-    private PlejerVm? Plejer => (DataContext as GlavniVm)?.Plejer;
-
-    private void NaMikrofonDole(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void NaMikrofonKlik(object sender, RoutedEventArgs e)
     {
-        e.Handled = true;
-        Mikrofon.CaptureMouse();
-        Plejer?.MikrofonPritisnut();
+        if (DataContext is GlavniVm { Plejer: { } plejer }) plejer.MikrofonKomandaCommand.Execute(null);
     }
-
-    private void NaMikrofonGore(object sender, System.Windows.Input.MouseButtonEventArgs e)
-    {
-        e.Handled = true;
-        Plejer?.MikrofonPusten();
-        Mikrofon.ReleaseMouseCapture();
-    }
-
-    // Another window took over while the button was held: count it as let go.
-    private void NaMikrofonIzgubljen(object sender, System.Windows.Input.MouseEventArgs e) => Plejer?.MikrofonPusten();
 }

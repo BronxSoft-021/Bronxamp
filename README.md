@@ -4,7 +4,7 @@ Music player and internet radio automation for Windows.
 
 **[Download the Windows installer, portable ZIP or Android APK](https://github.com/BronxSoft-021/Bronxamp/releases/latest)** · [What changed](RELEASE-NOTES.md) · [Development roadmap](ROADMAP.md)
 
-**1.2.156.166** · Phase 2
+**1.2.157.169** · Phase 2
 
 **[English](#english) · [Srpski](#srpski)**
 
@@ -28,7 +28,7 @@ Press **F1** to open Help and search the instructions in the selected language.
 
 ![Compact On air screen with stream status and schedule](dizajn/on-air-compact-en.png)
 
-Choose **Classic**, **Graphite**, **Studio** or **Console** with the theme button next to the volume, or in **Settings → General → App theme**. Console adds a broadcast mixer. In every theme, the microphone button or **F9** puts your voice on the broadcast: hold to talk, or click to leave it on.
+Choose **Classic**, **Graphite**, **Studio** or **Console** with the theme button next to the volume, or in **Settings → General → App theme**. Console adds a broadcast mixer. In every theme, the microphone button or **F9** puts your voice on the broadcast: click the button to turn it on and off, or hold F9 to talk.
 
 ![Bronxamp with the Studio app theme](dizajn/app-theme-studio-en.png)
 
@@ -191,7 +191,7 @@ Pritisni **F1** da otvoriš Pomoć i pretražiš uputstvo na izabranom jeziku.
 
 ![Kompaktni ekran U etru sa statusom strima i programskom šemom](dizajn/on-air-compact-sr.png)
 
-Izaberi **Classic**, **Graphite**, **Studio** ili **Console** dugmetom za temu pored jačine zvuka, ili u **Podešavanja → Opšte → Tema aplikacije**. Console ima i mikser emitovanja. U svakoj temi dugme za mikrofon ili **F9** pušta tvoj glas u emitovanje: drži dok govoriš, ili klikni da ostane uključen.
+Izaberi **Classic**, **Graphite**, **Studio** ili **Console** dugmetom za temu pored jačine zvuka, ili u **Podešavanja → Opšte → Tema aplikacije**. Console ima i mikser emitovanja. U svakoj temi dugme za mikrofon ili **F9** pušta tvoj glas u emitovanje: klik na dugme ga uključuje i isključuje, a F9 možeš i da držiš dok govoriš.
 
 ![Bronxamp u temi Studio](dizajn/app-theme-studio-sr.png)
 

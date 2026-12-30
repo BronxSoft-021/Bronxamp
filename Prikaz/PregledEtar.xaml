@@ -4,9 +4,14 @@
              xmlns:p="clr-namespace:Bronxamp.Prikaz">
     <Border Style="{StaticResource PanelUEtru}" BorderThickness="1" CornerRadius="6" Padding="10,5">
         <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="0.85*" MaxWidth="240" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
@@ -44,9 +49,22 @@
             </TextBlock>
             <Button x:Name="ProveriZvuk" Grid.Column="3" Click="NaProveru" Style="{StaticResource Dugme}"
                     Padding="9,4" VerticalAlignment="Center" />
-            <Button x:Name="DugmeDnevnikRada" Grid.Column="4" Content="{p:Prevod Dnevnik rada}"
+            <Button Grid.Column="4" Content="{p:Prevod Izmeri kašnjenje}" Command="{Binding IzmeriKasnjenjeCommand}"
+                    Style="{StaticResource Dugme}" Padding="9,4" Margin="6,0,0,0" VerticalAlignment="Center" />
+            <Button x:Name="DugmeDnevnikRada" Grid.Column="5" Content="{p:Prevod Dnevnik rada}"
                     Click="NaDnevnikRada"
                     Style="{StaticResource Dugme}" Padding="9,4" Margin="6,0,0,0" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="1" Grid.ColumnSpan="6" Text="{Binding KasnjenjeTekst}" TextWrapping="Wrap" Margin="0,4,0,0">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </Grid>
     </Border>
 </UserControl>

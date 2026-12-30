@@ -35,6 +35,19 @@ public static class Verzije
 {
     public static readonly Verzija[] Sve = Numerisi(
     [
+        new("", "30. 12. 2026.",
+        [
+            new("U etru: „Izmeri kašnjenje“ kaže za koliko sekundi slušalac čuje ono što ide iz studija.",
+                "On air: \"Measure delay\" tells how many seconds pass before a listener hears the desk."),
+        ],
+        [
+            new("Dugme za mikrofon samo uključuje i isključuje na klik; držanje radi na F9.",
+                "The microphone button just turns it on and off with a click; holding works on F9."),
+            new("Mikrofon priključen na drugi (desni) ulaz zvučne kartice sada se čuje u emitovanju.",
+                "A microphone plugged into the second (right) input of the sound card is now heard on air."),
+            new("Kratak pritisak na F9 ostavlja mikrofon uključenim i kada se ulaz sporo otvara.",
+                "A short press of F9 leaves the microphone on even when the input is slow to open."),
+        ]),
         new("", "29. 12. 2026.", [],
         [
             new("Telefon: poslednji udarac muzike za odbrojavanje pada tačno na početak programa.",

@@ -80,10 +80,9 @@
         </Button.Style>
     </Button>
 
-    <!-- The microphone: held, it is open while held; a short click leaves it open. F9 does the same. -->
+    <!-- The microphone: a click opens it, the next one closes it. Only F9 also works as hold-to-talk. -->
     <Button x:Name="Mikrofon" Width="64" Margin="6,0,0,0" Focusable="False" Cursor="Hand" ToolTip="{Binding Plejer.MikrofonOpis}"
-            AutomationProperties.Name="{Binding Plejer.MikrofonStatus}" PreviewMouseLeftButtonDown="NaMikrofonDole"
-            PreviewMouseLeftButtonUp="NaMikrofonGore" LostMouseCapture="NaMikrofonIzgubljen">
+            AutomationProperties.Name="{Binding Plejer.MikrofonStatus}" Click="NaMikrofonKlik">
         <Button.Style>
             <Style TargetType="Button">
                 <Setter Property="Background" Value="#14FFFFFF" />

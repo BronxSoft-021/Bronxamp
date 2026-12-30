@@ -23,6 +23,7 @@ Kako dalje:
 
 Verzije:
 Cela istorija je u programu: klik na verziju levo dole (Verzije.cs).
+- 1.2.157.169 (30. 12. 2026.): + Izmeri kašnjenje na ekranu U etru; - dugme za mikrofon samo na klik; - kratak F9 ga više ne gasi; - mikrofon na desnom ulazu kartice se sada čuje.
 - 1.2.156.166 (29. 12. 2026.): − na telefonu muzika za odbrojavanje udara tačno na početak i odjava sa servera.
 - 1.2.156.164 (28. 12. 2026.): + dugme Kolone, sakrij odsvirano i zbijeni redovi; + Prikaz u Podkastima; - desni klik na zaglavlje otvara izbor kolona.
 - 1.2.153.163 (28. 12. 2026.): + ujednačeni nazivi epizoda podkasta.

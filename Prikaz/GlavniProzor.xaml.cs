@@ -119,7 +119,7 @@ public partial class GlavniProzor : Window
         PreviewKeyUp += (_, e) =>
         {
             if (e.Key != Key.F9) return;
-            _vm.Plejer.MikrofonPusten();
+            _vm.Plejer.MikrofonPusten(e.Timestamp);
             e.Handled = true;
         };
         // The key can come up in another window; the microphone must not stay open because of that.
@@ -321,7 +321,7 @@ public partial class GlavniProzor : Window
         }
         else if (e.Key == Key.F9)
         {
-            if (!e.IsRepeat) _vm.Plejer.MikrofonPritisnut();
+            if (!e.IsRepeat) _vm.Plejer.MikrofonPritisnut(e.Timestamp);
             e.Handled = true;
         }
         else if (e.Key == Key.F1)

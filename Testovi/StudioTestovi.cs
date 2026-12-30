@@ -93,6 +93,27 @@ public static class StudioTestovi
         return Task.CompletedTask;
     }
 
+    public static Task JedanKanal()
+    {
+        using var studio = new StudioMikser();
+        studio.PodesiFormat(48000);
+        studio.JacinaMikrofona = 1;
+        studio.KanaliUlaza = 2;
+        float Kroz(float levo, float desno)
+        {
+            var ulaz = new float[200];
+            for (int i = 0; i < ulaz.Length; i += 2) { ulaz[i] = levo; ulaz[i + 1] = desno; }
+            var izlaz = new float[200];
+            studio.DodajUlaz(ulaz);
+            studio.ObradiSemplove(izlaz, true);
+            return izlaz[^1];
+        }
+        Tvrdi(Math.Abs(Kroz(0.00001f, 0.5f) - 0.5f) < 0.001, "mikrofon na desnom ulazu mora da prođe punom jačinom");
+        Tvrdi(Math.Abs(Kroz(0.5f, 0) - 0.5f) < 0.001, "mikrofon na levom ulazu mora da prođe punom jačinom");
+        Tvrdi(Math.Abs(Kroz(0.4f, 0.4f) - 0.4f) < 0.001, "stereo mikrofon se ne udvostručuje");
+        return Task.CompletedTask;
+    }
+
     public static async Task TokMuzike()
     {
         // Exercise microphone-only output, music pause and end while the microphone mode is active.

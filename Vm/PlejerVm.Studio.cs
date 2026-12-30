@@ -15,7 +15,6 @@ public sealed partial class PlejerVm
     private string? _greskaMikrofona;
     private bool _studioAktivan;
     private readonly PritisakMikrofona _pritisak = new();
-    private readonly System.Diagnostics.Stopwatch _satPritiska = System.Diagnostics.Stopwatch.StartNew();
     private readonly System.Diagnostics.Stopwatch _satMikrofona = new();
 
     /// <summary>After this long the button starts to blink: a reminder, the program never closes the microphone.</summary>
@@ -42,7 +41,7 @@ public sealed partial class PlejerVm
     public bool StudioSignalAktivan => _zvuk.ImaZvukaZaEmitovanje;
     public string MikrofonDugme => MikrofonUkljucen ? "MIC ON" : "MIC OFF";
     public string MikrofonStatus => _greskaMikrofona ?? Rec.T(MikrofonUkljucen ? "Mikrofon je uključen." : "Mikrofon je isključen.");
-    public string MikrofonOpis => MikrofonStatus + " " + Rec.T("Drži dugme ili F9 dok govoriš, ili klikni kratko da ostane uključen.");
+    public string MikrofonOpis => MikrofonStatus + " " + Rec.T("Klik uključuje i isključuje. F9 drži dok govoriš, ili ga pritisni kratko.");
     public bool MonitorMikrofona => _zvuk.MonitorMikrofona;
     public bool MozeMonitorMikrofona => MikrofonUkljucen;
     public string MonitorMikrofonaDugme => Rec.T(MonitorMikrofona ? "Isključi monitor" : "Uključi monitor");
@@ -144,18 +143,20 @@ public sealed partial class PlejerVm
         OsveziStanjeMikrofona();
     }
 
-    /// <summary>The corner button or F9 went down.</summary>
-    public void MikrofonPritisnut()
+    /// <summary>F9 went down.</summary>
+    /// <param name="kada">When it happened, by the clock of input events. Opening a recording device can hold
+    /// the program for longer than a click lasts, so the time the event is handled says nothing.</param>
+    public void MikrofonPritisnut(int? kada = null)
     {
-        if (!_pritisak.Pritisni(MikrofonUkljucen, _satPritiska.Elapsed)) return;
+        if (!_pritisak.Pritisni(MikrofonUkljucen, TimeSpan.FromMilliseconds(kada ?? Environment.TickCount))) return;
         UkljuciMikrofonSada();
     }
 
-    /// <summary>The button or F9 came up.</summary>
-    public void MikrofonPusten()
+    /// <summary>F9 came up.</summary>
+    public void MikrofonPusten(int? kada = null)
     {
         if (!_pritisak.Pritisnut) return;
-        if (_pritisak.Pusti(_satPritiska.Elapsed))
+        if (_pritisak.Pusti(TimeSpan.FromMilliseconds(kada ?? Environment.TickCount)))
         {
             if (MikrofonUkljucen) UgasiMikrofon();
         }
@@ -215,7 +216,8 @@ public sealed partial class PlejerVm
         _zvuk.ZadrskaTalkovera = StudioMikser.KratkaZadrska;
         DnevnikRada.Upisi(VrstaZapisaRada.Dogadjaj, Rec.T("Mikrofon je uključen: {0}", uredjaj.Naziv));
         OsveziStanjeMikrofona();
-        if (!PovezanNaServer) Poruka?.Invoke(Rec.T("Mikrofon je uključen, a program nije povezan na server: slušaoci te ne čuju."));
+        // With broadcasting on, the connection opens a moment later, now that there is something to send.
+        if (!PovezanNaServer && !EmitovanjeUToku) Poruka?.Invoke(Rec.T("Mikrofon je uključen, a program nije povezan na server: slušaoci te ne čuju."));
     }
 
     private void UgasiMikrofon()

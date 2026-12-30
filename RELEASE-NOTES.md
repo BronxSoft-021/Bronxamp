@@ -1,6 +1,12 @@
-# Bronxamp 1.2.156.166
+# Bronxamp 1.2.157.169
 
 ## English
+
+### 1.2.157.169 (30 December 2026)
+
+- **Microphone.** A microphone plugged into the second (right) input of the sound card is now heard on air.
+- **Microphone button.** A click turns it on, the next one turns it off. F9 also works as hold-to-talk, and a short press no longer closes the microphone when the input is slow to open.
+- **Measure delay.** On air shows how many seconds pass before a listener hears the desk.
 
 ### 1.2.156.166 (29 December 2026)
 
@@ -215,6 +221,12 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 ---
 
 ## Srpski
+
+### 1.2.157.169 (30. 12. 2026)
+
+- **Mikrofon.** Mikrofon priključen na drugi (desni) ulaz zvučne kartice sada se čuje u emitovanju.
+- **Dugme za mikrofon.** Klik ga uključuje, sledeći isključuje. F9 radi i na držanje, a kratak pritisak više ne gasi mikrofon kada se ulaz sporo otvara.
+- **Izmeri kašnjenje.** Na ekranu U etru pokazuje posle koliko sekundi slušalac čuje ono što ide iz programa.
 
 ### 1.2.156.166 (29. decembar 2026.)
 
