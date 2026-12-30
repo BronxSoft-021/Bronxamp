@@ -56,6 +56,8 @@ public static class PaletaTestovi
     /// <summary>The server with the program's own connection and two phones: the acceptance list of the specification.</summary>
     public static async Task Telefon()
     {
+        for (int s = 0; s < 120; s++)
+            Tvrdi(Bronxamp.Vm.GlavniVm.ProbniPrekid(TimeSpan.FromSeconds(120 - s)) == (s >= 15 && s < 75), "proba strima " + s);
         var folder = Path.Combine(Path.GetTempPath(), "bronxamp-server-" + Guid.NewGuid().ToString("N"));
         using var baza = new Bronxamp.Server.Baza(folder);
         var token = baza.NoviHost("studio");

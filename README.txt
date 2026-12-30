@@ -23,6 +23,9 @@ Kako dalje:
 
 Verzije:
 Cela istorija je u programu: klik na verziju levo dole (Verzije.cs).
+- 1.2.160.176 (30. 12. 2026.): + mali Windows Nadzor prekid javlja glasom i ima probu prekida; − na telefonu se otvara samo jedan primerak aplikacije.
+- 1.2.159.175 (30. 12. 2026.): + Proba nadzora simulira prekid strima sa glasom; + proba prekida na samom telefonu; − jedno obaveštenje na telefonu; − alarm i pri ručnom emitovanju, a ne pri pauzi i stopu; − brža predaja nadzora između dva računara; − čišćenje posle merenja kašnjenja i provera zvukova u APK-u.
+- 1.2.158.169 (30. 12. 2026.): + Telefon prekid veze javlja snimljenim glasom.
 - 1.2.157.169 (30. 12. 2026.): + Izmeri kašnjenje na ekranu U etru; - dugme za mikrofon samo na klik; - kratak F9 ga više ne gasi; - mikrofon na desnom ulazu kartice se sada čuje.
 - 1.2.156.166 (29. 12. 2026.): − na telefonu muzika za odbrojavanje udara tačno na početak i odjava sa servera.
 - 1.2.156.164 (28. 12. 2026.): + dugme Kolone, sakrij odsvirano i zbijeni redovi; + Prikaz u Podkastima; - desni klik na zaglavlje otvara izbor kolona.

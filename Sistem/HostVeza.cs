@@ -64,7 +64,7 @@ public sealed class HostVeza : IDisposable
                     await ws.ConnectAsync(_adresa, rok.Token);
                     var poslato = DateTimeOffset.UtcNow;
                     zahtev = _prioritet();
-                    await Salji(ws, new JsonObject { ["v"] = 1, ["type"] = "auth", ["kind"] = "host", ["token"] = _token, ["name"] = _ime, ["busy"] = zahtev > 0, ["priority"] = zahtev });
+                    await Salji(ws, new JsonObject { ["v"] = 1, ["type"] = "auth", ["kind"] = "host", ["token"] = _token, ["name"] = _ime, ["busy"] = zahtev >= 2, ["priority"] = zahtev });
                     var odgovor = await Primi(ws, rok.Token);
                     podrzavaPrioritet = odgovor?["standby"]?.GetValue<bool>() == true;
                     if (odgovor?["type"]?.ToString() != "auth.ok")
@@ -102,7 +102,7 @@ public sealed class HostVeza : IDisposable
                     for (int i = 0; !_gotovo; i++)
                     {
                         var sada = _prioritet();
-                        if (sada > prethodni || (i >= 10 && sada > 0 && (podrzavaPrioritet || razlog != "replaced"))) break;
+                        if (sada > prethodni || (i >= (sada >= 3 ? 3 : 10) && sada > 0 && (podrzavaPrioritet || razlog != "replaced"))) break;
                         prethodni = sada;
                         await Task.Delay(400, _kraj.Token);
                     }

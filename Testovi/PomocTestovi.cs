@@ -64,6 +64,8 @@ public static class PomocTestovi
         try
         {
             Rec.Jezik = "sr";
+            Tvrdi(PomocProzor.Pronadji("simuliraj prekid strima").Any(), "proba strima");
+            Tvrdi(PomocProzor.Pronadji("jedno obaveštenje").Any(), "jedno obaveštenje");
             Tvrdi(PomocProzor.Pronadji("dva računara").Any(r => r.Odlomak.Contains("jedan token")), "pomoć za dva računara");
             Tvrdi(PomocProzor.Pronadji("proba nadzora").Any(r => r.Odlomak.Contains("Simuliraj neuspešan početak")), "pomoć za probu nadzora");
             Tvrdi(PomocProzor.Pronadji("odbrojavanje na telefonu").Any() && PomocProzor.Pronadji("hit dana iz drugog foldera").Any() && PomocProzor.Pronadji("ručno dodate emisije").Any(), "pomoć za zakazivanje");
@@ -86,6 +88,8 @@ public static class PomocTestovi
             Rec.Jezik = "en";
             Tvrdi(PomocProzor.Pronadji("dark metal").Any(r => r.Odlomak.Contains("choose the folder manually")), "English help for partial matching");
             Tvrdi(PomocProzor.Pronadji("add songs manually").Any(r => r.Odlomak.Contains("Choose another folder")), "English help for filling a slot from a folder");
+            Tvrdi(PomocProzor.Pronadji("simulate a stream interruption").Any(), "stream test");
+            Tvrdi(PomocProzor.Pronadji("one notification").Any(), "one notification");
             Tvrdi(PomocProzor.Pronadji("two computers").Any(r => r.Odlomak.Contains("one token")), "two computers help");
             Tvrdi(PomocProzor.Pronadji("monitoring test").Any(r => r.Odlomak.Contains("Simulate a failed start")), "monitoring test help");
             Tvrdi(PomocProzor.Pronadji("phone countdown").Any() && PomocProzor.Pronadji("hit of the day from another folder").Any() && PomocProzor.Pronadji("manually added shows").Any(), "English scheduling help");

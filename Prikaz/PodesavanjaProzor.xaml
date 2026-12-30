@@ -298,7 +298,10 @@
                                 <WrapPanel Margin="0,10,0,0">
                                     <Button x:Name="DugmeTelefoni" Content="{p:Prevod Telefoni…}" Style="{StaticResource Dugme}" Click="NaTelefoni" />
                                     <Button x:Name="DugmeProbaNadzora" Margin="8,0" Style="{StaticResource Dugme}" Click="NaProbuNadzora" />
-                                    <CheckBox x:Name="GreskaProbe" VerticalAlignment="Center" Content="{p:Prevod Simuliraj neuspešan početak}" />
+                                    </WrapPanel>
+                                <WrapPanel Margin="0,8,0,0">
+                                    <CheckBox x:Name="GreskaProbe" Margin="0,4,16,4" Checked="NaVrstuProbe" Content="{p:Prevod Simuliraj neuspešan početak}" />
+                                    <CheckBox x:Name="PrekidProbe" Margin="0,4,0,4" Checked="NaVrstuProbe" Content="{p:Prevod Simuliraj prekid strima}" />
                                 </WrapPanel>
                                 <TextBlock x:Name="StatusProbe" TextWrapping="Wrap" Margin="0,6,0,0" FontWeight="SemiBold" />
                             </StackPanel>

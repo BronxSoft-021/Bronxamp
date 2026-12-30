@@ -409,9 +409,15 @@ public partial class PodesavanjaProzor : Window
     private void PrikaziProbu()
     {
         DugmeProbaNadzora.Content = Rec.T(_vm.ProbaNadzora ? "Prekini probu" : "Proba nadzora · 2 min");
-        GreskaProbe.IsEnabled = !_vm.ProbaNadzora;
+        PrekidProbe.IsEnabled = GreskaProbe.IsEnabled = !_vm.ProbaNadzora;
         StatusProbe.Text = _porukaProbe.Length > 0 ? _porukaProbe : _vm.OpisProbe.Length > 0
-            ? _vm.OpisProbe : Rec.T("Svi povezani uređaji dobijaju probna obaveštenja. Bez zvuka i emitovanja.");
+            ? _vm.OpisProbe : Rec.T("Povezani uređaji mogu da se oglase. Studio ne emituje.");
+    }
+
+    private void NaVrstuProbe(object sender, RoutedEventArgs e)
+    {
+        if (sender == PrekidProbe) GreskaProbe.IsChecked = false;
+        else PrekidProbe.IsChecked = false;
     }
 
     private void NaProbuNadzora(object sender, RoutedEventArgs e)
@@ -422,7 +428,7 @@ public partial class PodesavanjaProzor : Window
             || TelefonKljucPolje.Password.Trim() != Zastita.Desifruj(p.TelefonKljuc)
             || ServerTelefona.Ime(TelefonRacunar.Text) != p.TelefonRacunar))
             _porukaProbe = Rec.T("Prvo sačuvaj podešavanja telefona.");
-        else _vm.ProbajNadzor(GreskaProbe.IsChecked == true);
+        else _vm.ProbajNadzor(GreskaProbe.IsChecked == true, PrekidProbe.IsChecked == true);
         PrikaziProbu();
     }
 

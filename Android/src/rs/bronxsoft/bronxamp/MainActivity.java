@@ -52,7 +52,7 @@ public final class MainActivity extends Activity {
     private ScrollView okvir;
     private LinearLayout unos, prikaz, kartica, dugmad;
     private EditText server, email, lozinka;
-    private Button prijavi;
+    private Button prijavi, lokalnaProba;
     private TextView stanje, naslov, izvodjac, opisKomandi;
     private final TextView[][] redovi = new TextView[3][2];
     private final LinearLayout[] redKutije = new LinearLayout[3];
@@ -168,6 +168,14 @@ public final class MainActivity extends Activity {
             if (!da) Muzika.stani();
         });
         prikaz.addView(muzika, mere(-1, -2, 0));
+        lokalnaProba = dugme(getString(R.string.lokalna_proba), 0x22ffffff, BELO, v -> {
+            if (!getSystemService(NotificationManager.class).areNotificationsEnabled()) {
+                poruka(R.string.nema_dozvole);
+                return;
+            }
+            startForegroundService(new Intent(this, Nadzor.class).setAction(Nadzor.LOKALNO));
+        });
+        prikaz.addView(lokalnaProba, mere(-1, -2, 8));
         TextView odjava = tekst(14, Crtezi.SIVA, getString(R.string.odjavi));
         odjava.setPadding(0, dp(12), 0, dp(12));
         odjava.setOnClickListener(v -> {
@@ -316,6 +324,10 @@ public final class MainActivity extends Activity {
             return;
         }
         JSONObject player = s == null ? null : s.optJSONObject("player");
+        boolean aktivna = Nadzor.lokalna != null;
+        lokalnaProba.setVisibility(aktivna || (obavestenja.isChecked() && s != null && Uzivo.svez()
+                && s.optBoolean("etar") && !s.optBoolean("test") && s.optLong("startAt") <= 0) ? View.VISIBLE : View.GONE);
+        lokalnaProba.setText(aktivna ? R.string.prekini_probu : R.string.lokalna_proba);
         boolean svez = s != null && Uzivo.svez(), etar = svez && s.optBoolean("etar"), puklo = svez && "lost".equals(s.optString("stream"));
         // The first moments of a new connection are not a problem yet.
         long sada = SystemClock.elapsedRealtime();
@@ -353,6 +365,7 @@ public final class MainActivity extends Activity {
         } else poslednjiBip = 0;
         stanje.setText(problem ? R.string.problem : zavrsen ? R.string.ne_emituje : cekam ? R.string.povezujem : odbrojava ? R.string.ceka_pocetak
                 : etar ? R.string.u_etru : R.string.nije_u_etru);
+        if (svez && s.optBoolean("test") && s.has("testStream")) stanje.setText(R.string.proba_nadzora);
         stanje.setTextColor(uskoro && trep || etar && !odbrojava && !problem ? TAMNO : BELO);
         stanje.setBackground(oblik(problem ? trep ? Crtezi.CRVENA : 0xff5c1a1a : odbrojava ? uskoro && trep ? lice : 0xff5c4310
                 : etar ? Crtezi.ZELENA : 0xff333846, 30, 0));

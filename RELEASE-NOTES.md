@@ -1,6 +1,15 @@
-# Bronxamp 1.2.157.169
+# Bronxamp 1.2.160.176
 
 ## English
+
+### 1.2.160.176 (30 December 2026)
+
+- **Voice alert.** The Android app announces a lost connection with a recorded voice.
+- **One notification.** The phone shows status and alerts in one notification, and tapping it opens the same copy of the app.
+- **Manual broadcasting.** The phone reports an interrupted broadcast even without a running day. A pause or stop is not a lost connection (needs the new program on the broadcasting computer).
+- **Interruption test.** From the computer (**Settings → Phones**, simulate a stream interruption), or on the phone alone while the other computer broadcasts.
+- **Two computers.** Faster handover between computers with separate tokens.
+- **Fixed.** Delay measurement releases what it holds after an error.
 
 ### 1.2.157.169 (30 December 2026)
 
@@ -221,6 +230,15 @@ Local verification covers schedule logic, migration, translations, Icecast SOURC
 ---
 
 ## Srpski
+
+### 1.2.160.176 (30. 12. 2026)
+
+- **Glasovno upozorenje.** Android aplikacija prekid veze javlja snimljenim glasom.
+- **Jedno obaveštenje.** Telefon stanje i upozorenja drži u jednom obaveštenju, a dodir na njega otvara isti primerak aplikacije.
+- **Ručno emitovanje.** Telefon javlja prekid i kad dan nije pokrenut. Pauza i stop nisu prekid veze (potreban je novi program na računaru koji emituje).
+- **Proba prekida.** Sa računara (**Podešavanja → Telefoni**, simuliraj prekid strima), ili samo na telefonu dok drugi računar emituje.
+- **Dva računara.** Brža predaja nadzora između računara sa zasebnim ključevima.
+- **Popravljeno.** Merenje kašnjenja oslobađa ono što drži i posle greške.
 
 ### 1.2.157.169 (30. 12. 2026)
 

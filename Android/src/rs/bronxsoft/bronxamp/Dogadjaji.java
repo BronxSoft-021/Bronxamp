@@ -7,6 +7,32 @@ import java.util.List;
 final class Dogadjaji {
     enum Vrsta { NE_JAVLJA, JAVLJA_SE, PUKLA, VRATILA, KRENUO, MINUT, NIJE_KRENUO }
 
+    boolean prekidStrima() { return javljenPrekid && !javljenoCutanje; }
+
+    // A simultaneous recovery or programme start must not mask a failure.
+    Vrsta izaberi(List<Vrsta> nove) {
+        if (nove.contains(Vrsta.PUKLA)) return Vrsta.PUKLA;
+        if (nove.contains(Vrsta.NE_JAVLJA)) return Vrsta.NE_JAVLJA;
+        if (nove.contains(Vrsta.NIJE_KRENUO)) return Vrsta.NIJE_KRENUO;
+        if (prekidStrima() || nove.isEmpty()) return null;
+        return nove.get(nove.size() - 1);
+    }
+
+    static final class LokalnaProba {
+        private final Dogadjaji alarm = new Dogadjaji();
+        final long start;
+        LokalnaProba(long sada) {
+            start = sada;
+            alarm.odgovor(sada, false, true, "connected");
+        }
+        boolean prekid(long sada) { return sada - start >= 15000 && sada - start < 75000; }
+        boolean zavrsena(long sada, boolean problem) { return problem || sada - start >= 120000; }
+        Vrsta korak(long sada) {
+            boolean radi = !prekid(sada);
+            return alarm.izaberi(alarm.odgovor(sada, false, radi, radi ? "connected" : "lost"));
+        }
+    }
+
     static final long NEMA_TERMINA = Long.MAX_VALUE;
 
     static long doPocetka(long start, long poslato, long starost) {
@@ -90,6 +116,10 @@ final class Dogadjaji {
     }
 
     List<Vrsta> odgovor(long sada, boolean noviDan, boolean noviEtar) {
+        return odgovor(sada, noviDan, noviEtar, "");
+    }
+
+    List<Vrsta> odgovor(long sada, boolean noviDan, boolean noviEtar, String stream) {
         termin = 0;
         List<Vrsta> nove = new ArrayList<>();
         cutiOd = -1;
@@ -98,12 +128,15 @@ final class Dogadjaji {
             nove.add(Vrsta.JAVLJA_SE);
         }
         if (biloOdgovora && noviDan && !dan) nove.add(Vrsta.KRENUO);
-        if (noviEtar) {
+        if ("off".equals(stream)) {
+            etar = javljenPrekid = false;
+            bezVezeOd = -1;
+        } else if (noviEtar) {
             if (javljenPrekid) nove.add(Vrsta.VRATILA);
             javljenPrekid = false;
             etar = true;
             bezVezeOd = -1;
-        } else if (!noviDan) {
+        } else if (!noviDan && stream.isEmpty()) {
             // The day ended, as at midnight: a closed connection is then expected.
             etar = javljenPrekid = false;
             bezVezeOd = -1;

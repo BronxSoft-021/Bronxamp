@@ -127,8 +127,10 @@ public static class Kasnjenje
         if (kanal == 0) return null;
         var sat = Stopwatch.StartNew();
         var komadi = new ConcurrentQueue<(double Kada, float[] Uzorci)>();
+        long preostaloUzoraka = 2L * frekvencija * (priprema + slusanje + 15);
         DSPProcedure slusac = (_, _, bafer, bajtova, _) =>
         {
+            if (Interlocked.Add(ref preostaloUzoraka, -(bajtova / sizeof(float))) < 0) return;
             var uzorci = new float[bajtova / sizeof(float)];
             System.Runtime.InteropServices.Marshal.Copy(bafer, uzorci, 0, uzorci.Length);
             komadi.Enqueue((sat.Elapsed.TotalSeconds, uzorci));
@@ -136,9 +138,10 @@ public static class Kasnjenje
         // Just after the encoder (-1000) and before the loudness of the speakers, so this is what leaves.
         int dsp = Bass.ChannelSetDSP(kanal, slusac, IntPtr.Zero, -1001);
         if (dsp == 0) return null;
-        var putanja = Path.GetTempFileName();
+        string? putanja = null;
         try
         {
+            putanja = Path.GetTempFileName();
             for (int s = priprema; s > 0; s--)
             {
                 preostalo(s + slusanje);
@@ -168,6 +171,7 @@ public static class Kasnjenje
                 catch (OperationCanceledException) when (!otkazivanje.IsCancellationRequested) { }
             }
             Bass.ChannelRemoveDSP(kanal, dsp);
+            dsp = 0;
             if (prviBajt == 0 || mikser() != kanal) return null;
 
             var poslata = new Kriva(frekvencija);
@@ -187,9 +191,9 @@ public static class Kasnjenje
         }
         finally
         {
-            Bass.ChannelRemoveDSP(kanal, dsp);
+            if (dsp != 0) Bass.ChannelRemoveDSP(kanal, dsp);
             GC.KeepAlive(slusac);
-            try { File.Delete(putanja); }
+            try { if (putanja != null) File.Delete(putanja); }
             catch (IOException) { }
         }
     }

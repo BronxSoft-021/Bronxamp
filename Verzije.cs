@@ -37,6 +37,39 @@ public static class Verzije
     [
         new("", "30. 12. 2026.",
         [
+            new("Mali Windows Nadzor prekid veze javlja snimljenim glasom i ima probu prekida.",
+                "The small Windows monitor announces a lost connection with the recorded voice and has an interruption test."),
+        ],
+        [
+            new("Dodir na obaveštenje na telefonu ne otvara više primeraka aplikacije.",
+                "Tapping a notification on the phone no longer opens several copies of the app."),
+        ]),
+        new("", "30. 12. 2026.", [],
+        [
+            new("Proba prekida na telefonu radi i kada drugi računar emituje.", "Test interruption on phone works while the other computer broadcasts."),
+        ]),
+        new("", "30. 12. 2026.",
+        [
+            new("Proba nadzora na telefonu sada simulira prekid i povratak strima uz glasovno upozorenje.", "The phone monitoring test now simulates stream loss and recovery with a voice alert."),
+        ], []),
+        new("", "30. 12. 2026.", [],
+        [
+            new("Android prikazuje stanje i upozorenja u jednom obaveštenju uz glas pri prekidu.", "Android uses one notification for status and alerts, with spoken interruption warnings."),
+        ]),
+        new("", "30. 12. 2026.", [],
+        [
+            new("Telefon razlikuje prekid ručnog emitovanja od namernog gašenja.", "The phone distinguishes an interrupted manual broadcast from an intentional stop."),
+            new("Zakazivanje ne traži prednost na starom serveru. Brža predaja nadzora između dva računara sa zasebnim ključevima.", "Scheduling no longer claims busy status on legacy servers. Faster monitoring handover between computers with distinct keys."),
+            new("Merenje kašnjenja oslobađa memoriju i pri grešci sa privremenim fajlom.", "Delay measurement releases resources even if temporary file creation fails."),
+            new("Provera zvukova za odbrojavanje i prekid pri izradi APK-a.", "APK builds check the countdown and interruption recordings."),
+        ]),
+        new("", "30. 12. 2026.",
+        [
+            new("Telefon prekid veze javlja snimljenim glasom.",
+                "The phone announces a lost connection with a recorded voice."),
+        ], []),
+        new("", "30. 12. 2026.",
+        [
             new("U etru: „Izmeri kašnjenje“ kaže za koliko sekundi slušalac čuje ono što ide iz studija.",
                 "On air: \"Measure delay\" tells how many seconds pass before a listener hears the desk."),
         ],

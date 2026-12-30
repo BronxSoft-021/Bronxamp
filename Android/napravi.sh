@@ -11,6 +11,12 @@ export JAVA_HOME=$(cygpath -w "$JDK")
 BT=$RAZVOJ/android-sdk/build-tools/35.0.0
 JAR=$(cygpath -w "$RAZVOJ/android-sdk/platforms/android-35/android.jar")
 POTPIS=$RAZVOJ/bronxamp-potpis
+for audio in prekid odbrojavanje; do
+    if [ ! -s "res/raw/$audio.mp3" ]; then
+        echo "Missing or empty audio: res/raw/$audio.mp3" >&2
+        exit 1
+    fi
+done
 B=build
 rm -rf $B && mkdir -p $B/gen $B/classes $B/dex $B/test ../dist
 
@@ -36,4 +42,7 @@ IZLAZ=../dist/Bronxamp-telefon-$VERZIJA.apk
 "$BT/apksigner.bat" sign --ks "$(cygpath -w "$POTPIS/bronxamp.keystore")" --ks-pass "file:$(cygpath -w "$POTPIS/lozinka.txt")" --out "$IZLAZ" $B/aligned.apk
 rm -f "$IZLAZ.idsig"
 "$BT/apksigner.bat" verify "$IZLAZ"
+for audio in prekid odbrojavanje; do
+    "$JDK/bin/jar" tf "$IZLAZ" | grep -Fx "res/raw/$audio.mp3"
+done
 ls -l "$IZLAZ"

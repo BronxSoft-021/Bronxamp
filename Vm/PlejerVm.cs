@@ -365,6 +365,8 @@ public sealed partial class PlejerVm : ObservableObject, IDisposable
     public double PozicijaSekundi => _zvuk.Pozicija;
     public double TrajanjeSekundi => _zvuk.Trajanje;
     public bool ImaTekucu => Red.Tekuca != null;
+    /// <summary>Broadcasting is on, but there is nothing to send: nothing is playing.</summary>
+    public bool CekaMuziku => _stream.Zeljeno && _stream.CekaZvuk;
     /// <summary>For the phones: off, connecting, connected or lost.</summary>
     public string StanjeStrima => !_stream.Zeljeno ? "off" : _stream.Stanje switch
     {

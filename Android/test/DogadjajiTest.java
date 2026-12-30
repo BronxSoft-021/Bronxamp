@@ -5,6 +5,20 @@ import java.util.List;
 /** Run by napravi.sh before the APK is built. */
 public final class DogadjajiTest {
     public static void main(String[] args) {
+        Dogadjaji r = new Dogadjaji();
+        ocekuj(r.odgovor(0, false, true, "connected"), "[]");
+        ocekuj(r.odgovor(1000, false, false, "lost"), "[]");
+        ocekuj(r.odgovor(25000, false, false, "connecting"), "[]");
+        ocekuj(r.odgovor(26000, false, false, "connecting"), "[PUKLA]");
+        ocekuj(r.prekidStrima(), "prekid ostaje prikazan");
+        ocekuj(r.izaberi(r.odgovor(31000, false, false, "lost")) == null, "bez ponavljanja glasa");
+        ocekuj(r.izaberi(java.util.Arrays.asList(Dogadjaji.Vrsta.PUKLA, Dogadjaji.Vrsta.KRENUO)) == Dogadjaji.Vrsta.PUKLA, "prekid ima prednost");
+        ocekuj(r.odgovor(32000, false, true, "connected"), "[VRATILA]");
+        ocekuj(!r.prekidStrima(), "oporavak uklanja prekid");
+        ocekuj(r.odgovor(33000, true, true, "connected"), "[KRENUO]");
+        ocekuj(r.odgovor(34000, true, false, "off"), "[]");
+        ocekuj(r.odgovor(64000, true, false, "off"), "[]");
+        ocekuj(r.odgovor(65000, true, true, "connected"), "[]");
         Dogadjaji d = new Dogadjaji();
         ocekuj(d.cutanje(0), "");
         ocekuj(d.cutanje(60_000), "");                       // never answered: nothing to report
@@ -59,6 +73,22 @@ public final class DogadjajiTest {
         ocekuj(g.ceka(start + 2, 10_000, true), "");
         ocekuj(g.kraj(), "");
         ocekuj(g.ceka(start + 3, 60_000, true), "[MINUT]");
+        Dogadjaji simulacija = new Dogadjaji();
+        for (int sec = 0; sec < 120; sec++) {
+            boolean online = sec < 15 || sec >= 75;
+            Dogadjaji.Vrsta prikaz = simulacija.izaberi(simulacija.odgovor(sec * 1000L, false, online,
+                    online ? "connected" : "lost"));
+            ocekuj(prikaz == (sec == 40 ? Dogadjaji.Vrsta.PUKLA : sec == 75 ? Dogadjaji.Vrsta.VRATILA : null),
+                    "simulacija strima " + sec);
+        }
+        simulacija.kraj();
+        ocekuj(simulacija.odgovor(120000, false, false, "off"), "[]");
+        Dogadjaji.LokalnaProba lokalna = new Dogadjaji.LokalnaProba(0);
+        for (int s = 0; s < 120; ++s) {
+            ocekuj(lokalna.korak(s * 1000L) == (s == 40 ? Dogadjaji.Vrsta.PUKLA :
+                    s == 75 ? Dogadjaji.Vrsta.VRATILA : null), "lokalna proba " + s);
+        }
+        ocekuj(lokalna.zavrsena(120000, false) && lokalna.zavrsena(30000, true), "kraj lokalne probe");
         System.out.println("Dogadjaji: OK");
     }
 

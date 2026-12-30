@@ -31,18 +31,20 @@ public sealed partial class GlavniVm
     private DateTime _telefonRadioDo;
     private DateTime? _najavaTelefona;
     private DateTimeOffset? _rokProbe;
-    private bool _simulirajGresku;
+    private bool _simulirajGresku, _probaStrima;
+    internal static bool ProbniPrekid(TimeSpan ostalo) => ostalo.TotalSeconds is <= 105 and > 45;
     private bool _cekaVezuProbe;
     public bool ProbaNadzora => _rokProbe.HasValue;
     public string OpisProbe { get; private set; } = "";
     private bool ZauzetNadzor => Dan.DanTraje || Plejer.EmitovanjeUToku || Plejer.PovezanNaServer;
 
-    public void ProbajNadzor(bool greska)
+    public void ProbajNadzor(bool greska, bool strim = false)
     {
         if (ProbaNadzora) { ZavrsiProbuNadzora("Proba je prekinuta."); return; }
         if (ZauzetNadzor) { OpisProbe = Rec.T("Proba je dostupna dok dan i emitovanje nisu pokrenuti."); return; }
         if (!Podesavanja.Telefon || !OsveziTelefon()) { OpisProbe = Rec.T("Upiši adresu servera (https) i token računara."); return; }
-        _simulirajGresku = greska;
+        _probaStrima = strim;
+        _simulirajGresku = greska && !strim;
         _cekaVezuProbe = true;
         _rokProbe = DateTimeOffset.UtcNow.AddSeconds(15);
         _telefonKljucStanja = "";
@@ -75,12 +77,14 @@ public sealed partial class GlavniVm
             _rokProbe = rok;
         }
         var ostalo = rok - sada;
-        if (ostalo.TotalSeconds <= (_simulirajGresku ? -12 : -6))
+        if (ostalo.TotalSeconds <= (_probaStrima ? 0 : _simulirajGresku ? -12 : -6))
         {
             ZavrsiProbuNadzora(_telefon?.Povezan == true ? "Proba nadzora je završena." : "Nema veze sa serverom za telefone");
             return;
         }
         OpisProbe = _telefon?.Povezan != true ? Rec.T("Nema veze sa serverom za telefone")
+            : _probaStrima ? Rec.T(ProbniPrekid(ostalo) ? "Simulirani prekid strima" : "Simulirana veza sa strimom")
+                + " · " + TimeSpan.FromSeconds(Math.Ceiling(ostalo.TotalSeconds)).ToString(@"mm\:ss")
             : ostalo > TimeSpan.Zero ? Rec.T("Proba nadzora") + " · " + TimeSpan.FromSeconds(Math.Ceiling(ostalo.TotalSeconds)).ToString(@"mm\:ss")
             : Rec.T(_simulirajGresku ? "Simulacija kašnjenja" : "Simulacija početka programa");
     }
@@ -275,6 +279,8 @@ public sealed partial class GlavniVm
             ["next"] = new JsonObject { ["title"] = Plejer.KarticaSledi ?? "" },
             ["automation"] = Dan.DanTraje ? "auto" : "manual",
             ["stream"] = strim,
+            // By hand, a pause or a stop is not a broken connection; during a day silence still is.
+            ["bezMuzike"] = Plejer.CekaMuziku && !Dan.DanTraje,
             ["remoteEnabled"] = Podesavanja.TelefonKomande,
             ["allowedActions"] = new JsonArray(dozvoljene.Select(d => (JsonNode?)d).ToArray()),
             ["jezik"] = Podesavanja.Jezik,
@@ -296,6 +302,13 @@ public sealed partial class GlavniVm
             snapshot["player"] = new JsonObject { ["title"] = ime, ["artist"] = "", ["status"] = "stopped", ["playbackId"] = "", ["durationMs"] = 0, ["positionMs"] = 0 };
             snapshot["next"] = new JsonObject { ["title"] = ime };
             snapshot["zadato"] = ime;
+            if (_probaStrima)
+            {
+                // Never advertise a fake live encoder to the server or claim broadcast priority.
+                snapshot["startAt"] = null;
+                snapshot["dan"] = false;
+                snapshot["testStream"] = ProbniPrekid(rok - DateTimeOffset.UtcNow) ? "lost" : "connected";
+            }
             snapshot["segment"] = ime;
             snapshot["sledeceU"] = ime + " · " + rok.ToLocalTime().ToString("HH:mm:ss");
         }

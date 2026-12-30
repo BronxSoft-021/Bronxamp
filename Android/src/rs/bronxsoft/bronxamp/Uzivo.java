@@ -134,6 +134,12 @@ final class Uzivo {
                 synchronized (Uzivo.class) {
                     stiglo = SystemClock.elapsedRealtime();
                     hostNaVezi = p.optBoolean("hostOnline");
+                    // Apply only on this phone. The server sees no simulated encoder.
+                    if (p.optBoolean("test") && !p.optBoolean("kraj") && p.has("testStream")) {
+                        String stream = p.optString("testStream");
+                        if ("connected".equals(stream) || "lost".equals(stream))
+                            p.put("stream", stream).put("etar", "connected".equals(stream));
+                    }
                     stanje = p;
                 }
                 break;
